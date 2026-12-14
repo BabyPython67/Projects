@@ -5,6 +5,11 @@
   "description": "Unredacted: Englisch-Sprachtraining (Rechtschreibung, Grammatik, Wendungen, Analyse-Sprache, Hördiktat) als Spiel im Browser",
   "scripts": {
     "start": "node werkzeuge/server.mjs",
-    "test": "node --test tests/logik.test.mjs"
+    "test": "node --test tests/logik.test.mjs",
+    "stimme": "node werkzeuge/stimme-erzeugen.mjs"
+  },
+  "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "kokoro-js": "^1.2.1"
   }
 }

@@ -69,3 +69,17 @@ test('Stand zählt je Bereich', () => {
   assert.equal(r1.sitzt, 1);
   assert.equal(r1.offen, r1.gesamt - 1);
 });
+
+test('Ton: jeder vorgelesene Text hat eine Aufnahme (normal und langsam)', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const { sprechtexte, tonDatei } = await import('../js/sprechtexte.js');
+  const url = new URL('../ton/liste.json', import.meta.url);
+  const liste = JSON.parse(readFileSync(url, 'utf8'));
+  for (const text of sprechtexte(STOFF)) {
+    for (const langsam of [false, true]) {
+      const d = tonDatei(text, langsam);
+      assert.ok(liste.dateien[d]?.text === text, `keine Aufnahme für: ${text}${langsam ? ' (langsam)' : ''}`);
+      assert.ok(existsSync(new URL('../' + d, import.meta.url)), d);
+    }
+  }
+});

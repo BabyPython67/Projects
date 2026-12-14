@@ -1,0 +1,934 @@
+{
+ "modell": "Kokoro-82M v1.0 (Apache 2.0)",
+ "stimme": "bf_emma",
+ "dateien": {
+  "ton/0dae0e2f.mp3": {
+   "text": "courage",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Encourage",
+   "fehlt": [
+    "courage"
+   ]
+  },
+  "ton/0dae0e2f-l.mp3": {
+   "text": "courage",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "I courage",
+   "fehlt": []
+  },
+  "ton/434aedd2.mp3": {
+   "text": "It takes courage to keep a secret diary in a state that reads everything.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "It takes courage to keep a secret diary in a state that reads everything.",
+   "fehlt": []
+  },
+  "ton/434aedd2-l.mp3": {
+   "text": "It takes courage to keep a secret diary in a state that reads everything.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "It takes courage to keep a secret diary in a state that reads everything.",
+   "fehlt": []
+  },
+  "ton/c62808e8.mp3": {
+   "text": "competitors",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Competitors",
+   "fehlt": []
+  },
+  "ton/c62808e8-l.mp3": {
+   "text": "competitors",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "competitors",
+   "fehlt": []
+  },
+  "ton/221f444b.mp3": {
+   "text": "The regime sees other nations only as competitors, never as partners.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The regime sees other nations only as competitors, never as partners.",
+   "fehlt": []
+  },
+  "ton/221f444b-l.mp3": {
+   "text": "The regime sees other nations only as competitors, never as partners.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The regime sees other nations only as competitors, never as partners.",
+   "fehlt": []
+  },
+  "ton/00e7903e.mp3": {
+   "text": "challenge",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The Challenge",
+   "fehlt": []
+  },
+  "ton/00e7903e-l.mp3": {
+   "text": "challenge",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "Data Challenge",
+   "fehlt": []
+  },
+  "ton/165f57f5.mp3": {
+   "text": "The greatest challenge for the narrator is to hide her thoughts.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The greatest challenge for the narrator is to hide her thoughts.",
+   "fehlt": []
+  },
+  "ton/165f57f5-l.mp3": {
+   "text": "The greatest challenge for the narrator is to hide her thoughts.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The greatest challenge for the narrator is to hide her thoughts.",
+   "fehlt": []
+  },
+  "ton/05e474c1.mp3": {
+   "text": "immediately",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Immediately.",
+   "fehlt": []
+  },
+  "ton/05e474c1-l.mp3": {
+   "text": "immediately",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "us immediately.",
+   "fehlt": []
+  },
+  "ton/7ff59d35.mp3": {
+   "text": "When the siren sounded, the crowd immediately fell silent.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "When the siren sounded, the crowd immediately fell silent.",
+   "fehlt": []
+  },
+  "ton/7ff59d35-l.mp3": {
+   "text": "When the siren sounded, the crowd immediately fell silent.",
+   "langsam": true,
+   "tempo": 0.648,
+   "gehoert": "When the siren sounded, the crowd immediately fell silent.",
+   "fehlt": []
+  },
+  "ton/d5bdbb42.mp3": {
+   "text": "height",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "height",
+   "fehlt": []
+  },
+  "ton/d5bdbb42-l.mp3": {
+   "text": "height",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A height.",
+   "fehlt": []
+  },
+  "ton/6a4dbf9c.mp3": {
+   "text": "The wall reached a height of almost ten metres.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The wall reached a height of almost 10 meters.",
+   "fehlt": [
+    "ten",
+    "metres"
+   ]
+  },
+  "ton/6a4dbf9c-l.mp3": {
+   "text": "The wall reached a height of almost ten metres.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The wall reached a height of almost 10 meters.",
+   "fehlt": [
+    "ten",
+    "metres"
+   ]
+  },
+  "ton/4b43da1b.mp3": {
+   "text": "climbed",
+   "langsam": false,
+   "tempo": 0.754,
+   "gehoert": "They climbed.",
+   "fehlt": []
+  },
+  "ton/4b43da1b-l.mp3": {
+   "text": "climbed",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "They climbed.",
+   "fehlt": []
+  },
+  "ton/5a5af93a.mp3": {
+   "text": "She climbed the narrow stairs to her room without a sound.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "She climbed the narrow stairs to her room without a sound.",
+   "fehlt": []
+  },
+  "ton/5a5af93a-l.mp3": {
+   "text": "She climbed the narrow stairs to her room without a sound.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "She climbed the narrow stairs to her room without a sound.",
+   "fehlt": []
+  },
+  "ton/a360f726.mp3": {
+   "text": "gaslight",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Gaslight",
+   "fehlt": []
+  },
+  "ton/a360f726-l.mp3": {
+   "text": "gaslight",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A gas light.",
+   "fehlt": [
+    "gaslight"
+   ]
+  },
+  "ton/d5e857d0.mp3": {
+   "text": "The leaders gaslight the people until they doubt their own memories.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The leaders gaslight the people until they doubt their own memories.",
+   "fehlt": []
+  },
+  "ton/d5e857d0-l.mp3": {
+   "text": "The leaders gaslight the people until they doubt their own memories.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "Are the leaders gaslight the people until they doubt their own memories?",
+   "fehlt": []
+  },
+  "ton/a4af99dd.mp3": {
+   "text": "serious",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "serious",
+   "fehlt": []
+  },
+  "ton/a4af99dd-l.mp3": {
+   "text": "serious",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "are serious.",
+   "fehlt": []
+  },
+  "ton/5073066d.mp3": {
+   "text": "Nobody dared to ask a serious question during the ceremony.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Nobody dared to ask a serious question during the ceremony.",
+   "fehlt": []
+  },
+  "ton/5073066d-l.mp3": {
+   "text": "Nobody dared to ask a serious question during the ceremony.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "Nobody dared to ask a serious question during the ceremony.",
+   "fehlt": []
+  },
+  "ton/2b4cb343.mp3": {
+   "text": "responsible",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Responsible",
+   "fehlt": []
+  },
+  "ton/2b4cb343-l.mp3": {
+   "text": "responsible",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "Irresponsible",
+   "fehlt": [
+    "responsible"
+   ]
+  },
+  "ton/ecfc2df7.mp3": {
+   "text": "She feels responsible for the younger girl.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "She feels responsible for the younger girl.",
+   "fehlt": []
+  },
+  "ton/ecfc2df7-l.mp3": {
+   "text": "She feels responsible for the younger girl.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "as she feels responsible for the younger girl.",
+   "fehlt": []
+  },
+  "ton/a560ff3e.mp3": {
+   "text": "irresponsible",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Irresponsible",
+   "fehlt": []
+  },
+  "ton/a560ff3e-l.mp3": {
+   "text": "irresponsible",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "Irresponsible",
+   "fehlt": []
+  },
+  "ton/1b1b4892.mp3": {
+   "text": "It would be irresponsible to think that this could never happen again.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "It would be irresponsible to think that this could never happen again.",
+   "fehlt": []
+  },
+  "ton/1b1b4892-l.mp3": {
+   "text": "It would be irresponsible to think that this could never happen again.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "It would be irresponsible to think that this could never happen again.",
+   "fehlt": []
+  },
+  "ton/277ae7d0.mp3": {
+   "text": "anecdote",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Anecdote",
+   "fehlt": []
+  },
+  "ton/277ae7d0-l.mp3": {
+   "text": "anecdote",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "anecdote.",
+   "fehlt": []
+  },
+  "ton/7f6b5ac6.mp3": {
+   "text": "The narrator tells a short anecdote about her life before the regime.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The narrator tells a short anecdote about her life before the regime.",
+   "fehlt": []
+  },
+  "ton/7f6b5ac6-l.mp3": {
+   "text": "The narrator tells a short anecdote about her life before the regime.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The narrator tells a short anecdote about her life before the regime.",
+   "fehlt": []
+  },
+  "ton/30fa6fed.mp3": {
+   "text": "metaphor",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Metaphor",
+   "fehlt": []
+  },
+  "ton/30fa6fed-l.mp3": {
+   "text": "metaphor",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A metaphor.",
+   "fehlt": []
+  },
+  "ton/8cb282e8.mp3": {
+   "text": "The locked garden is a metaphor for her lost freedom.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The Locked Garden is a metaphor for her lost freedom.",
+   "fehlt": []
+  },
+  "ton/8cb282e8-l.mp3": {
+   "text": "The locked garden is a metaphor for her lost freedom.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The locked garden is a metaphor for her lost freedom.",
+   "fehlt": []
+  },
+  "ton/e4325ab9.mp3": {
+   "text": "attention",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Attention.",
+   "fehlt": []
+  },
+  "ton/e4325ab9-l.mp3": {
+   "text": "attention",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "attention",
+   "fehlt": []
+  },
+  "ton/8a06fb6a.mp3": {
+   "text": "The guards paid close attention to anyone who whispered.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The guards paid close attention to anyone who whispered.",
+   "fehlt": []
+  },
+  "ton/8a06fb6a-l.mp3": {
+   "text": "The guards paid close attention to anyone who whispered.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The guards paid close attention to anyone who whispered.",
+   "fehlt": []
+  },
+  "ton/8df57242.mp3": {
+   "text": "college",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "in college.",
+   "fehlt": []
+  },
+  "ton/8df57242-l.mp3": {
+   "text": "college",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "and college.",
+   "fehlt": []
+  },
+  "ton/ceeae68e.mp3": {
+   "text": "Before the takeover, she had studied at college for two years.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Before the takeover, she had studied at college for two years.",
+   "fehlt": []
+  },
+  "ton/ceeae68e-l.mp3": {
+   "text": "Before the takeover, she had studied at college for two years.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "and before the takeover, she had studied at college for two years.",
+   "fehlt": []
+  },
+  "ton/69c8bb00.mp3": {
+   "text": "surveillance",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "A surveillance.",
+   "fehlt": []
+  },
+  "ton/69c8bb00-l.mp3": {
+   "text": "surveillance",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A surveillance",
+   "fehlt": []
+  },
+  "ton/4dfcf820.mp3": {
+   "text": "Constant surveillance makes every citizen suspicious of their neighbours.",
+   "langsam": false,
+   "tempo": 0.828,
+   "gehoert": "Constant surveillance makes every citizen suspicious of their neighbours.",
+   "fehlt": []
+  },
+  "ton/4dfcf820-l.mp3": {
+   "text": "Constant surveillance makes every citizen suspicious of their neighbours.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A constant surveillance makes every citizen suspicious of their neighbours.",
+   "fehlt": []
+  },
+  "ton/8fe0ac14.mp3": {
+   "text": "suspicion",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "A suspicion.",
+   "fehlt": []
+  },
+  "ton/8fe0ac14-l.mp3": {
+   "text": "suspicion",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A suspicion.",
+   "fehlt": []
+  },
+  "ton/e7a53abc.mp3": {
+   "text": "suspicion spread through the city like a disease.",
+   "langsam": false,
+   "tempo": 0.754,
+   "gehoert": "A suspicion spread through the city like a disease.",
+   "fehlt": []
+  },
+  "ton/e7a53abc-l.mp3": {
+   "text": "suspicion spread through the city like a disease.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A suspicion spread through the city like a disease.",
+   "fehlt": []
+  },
+  "ton/c2db1307.mp3": {
+   "text": "unprecedented",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "unprecedented.",
+   "fehlt": []
+  },
+  "ton/c2db1307-l.mp3": {
+   "text": "unprecedented",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "unprecedented",
+   "fehlt": []
+  },
+  "ton/a8feecb1.mp3": {
+   "text": "The state gained unprecedented control over private life.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The state gained unprecedented control over private life.",
+   "fehlt": []
+  },
+  "ton/a8feecb1-l.mp3": {
+   "text": "The state gained unprecedented control over private life.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The state gained unprecedented control over private life.",
+   "fehlt": []
+  },
+  "ton/14d9f4f1.mp3": {
+   "text": "totalitarian",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Totalitarians",
+   "fehlt": [
+    "totalitarian"
+   ]
+  },
+  "ton/14d9f4f1-l.mp3": {
+   "text": "totalitarian",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The Totalitarians",
+   "fehlt": [
+    "totalitarian"
+   ]
+  },
+  "ton/a40d9bab.mp3": {
+   "text": "A totalitarian regime controls every part of daily life.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "A totalitarian regime controls every part of daily life.",
+   "fehlt": []
+  },
+  "ton/a40d9bab-l.mp3": {
+   "text": "A totalitarian regime controls every part of daily life.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A totalitarian regime controls every part of daily life.",
+   "fehlt": []
+  },
+  "ton/79105d99.mp3": {
+   "text": "oppression",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Oppression",
+   "fehlt": []
+  },
+  "ton/79105d99-l.mp3": {
+   "text": "oppression",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "An oppression.",
+   "fehlt": []
+  },
+  "ton/b7397a8d.mp3": {
+   "text": "The novel shows how language can become a tool of oppression.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The novel shows how language can become a tool of oppression.",
+   "fehlt": []
+  },
+  "ton/b7397a8d-l.mp3": {
+   "text": "The novel shows how language can become a tool of oppression.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The novel shows how language can become a tool of oppression.",
+   "fehlt": []
+  },
+  "ton/e0370245.mp3": {
+   "text": "ruthless",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Ruthless",
+   "fehlt": []
+  },
+  "ton/e0370245-l.mp3": {
+   "text": "ruthless",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A ruthless",
+   "fehlt": []
+  },
+  "ton/38ea0f6a.mp3": {
+   "text": "The rulers are ruthless when someone breaks a rule.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The rulers are ruthless when someone breaks a rule.",
+   "fehlt": []
+  },
+  "ton/38ea0f6a-l.mp3": {
+   "text": "The rulers are ruthless when someone breaks a rule.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The rulers are ruthless when someone breaks a rule.",
+   "fehlt": []
+  },
+  "ton/75124201.mp3": {
+   "text": "contagious",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "A contagious",
+   "fehlt": []
+  },
+  "ton/75124201-l.mp3": {
+   "text": "contagious",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "are contagious.",
+   "fehlt": []
+  },
+  "ton/2f8ad9be.mp3": {
+   "text": "Fear is contagious: one frightened face is enough.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Fear is contagious, one frightened face is enough.",
+   "fehlt": []
+  },
+  "ton/2f8ad9be-l.mp3": {
+   "text": "Fear is contagious: one frightened face is enough.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A fear is contagious. One frightened face is enough.",
+   "fehlt": []
+  },
+  "ton/a4052f94.mp3": {
+   "text": "foreboding",
+   "langsam": false,
+   "tempo": 0.828,
+   "gehoert": "A foreboding.",
+   "fehlt": []
+  },
+  "ton/a4052f94-l.mp3": {
+   "text": "foreboding",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "I forboding.",
+   "fehlt": [
+    "foreboding"
+   ]
+  },
+  "ton/effe43cc.mp3": {
+   "text": "The empty street creates a sense of foreboding.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The empty street creates a sense of foreboding.",
+   "fehlt": []
+  },
+  "ton/effe43cc-l.mp3": {
+   "text": "The empty street creates a sense of foreboding.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The empty street creates a sense of foreboding.",
+   "fehlt": []
+  },
+  "ton/66ce8f63.mp3": {
+   "text": "It takes courage to keep a diary when every word is checked by the authorities.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "It takes courage to keep a diary when every word is checked by the authorities.",
+   "fehlt": []
+  },
+  "ton/66ce8f63-l.mp3": {
+   "text": "It takes courage to keep a diary when every word is checked by the authorities.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "It takes courage to keep a diary when every word is checked by the authorities.",
+   "fehlt": []
+  },
+  "ton/c17772ef.mp3": {
+   "text": "The regime treats all other countries as competitors and enemies.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The regime treats all other countries as competitors and enemies.",
+   "fehlt": []
+  },
+  "ton/c17772ef-l.mp3": {
+   "text": "The regime treats all other countries as competitors and enemies.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The regime treats all other countries as competitors and enemies.",
+   "fehlt": []
+  },
+  "ton/51fe93cb.mp3": {
+   "text": "Her greatest challenge is to stay silent while she is being watched.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Her greatest challenge is to stay silent while she is being watched.",
+   "fehlt": []
+  },
+  "ton/51fe93cb-l.mp3": {
+   "text": "Her greatest challenge is to stay silent while she is being watched.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "Her greatest challenge is to stay silent while she is being watched.",
+   "fehlt": []
+  },
+  "ton/690ff806.mp3": {
+   "text": "When the bell rang, the women immediately lowered their eyes.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "When the bell rang, the women immediately lowered their eyes.",
+   "fehlt": []
+  },
+  "ton/690ff806-l.mp3": {
+   "text": "When the bell rang, the women immediately lowered their eyes.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "When the bell rang, the women immediately lowered their eyes.",
+   "fehlt": []
+  },
+  "ton/cbf385c6.mp3": {
+   "text": "From that height, the wall looked smaller than it really was.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "From that height the wall looked smaller than it really was.",
+   "fehlt": []
+  },
+  "ton/cbf385c6-l.mp3": {
+   "text": "From that height, the wall looked smaller than it really was.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "From that height, the wall looked smaller than it really was.",
+   "fehlt": []
+  },
+  "ton/d5b295ec.mp3": {
+   "text": "He climbed the stairs slowly, afraid of what was waiting at the top.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "He climbed the stairs slowly, afraid of what was waiting at the top.",
+   "fehlt": []
+  },
+  "ton/d5b295ec-l.mp3": {
+   "text": "He climbed the stairs slowly, afraid of what was waiting at the top.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "He climbed the stairs slowly, afraid of what was waiting at the top.",
+   "fehlt": []
+  },
+  "ton/3866fc1a.mp3": {
+   "text": "The leaders gaslight the citizens until they doubt their own memories.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The leaders gaslight the citizens until they doubt their own memories.",
+   "fehlt": []
+  },
+  "ton/3866fc1a-l.mp3": {
+   "text": "The leaders gaslight the citizens until they doubt their own memories.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "Are the leaders gaslight the citizens until they doubt their own memories?",
+   "fehlt": []
+  },
+  "ton/0beda84e.mp3": {
+   "text": "She felt responsible for the girl, although she could not protect her.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "She felt responsible for the girl, although she could not protect her.",
+   "fehlt": []
+  },
+  "ton/0beda84e-l.mp3": {
+   "text": "She felt responsible for the girl, although she could not protect her.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "She felt responsible for the girl, although she could not protect her.",
+   "fehlt": []
+  },
+  "ton/49b0b07b.mp3": {
+   "text": "It is irresponsible to believe that such a society could never exist.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "It is irresponsible to believe that such a society could never exist.",
+   "fehlt": []
+  },
+  "ton/49b0b07b-l.mp3": {
+   "text": "It is irresponsible to believe that such a society could never exist.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "It is irresponsible to believe that such a society could never exist.",
+   "fehlt": []
+  },
+  "ton/6dc84c16.mp3": {
+   "text": "The wall is a metaphor for the isolation of the whole society.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The wall is a metaphor for the isolation of the whole society.",
+   "fehlt": []
+  },
+  "ton/6dc84c16-l.mp3": {
+   "text": "The wall is a metaphor for the isolation of the whole society.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The wall is a metaphor for the isolation of the whole society.",
+   "fehlt": []
+  },
+  "ton/e20cd0d4.mp3": {
+   "text": "Surveillance cameras recorded every conversation in the market.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Surveillance cameras recorded every conversation in the market.",
+   "fehlt": []
+  },
+  "ton/e20cd0d4-l.mp3": {
+   "text": "Surveillance cameras recorded every conversation in the market.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A surveillance cameras recorded every conversation in the market.",
+   "fehlt": []
+  },
+  "ton/f96d57ef.mp3": {
+   "text": "In the past, she went to college and had her own bank account.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "In the past, she went to college and had her own bank account.",
+   "fehlt": []
+  },
+  "ton/f96d57ef-l.mp3": {
+   "text": "In the past, she went to college and had her own bank account.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "In the past, she went to college and had her own bank account.",
+   "fehlt": []
+  },
+  "ton/dac57aa9.mp3": {
+   "text": "The new laws were introduced without any warning.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The new laws were introduced without any warning.",
+   "fehlt": []
+  },
+  "ton/dac57aa9-l.mp3": {
+   "text": "The new laws were introduced without any warning.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The new laws were introduced without any warning.",
+   "fehlt": []
+  },
+  "ton/b0520edb.mp3": {
+   "text": "Its rules cannot be questioned, and its leaders are never seen.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Its rules cannot be questioned and its leaders are never seen.",
+   "fehlt": []
+  },
+  "ton/b0520edb-l.mp3": {
+   "text": "Its rules cannot be questioned, and its leaders are never seen.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "Its rules cannot be questioned and its leaders are never seen.",
+   "fehlt": []
+  },
+  "ton/8884bbae.mp3": {
+   "text": "Being alone in her room is the only freedom she has left.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Being alone in her room is the only freedom she has left.",
+   "fehlt": []
+  },
+  "ton/8884bbae-l.mp3": {
+   "text": "Being alone in her room is the only freedom she has left.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "Being alone in her room is the only freedom she has left.",
+   "fehlt": []
+  },
+  "ton/53acc4af.mp3": {
+   "text": "The rebels were propelled into action by the arrest of their friend.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The rebels were propelled into action by the arrest of their friend.",
+   "fehlt": []
+  },
+  "ton/53acc4af-l.mp3": {
+   "text": "The rebels were propelled into action by the arrest of their friend.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The rebels were propelled into action by the arrest of their friend.",
+   "fehlt": []
+  },
+  "ton/f2b0e37e.mp3": {
+   "text": "The images on the screens were not real; they were created by the state.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "The images on the screens were not real, they were created by the state.",
+   "fehlt": []
+  },
+  "ton/f2b0e37e-l.mp3": {
+   "text": "The images on the screens were not real; they were created by the state.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "The images on the screens were not real. They were created by the state.",
+   "fehlt": []
+  },
+  "ton/ec08c828.mp3": {
+   "text": "Most citizens seriously believed that the danger came from outside.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "Most citizens seriously believed that the danger came from outside.",
+   "fehlt": []
+  },
+  "ton/ec08c828-l.mp3": {
+   "text": "Most citizens seriously believed that the danger came from outside.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "Most citizens seriously believed that the danger came from outside.",
+   "fehlt": []
+  },
+  "ton/b247bfdd.mp3": {
+   "text": "There was an unprecedented lack of food in the capital.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "There was an unprecedented lack of food in the capital.",
+   "fehlt": []
+  },
+  "ton/b247bfdd-l.mp3": {
+   "text": "There was an unprecedented lack of food in the capital.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "There was an unprecedented lack of food in the capital.",
+   "fehlt": []
+  },
+  "ton/404c1070.mp3": {
+   "text": "Suspicion spread through the city like a contagious disease.",
+   "langsam": false,
+   "tempo": 0.754,
+   "gehoert": "A suspicion spread through the city like a contagious disease.",
+   "fehlt": []
+  },
+  "ton/404c1070-l.mp3": {
+   "text": "Suspicion spread through the city like a contagious disease.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "A suspicion spread through the city like a contagious disease.",
+   "fehlt": []
+  },
+  "ton/12e64373.mp3": {
+   "text": "She takes the view that remembering the past is a form of resistance.",
+   "langsam": false,
+   "tempo": 0.92,
+   "gehoert": "She takes the view that remembering the past is a form of resistance.",
+   "fehlt": []
+  },
+  "ton/12e64373-l.mp3": {
+   "text": "She takes the view that remembering the past is a form of resistance.",
+   "langsam": true,
+   "tempo": 0.72,
+   "gehoert": "as she takes the view that remembering the past is a form of resistance.",
+   "fehlt": []
+  }
+ }
+}
