@@ -7,7 +7,8 @@ und eine eigene Adresse, die Startseite verlinkt alle:
 | | Ordner | Adresse |
 |---|---|---|
 | Startseite | `index.html` | https://babypython67.github.io/Projects/ |
-| **Inferno**, Dantes Weg selbst gehen: Story-Spiel nach Dantes Inferno, lauschend erkunden, mit Dantes Versen (neu) | [spiele/inferno/](spiele/inferno/) | https://babypython67.github.io/Projects/spiele/inferno/ |
+| **Unredacted**, Englisch-Lernspiel: geschwärzte Akten Wort für Wort richtig geschrieben wiederherstellen, dazu Hördiktate (neu) | [spiele/englisch-sprachspiel/](spiele/englisch-sprachspiel/) | https://babypython67.github.io/Projects/spiele/englisch-sprachspiel/ |
+| Inferno, Dantes Weg selbst gehen: Story-Spiel nach Dantes Inferno, lauschend erkunden, mit Dantes Versen | [spiele/inferno/](spiele/inferno/) | https://babypython67.github.io/Projects/spiele/inferno/ |
 | Woyzeck, ein Spiel, das man liest: Büchners Woyzeck als Textspiel, du bist Andres an seiner Seite | [spiele/woyzeck/](spiele/woyzeck/) | https://babypython67.github.io/Projects/spiele/woyzeck/ |
 | Carreau, Boule unter Platanen: Dorfpartien auf immer neuen Plätzen, Können statt Würfel | [spiele/carreau/](spiele/carreau/) | https://babypython67.github.io/Projects/spiele/carreau/ |
 | Rungholt, Würfel-Roguelike: eine Nacht durchs Watt zur versunkenen Stadt | [spiele/rungholt/](spiele/rungholt/) | https://babypython67.github.io/Projects/spiele/rungholt/ |
@@ -26,7 +27,8 @@ Projects/
 ├── .nojekyll             Pages liefert die Dateien unverändert aus (ohne Jekyll)
 ├── .gitignore            node_modules, Testberichte, Python-Cache, Editor-Dateien
 ├── spiele/               ein Ordner pro Spiel, jeder mit README, Tests und eigener Adresse
-│   ├── inferno/          Story-Spiel nach Dantes Inferno (neu)
+│   ├── englisch-sprachspiel/  Unredacted, Englisch-Lernspiel (neu)
+│   ├── inferno/          Story-Spiel nach Dantes Inferno
 │   ├── woyzeck/          Textspiel nach Büchner
 │   ├── carreau/          Boule unter Platanen
 │   ├── rungholt/         Würfel-Roguelike im Watt
@@ -73,6 +75,7 @@ node --test spiele/carreau/test/*.test.mjs
 node --test spiele/woyzeck/tests/logik.test.mjs spiele/woyzeck/tests/inhalt.test.mjs
 node --test spiele/woyzeck/tests/browser.test.mjs
 node --test spiele/inferno/tests/logik.test.js
+node --test spiele/englisch-sprachspiel/tests/logik.test.mjs
 node --test spiele/inferno/tests/browser.test.js spiele/inferno/tests/spielstand.test.js spiele/inferno/tests/pruefungen.test.js spiele/inferno/tests/layout.test.js
 ```
 

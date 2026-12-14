@@ -2,107 +2,307 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1220">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1a">
 <title>Spiele</title>
 <style>
-  :root { color-scheme: dark; }
+  /* Eine Nacht, viele Lichter: jede Karte ist ein kleines Fenster in die Welt ihres Spiels. */
+  :root { color-scheme: dark;
+    --nacht: #0a0f1a; --nacht-2: #111a2a; --tinte: #efe9dc; --leise: #bcc4d1; --still: #6f7b8f;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: #0b1220; color: #ecebdf; padding: 24px 16px;
-         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: grid; place-items: center; }
-  main { width: 100%; max-width: 480px; }
-  h1 { font-size: 1.6rem; margin: 0 0 4px; }
-  .sub { color: #9fb0c5; margin: 0 0 20px; }
-  a.card { display: block; text-decoration: none; color: inherit; background: #152238; border: 1px solid #24364f;
-           border-radius: 16px; padding: 18px 20px; margin: 12px 0; }
-  a.card:hover, a.card:active { background: #1c2f4b; }
-  a.card h2 { margin: 0 0 4px; font-size: 1.25rem; }
-  a.card p { margin: 0; color: #9fb0c5; line-height: 1.4; }
-  a.card .go { display: block; margin-top: 10px; font-weight: 600; }
-  .j { border-left: 6px solid #d4f26a; } .j .go { color: #d4f26a; }
-  .d { border-left: 6px solid #f6c955; } .d .go { color: #f6c955; }
-  .b { border-left: 6px solid #f2b544; } .b .go { color: #f2b544; }
-  .m { border-left: 6px solid #ffd56b; background: #1a2238; } .m .go { color: #ffd56b; }
-  a.card .neu { display: inline-block; margin-left: 8px; font-size: .75rem; font-weight: 700; color: #22170a; background: #ffd56b; border-radius: 6px; padding: 1px 6px; vertical-align: middle; }
-  .r { border-left: 6px solid #cfd8ff; } .r .go { color: #cfd8ff; }
-  .c { border-left: 6px solid #e8b07a; } .c .go { color: #e8b07a; }
-  .i { border-left: 6px solid #b8862b; background: #1d1a24; } .i .go { color: #e0b55a; }
-  .w { border-left: 6px solid #c45a46; } .w .go { color: #e08a78; }
-  .v { border-left: 6px solid #7f91a9; } .v .go { color: #b9c7d8; }
-  footer { margin-top: 22px; color: #7f91a9; font-size: .85rem; line-height: 1.6; }
-  footer a { color: #b9c7d8; }
+  html { background: var(--nacht); }
+  body { margin: 0; min-height: 100vh; color: var(--tinte); font: 17px/1.5 var(--sans);
+    background:
+      radial-gradient(120% 60% at 50% -10%, #1b2a44 0%, rgba(27,42,68,0) 60%),
+      radial-gradient(80% 40% at 85% 100%, rgba(224,160,90,.10) 0%, rgba(224,160,90,0) 70%),
+      linear-gradient(180deg, #0d1422 0%, var(--nacht) 45%, #080c15 100%);
+    padding: max(28px, env(safe-area-inset-top)) 18px 40px; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1040px; margin: 0 auto; }
+
+  header { margin: 6px 4px 26px; max-width: 640px; }
+  .marke { font: 600 12px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: #e0b36a; margin: 0 0 12px; }
+  h1 { text-wrap: balance; font: 600 clamp(34px, 6vw, 54px)/1.05 var(--serif); margin: 0 0 12px; letter-spacing: -.01em; }
+  .sub { color: var(--leise); margin: 0; font-size: 18px; }
+
+  .raster { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  @media (min-width: 700px) { .raster { grid-template-columns: 1fr 1fr; gap: 22px; } .gross, .breit { grid-column: 1 / -1; }  }
+  @media (min-width: 1000px) { .raster { grid-template-columns: repeat(3, 1fr); } .gross { grid-column: span 2; grid-row: span 2; } .gross .bild { aspect-ratio: auto; flex: 1 1 0; min-height: 260px; } .gross .text { flex: 0 0 auto; } .breit { grid-column: 1 / -1; } }
+  @media (max-width: 699px) { .bild { aspect-ratio: 16 / 8; } a.gross .bild { aspect-ratio: 4 / 3; } }
+
+  a.karte { position: relative; display: flex; flex-direction: column; text-decoration: none; color: inherit;
+    background: linear-gradient(180deg, var(--nacht-2), #0c1320); border-radius: 18px; overflow: hidden;
+    box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 0 0 1px rgba(255,255,255,.06), 0 18px 40px -22px rgba(0,0,0,.9);
+    transition: transform .25s ease, box-shadow .25s ease; }
+  a.karte:hover, a.karte:focus-visible { transform: translateY(-3px);
+    box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 0 0 1px var(--licht), 0 24px 50px -20px var(--schein); }
+  a.karte:focus-visible { outline: none; }
+  a.karte:active { filter: brightness(1.12); transform: scale(.985); box-shadow: 0 0 0 1px var(--licht), 0 0 34px -6px var(--schein); }
+  a.karte::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--licht), transparent); opacity: .55; }
+  .bild { display: block; border-bottom: 1px solid rgba(255,255,255,.07); width: 100%; aspect-ratio: 16 / 7; height: auto; }
+  .gross .bild { aspect-ratio: 16 / 6; }
+  .text { padding: 16px 20px 18px; display: flex; flex-direction: column; flex: 1; }
+  .art { font: 600 12.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--licht); margin: 0 0 8px; }
+  h2 { font: 600 26px/1.15 var(--serif); margin: 0 0 6px; }
+  .gross h2 { font-size: 32px; }
+  a.breit { background: transparent; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+  a.breit::after { display: none; }
+  .zeile h2 { font-size: 21px; }
+  @media (min-width: 700px) { .zeile { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; align-items: center; }
+    .zeile .art, .zeile h2, .zeile p { grid-column: 1; } .zeile .los { grid-column: 2; grid-row: 1 / 4; padding-top: 0; } }
+  .text p { margin: 0; color: var(--leise); }
+  .los { margin-top: auto; padding-top: 16px; font-weight: 600; color: var(--licht); display: flex; align-items: center; gap: 10px; }
+  .los::after { content: "→"; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--licht); font-size: 15px; transition: transform .25s ease, background .25s ease, color .25s ease; }
+  a.karte:hover .los::after, a.karte:active .los::after { transform: translateX(4px); background: var(--licht); color: #12100c; }
+  .neu { display: inline-block; margin-left: 10px; font: 700 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase;
+    color: #1a1208; background: var(--licht); border-radius: 999px; padding: 5px 9px; vertical-align: 6px; }
+
+  .glimm { animation: glimm 3.2s ease-in-out infinite; }
+  .glimm:nth-of-type(2n) { animation-delay: -1.1s; } .glimm:nth-of-type(3n) { animation-delay: -2.2s; }
+  @keyframes glimm { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .glimm { animation: none; opacity: .8; } a.karte { transition: none; } a.karte:hover { transform: none; } }
+
+  footer { margin: 36px 4px 0; color: var(--still); font-size: 16px; }
+  footer summary { cursor: pointer; color: var(--leise); }
+  footer ul { list-style: none; padding: 0; margin: 10px 0 0; line-height: 1.9; }
+  footer a { color: var(--leise); word-break: break-all; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Spiele zum Zeitvertreib</h1>
-  <p class="sub">Kleine Spiele für Finger und Maus, jedes mit eigener Adresse.</p>
+  <header>
+    <p class="marke">Eine kleine Sammlung</p>
+    <h1>Spiele für lange Abende</h1>
+    <p class="sub">Neun Welten zwischen Dämmerung und Mitternacht. Tipp eine an und bleib, solange du magst.</p>
+  </header>
 
-  <a class="card i" href="spiele/inferno/">
-    <h2>Inferno <span class="neu">neu</span></h2>
-    <p>Dantes Inferno als Spiel: Du bist Dante und steigst mit Vergil Kreis für Kreis hinab. Du erkundest lauschend und entscheidest, wie du den Seelen begegnest. Reicht für mehrere Abende, der Stand wird gespeichert.</p>
-    <span class="go">Hinabsteigen ›</span>
+  <div class="raster">
+
+  <a class="karte gross" href="spiele/englisch-sprachspiel/" style="--licht:#e8806f; --schein:rgba(232,128,111,.45)">
+    <svg class="bild" viewBox="84 12 196 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="background:#1a1510">
+      <defs>
+        <radialGradient id="u-lampe" cx=".4" cy=".25" r=".7"><stop offset="0" stop-color="#6b5236"/><stop offset=".55" stop-color="#2a2119"/><stop offset="1" stop-color="#14110d"/></radialGradient>
+        <linearGradient id="u-blatt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6efe0"/><stop offset="1" stop-color="#d9ccb2"/></linearGradient>
+      </defs>
+      <rect x="-160" y="-90" width="640" height="300" fill="url(#u-lampe)"/>
+      <g transform="rotate(-5 170 70)">
+        <rect x="104" y="30" width="150" height="110" fill="#bfb196" opacity=".5" transform="translate(7 6)"/>
+        <rect x="104" y="30" width="150" height="110" fill="url(#u-blatt)"/>
+        <g fill="#8a7f6c"><rect x="116" y="46" width="70" height="3"/><rect x="116" y="58" width="40" height="3"/><rect x="116" y="70" width="58" height="3"/><rect x="116" y="82" width="30" height="3"/><rect x="116" y="94" width="66" height="3"/></g>
+        <g fill="#14110e"><rect x="190" y="43" width="50" height="9"/><rect x="160" y="55" width="80" height="9"/><rect x="178" y="67" width="40" height="9"/><rect x="150" y="79" width="72" height="9"/></g>
+        <g transform="rotate(-8 222 108)"><rect x="190" y="98" width="64" height="16" fill="none" stroke="#b03a2f" stroke-width="2"/><text x="222" y="109.5" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="7.5" fill="#b03a2f" letter-spacing=".6">UNREDACTED</text></g>
+      </g>
+    </svg>
+    <div class="text">
+      <p class="art">Lernspiel · Englisch</p>
+      <h2>Unredacted <span class="neu">neu</span></h2>
+      <p>Die Akten eines Überwachungsstaats sind geschwärzt. Stell sie wieder her, Wort für Wort, und hör abgefangene Sendungen ab. Was sitzt, bleibt lesbar.</p>
+      <span class="los">Akten öffnen</span>
+    </div>
   </a>
 
-  <a class="card w" href="spiele/woyzeck/">
-    <h2>Woyzeck</h2>
-    <p>Büchners Woyzeck als Spiel, das man liest: Du bist Andres, Woyzecks Kamerad. Was er dir sagt und was er für sich behält, hängt an dir. Was am Ende geschieht, nicht.</p>
-    <span class="go">Lesen ›</span>
+  <a class="karte" href="spiele/inferno/" style="--licht:#e7a94f; --schein:rgba(231,169,79,.4)">
+    <svg class="bild" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="i-glut" cx=".5" cy=".95" r=".75"><stop offset="0" stop-color="#e2762f"/><stop offset=".35" stop-color="#6b2418"/><stop offset="1" stop-color="#150d14"/></radialGradient>
+      </defs>
+      <rect width="320" height="140" fill="url(#i-glut)"/>
+      <g fill="none" stroke="#f0b465">
+        <ellipse cx="160" cy="30" rx="150" ry="22" stroke-opacity=".18"/><ellipse cx="160" cy="52" rx="118" ry="17" stroke-opacity=".26"/>
+        <ellipse cx="160" cy="72" rx="88" ry="13" stroke-opacity=".36"/><ellipse cx="160" cy="89" rx="60" ry="9" stroke-opacity=".5"/>
+        <ellipse cx="160" cy="103" rx="36" ry="6" stroke-opacity=".7"/><ellipse cx="160" cy="113" rx="16" ry="3" stroke-opacity=".9"/>
+      </g>
+      <g fill="#140b0c"><path d="M112 66 l3 -11 l3 11 z"/><path d="M119 66 l2.5 -9 l2.5 9 z"/></g>
+      <g fill="#ffd28a"><circle class="glimm" cx="70" cy="110" r="1.4"/><circle class="glimm" cx="250" cy="98" r="1.2"/><circle class="glimm" cx="205" cy="124" r="1.5"/></g>
+    </svg>
+    <div class="text">
+      <p class="art">Story-Spiel</p>
+      <h2>Inferno</h2>
+      <p>Du bist Dante und steigst mit Vergil Kreis für Kreis hinab, lauschend, mit Dantes Versen. Reicht für mehrere Abende.</p>
+      <span class="los">Hinabsteigen</span>
+    </div>
   </a>
 
-  <a class="card c" href="spiele/carreau/">
-    <h2>Carreau</h2>
-    <p>Boule unter Platanen: Auf dem Dorfplatz von Saint-Aurel gegen die Leute aus dem Dorf spielen, legen oder schießen, auf Plätzen, die jedes Mal anders sind. Kein Würfel entscheidet, nur deine Hand.</p>
-    <span class="go">Spielen ›</span>
+  <a class="karte" href="spiele/woyzeck/" style="--licht:#e08a78; --schein:rgba(224,138,120,.4)">
+    <svg class="bild" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="w-himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140f15"/><stop offset="1" stop-color="#3d201d"/></linearGradient>
+        <radialGradient id="w-hof" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c9553f" stop-opacity=".45"/><stop offset="1" stop-color="#c9553f" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="320" height="140" fill="url(#w-himmel)"/>
+      <circle cx="214" cy="74" r="62" fill="url(#w-hof)"/>
+      <circle cx="214" cy="74" r="26" fill="#c4553f"/>
+      <path d="M0 98 C60 90 110 96 170 90 S270 94 320 88 V140 H0 Z" fill="#1d1414"/>
+      <path d="M0 114 C80 108 160 114 320 106 V140 H0 Z" fill="#0f0b0c"/>
+      <g fill="#0b0809" stroke="#d9765c" stroke-opacity=".55" stroke-width="1"><circle cx="112" cy="60" r="6"/><path d="M104 68 h16 l3 34 h-6 l-2 -18 h-6 l-2 18 h-6 z"/><path d="M134 84 c0 -10 10 -14 16 -8 l-2 20 h-12 z" opacity=".9"/><circle cx="142" cy="70" r="4.5"/></g>
+    </svg>
+    <div class="text">
+      <p class="art">Textspiel</p>
+      <h2>Woyzeck</h2>
+      <p>Büchners Woyzeck als Spiel, das man liest. Du bist Andres. Was er dir sagt, hängt an dir, was am Ende geschieht, nicht.</p>
+      <span class="los">Lesen</span>
+    </div>
   </a>
 
-  <a class="card r" href="spiele/rungholt/">
-    <h2>Rungholt</h2>
-    <p>Eine Nacht durchs Watt zur versunkenen Stadt: Würfel setzen, Wege wählen, die Flut im Nacken. Jede Nacht anders, und was du erreichst, bleibt.</p>
-    <span class="go">Spielen ›</span>
+  <a class="karte" href="spiele/carreau/" style="--licht:#e8b07a; --schein:rgba(232,176,122,.4)">
+    <svg class="bild" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="c-platz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4226"/><stop offset="1" stop-color="#a77d4e"/></linearGradient>
+        <radialGradient id="c-kugel" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#e9e4da"/><stop offset=".5" stop-color="#8d8a86"/><stop offset="1" stop-color="#3b3936"/></radialGradient>
+      </defs>
+      <rect width="320" height="140" fill="url(#c-platz)"/>
+      <rect x="22" y="0" width="12" height="96" fill="#4a3620" opacity=".8"/><rect x="286" y="0" width="10" height="80" fill="#4a3620" opacity=".7"/>
+      <path d="M0 52 H320" stroke="#3b2a17" stroke-opacity=".5"/>
+      <g fill="#2e2114" opacity=".55"><ellipse cx="40" cy="8" rx="90" ry="36"/><ellipse cx="200" cy="-4" rx="110" ry="34"/><ellipse cx="300" cy="20" rx="60" ry="30"/></g>
+      <g fill="#3a2a17" opacity=".35"><ellipse cx="80" cy="88" rx="40" ry="8"/><ellipse cx="230" cy="70" rx="34" ry="7"/><ellipse cx="170" cy="118" rx="50" ry="9"/></g>
+      <g fill="#2b1f12" opacity=".5"><ellipse cx="143" cy="99" rx="11" ry="3"/><ellipse cx="183" cy="91" rx="11" ry="3"/><ellipse cx="166" cy="114" rx="11" ry="3"/></g>
+      <circle cx="140" cy="91" r="9" fill="url(#c-kugel)"/><circle cx="180" cy="83" r="9" fill="url(#c-kugel)"/><circle cx="163" cy="106" r="9" fill="url(#c-kugel)"/>
+      <circle cx="160" cy="88" r="3" fill="#d9a35b"/>
+    </svg>
+    <div class="text">
+      <p class="art">Boule</p>
+      <h2>Carreau</h2>
+      <p>Unter Platanen in Saint-Aurel gegen die Leute aus dem Dorf: legen oder schießen, auf Plätzen, die jedes Mal anders sind. Kein Würfel, nur deine Hand.</p>
+      <span class="los">Spielen</span>
+    </div>
   </a>
 
-  <a class="card m" href="spiele/moorlicht/">
-    <h2>Moorlicht</h2>
-    <p>Trag in der Johannisnacht das Licht über das Moor: Funken aus dem Glas ziehen, bis das Licht reicht oder die Kälte die Laterne löscht. Jede Nacht ein anderer Weg, eine Geschichte über viele Nächte.</p>
-    <span class="go">Spielen ›</span>
+  <a class="karte" href="spiele/rungholt/" style="--licht:#b9c8f0; --schein:rgba(185,200,240,.35)">
+    <svg class="bild" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="r-himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1526"/><stop offset="1" stop-color="#2a3f5e"/></linearGradient>
+        <linearGradient id="r-watt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4766"/><stop offset="1" stop-color="#0e1829"/></linearGradient>
+      </defs>
+      <rect width="320" height="140" fill="url(#r-himmel)"/>
+      <circle cx="70" cy="36" r="10" fill="#e6ebf5"/>
+      <rect y="84" width="320" height="56" fill="url(#r-watt)"/>
+      <g stroke="#e6ebf5" stroke-opacity=".35"><path d="M62 90 h16"/><path d="M64 96 h12"/><path d="M60 103 h20"/><path d="M66 110 h8"/></g>
+      <path d="M208 84 V62 l8 -16 l8 16 V84 Z" fill="#0b1220"/><rect x="186" y="72" width="22" height="12" fill="#0b1220"/>
+      <path d="M208 84 V100 l8 14 l8 -14 V84 Z" fill="#0b1220" opacity=".35"/>
+      <g stroke="#9fb3d6" stroke-opacity=".35"><path d="M20 98 h40"/><path d="M120 106 h60"/><path d="M240 96 h50"/><path d="M90 120 h30"/></g>
+    </svg>
+    <div class="text">
+      <p class="art">Würfel-Roguelike</p>
+      <h2>Rungholt</h2>
+      <p>Eine Nacht durchs Watt zur versunkenen Stadt: Würfel setzen, Wege wählen, die Flut im Nacken. Was du erreichst, bleibt.</p>
+      <span class="los">Spielen</span>
+    </div>
   </a>
 
-  <a class="card j" href="spiele/johannisnacht/">
-    <h2>Johannisnacht</h2>
-    <p>Glühwürmchen mit einer Schlinge aus Licht fangen, wer im Gleichtakt leuchtet. Für Finger und Maus.</p>
-    <span class="go">Spielen ›</span>
+  <a class="karte" href="spiele/moorlicht/" style="--licht:#f2cf6b; --schein:rgba(242,207,107,.4)">
+    <svg class="bild" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="m-moor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1620"/><stop offset="1" stop-color="#1d2a24"/></linearGradient>
+        <radialGradient id="m-licht" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd978" stop-opacity=".85"/><stop offset=".3" stop-color="#f0b84a" stop-opacity=".3"/><stop offset="1" stop-color="#f0b84a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="320" height="140" fill="url(#m-moor)"/>
+      <rect y="84" width="320" height="20" fill="#9fb0a8" opacity=".1"/>
+      <circle cx="160" cy="70" r="80" fill="url(#m-licht)"/>
+      <path d="M160 26 v10" stroke="#2b2316" stroke-width="2"/><path d="M150 40 q10 -10 20 0" stroke="#2b2316" stroke-width="2.5" fill="none"/>
+      <path d="M146 40 h28 l-4 40 h-20 z" fill="#2b2316"/><path d="M151 45 h18 l-3 30 h-12 z" fill="#ffe7a0"/><ellipse cx="160" cy="62" rx="4" ry="7" fill="#fff6d6"/>
+      <path d="M0 112 C70 104 140 112 320 104 V140 H0 Z" fill="#0b120f"/>
+      <g stroke="#0b120f" stroke-width="2.5"><path d="M40 112 q2 -24 -4 -40"/><path d="M50 112 q-1 -20 5 -32"/><path d="M268 106 q3 -26 -3 -42"/><path d="M278 106 q-2 -18 5 -28"/></g>
+    </svg>
+    <div class="text">
+      <p class="art">Laternen-Roguelite</p>
+      <h2>Moorlicht</h2>
+      <p>Trag in der Johannisnacht das Licht über das Moor: Funken ziehen, bis es reicht oder die Kälte die Laterne löscht.</p>
+      <span class="los">Spielen</span>
+    </div>
   </a>
 
-  <a class="card d" href="spiele/deichgraf/">
-    <h2>Deichgraf</h2>
-    <p>Halte den Deich durch sieben Nächte Sturmflut: laufen, Sandsäcke stapeln, Brecher abwehren. Rundenbasiert.</p>
-    <span class="go">Spielen ›</span>
+  <a class="karte" href="spiele/johannisnacht/" style="--licht:#d4f26a; --schein:rgba(212,242,106,.35)">
+    <svg class="bild" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="j-nacht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1414"/><stop offset="1" stop-color="#16271c"/></linearGradient>
+        <radialGradient id="j-k" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e6ff8a"/><stop offset=".35" stop-color="#c8ee5a" stop-opacity=".45"/><stop offset="1" stop-color="#c8ee5a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="320" height="140" fill="url(#j-nacht)"/>
+      <g fill="#07100c"><path d="M0 140 V70 q20 -40 40 0 q14 -30 30 6 V140 Z"/><path d="M250 140 V60 q22 -44 44 0 q14 -20 26 8 V140 Z"/></g>
+      <g fill="url(#j-k)">
+        <circle class="glimm" cx="110" cy="60" r="11"/><circle class="glimm" cx="150" cy="44" r="10"/><circle class="glimm" cx="186" cy="74" r="11"/>
+        <circle class="glimm" cx="214" cy="50" r="9"/><circle class="glimm" cx="132" cy="94" r="10"/><circle class="glimm" cx="232" cy="100" r="9"/><circle class="glimm" cx="84" cy="108" r="9"/>
+      </g>
+      <ellipse cx="166" cy="70" rx="56" ry="30" fill="none" stroke="#e6ff8a" stroke-opacity=".55" stroke-width="2"/><ellipse cx="166" cy="70" rx="56" ry="30" fill="#e6ff8a" opacity=".05"/>
+    </svg>
+    <div class="text">
+      <p class="art">Geschicklichkeit</p>
+      <h2>Johannisnacht</h2>
+      <p>Glühwürmchen mit einer Schlinge aus Licht fangen, wer im Gleichtakt leuchtet.</p>
+      <span class="los">Spielen</span>
+    </div>
   </a>
 
-  <a class="card b" href="spiele/brueckenwaerter/">
-    <h2>Brückenwärter</h2>
-    <p>Halte den Knopf, und die Klappbrücke hebt sich: Segler brauchen sie oben, Autos unten. Eine Schicht von 6 bis 18 Uhr, läuft auch offline.</p>
-    <span class="go">Spielen ›</span>
+  <a class="karte" href="spiele/deichgraf/" style="--licht:#f6c955; --schein:rgba(246,201,85,.35)">
+    <svg class="bild" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="d-sturm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c232c"/><stop offset="1" stop-color="#3b4652"/></linearGradient>
+      </defs>
+      <rect width="320" height="140" fill="url(#d-sturm)"/>
+      <g stroke="#cfd8e2" stroke-opacity=".16"><path d="M30 0 l-14 40"/><path d="M90 6 l-14 40"/><path d="M160 0 l-14 40"/><path d="M230 8 l-14 40"/></g>
+      <path d="M0 140 V96 C40 90 80 100 120 70 C140 54 168 52 180 66 C168 62 156 68 158 80 C170 74 184 82 186 96 L196 140 Z" fill="#2a4157"/>
+      <path d="M120 70 C140 54 168 52 180 66 C168 62 156 68 158 80" fill="none" stroke="#e8eef3" stroke-opacity=".7" stroke-width="2.5"/>
+      <path d="M0 140 V112 C50 104 120 116 200 108 L204 140 Z" fill="#17222e"/>
+      <path d="M188 140 L222 76 H320 V140 Z" fill="#2f3a2a"/>
+      <path d="M222 76 H320" stroke="#5d6b48" stroke-width="2"/><g fill="#7d6a4a" stroke="#4d3f28"><rect x="214" y="67" width="20" height="10" rx="5"/><rect x="236" y="67" width="20" height="10" rx="5"/><rect x="225" y="58" width="20" height="10" rx="5"/></g>
+    </svg>
+    <div class="text">
+      <p class="art">Rundenbasiert</p>
+      <h2>Deichgraf</h2>
+      <p>Halte den Deich durch sieben Nächte Sturmflut: laufen, Sandsäcke stapeln, Brecher abwehren.</p>
+      <span class="los">Spielen</span>
+    </div>
   </a>
 
-  <a class="card v" href="vergleich/">
-    <h2>Vergleich: Rungholt gegen Moorlicht</h2>
-    <p>Was die beiden neuen Spiele unterscheidet, warum sie sich so ähneln und welches Modell wofür taugt. Mit Messungen, Belegen und zugeklappten Spoilern.</p>
-    <span class="go">Lesen ›</span>
+  <a class="karte" href="spiele/brueckenwaerter/" style="--licht:#f2b544; --schein:rgba(242,181,68,.35)">
+    <svg class="bild" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="b-morgen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2540"/><stop offset=".6" stop-color="#8a5a52"/><stop offset="1" stop-color="#e0a060"/></linearGradient>
+        <linearGradient id="b-wasser" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3e52"/><stop offset="1" stop-color="#141a2a"/></linearGradient>
+      </defs>
+      <rect width="320" height="140" fill="url(#b-morgen)"/>
+      <rect y="98" width="320" height="42" fill="url(#b-wasser)"/>
+      <rect x="0" y="92" width="110" height="10" fill="#141824"/><rect x="210" y="92" width="110" height="10" fill="#141824"/>
+      <path d="M110 92 L150 52 L154 56 L116 98 Z" fill="#141824"/><path d="M210 92 L170 52 L166 56 L204 98 Z" fill="#141824"/>
+      <rect x="96" y="60" width="10" height="34" fill="#141824"/><rect x="99" y="54" width="4" height="6" fill="#f2b544"/>
+      <path d="M160 96 V58" stroke="#141824" stroke-width="2"/><path d="M160 60 L176 92 H160 Z" fill="#e9d7bb" opacity=".85"/><path d="M146 96 h28 l-4 5 h-20 z" fill="#141824"/>
+    </svg>
+    <div class="text">
+      <p class="art">Echtzeit · offline</p>
+      <h2>Brückenwärter</h2>
+      <p>Halte den Knopf, und die Klappbrücke hebt sich: Segler brauchen sie oben, Autos unten. Eine Schicht von 6 bis 18 Uhr.</p>
+      <span class="los">Spielen</span>
+    </div>
   </a>
+
+  <a class="karte breit" href="vergleich/" style="--licht:#b9c7d8; --schein:rgba(185,199,216,.3)">
+    <div class="text zeile">
+      <p class="art">Bericht, kein Spiel</p>
+      <h2>Rungholt gegen Moorlicht</h2>
+      <p>Was die beiden Spiele unterscheidet, warum sie sich so ähneln und welches Modell wofür taugt.</p>
+      <span class="los">Lesen</span>
+    </div>
+  </a>
+
+  </div>
 
   <footer>
-    Direkte Links zum Teilen:<br>
-    <a class="link" href="spiele/inferno/">…/spiele/inferno/</a><br>
-    <a class="link" href="spiele/woyzeck/">…/spiele/woyzeck/</a><br>
-    <a class="link" href="spiele/carreau/">…/spiele/carreau/</a><br>
-    <a class="link" href="spiele/rungholt/">…/spiele/rungholt/</a><br>
-    <a class="link" href="spiele/moorlicht/">…/spiele/moorlicht/</a><br>
-    <a class="link" href="spiele/johannisnacht/">…/spiele/johannisnacht/</a><br>
-    <a class="link" href="spiele/deichgraf/">…/spiele/deichgraf/</a><br>
-    <a class="link" href="spiele/brueckenwaerter/">…/spiele/brueckenwaerter/</a><br>
-    <a class="link" href="vergleich/">…/vergleich/</a>
+    <details>
+      <summary>Direkte Links zum Teilen</summary>
+      <ul>
+        <li><a class="link" href="spiele/englisch-sprachspiel/">…/spiele/englisch-sprachspiel/</a></li>
+        <li><a class="link" href="spiele/inferno/">…/spiele/inferno/</a></li>
+        <li><a class="link" href="spiele/woyzeck/">…/spiele/woyzeck/</a></li>
+        <li><a class="link" href="spiele/carreau/">…/spiele/carreau/</a></li>
+        <li><a class="link" href="spiele/rungholt/">…/spiele/rungholt/</a></li>
+        <li><a class="link" href="spiele/moorlicht/">…/spiele/moorlicht/</a></li>
+        <li><a class="link" href="spiele/johannisnacht/">…/spiele/johannisnacht/</a></li>
+        <li><a class="link" href="spiele/deichgraf/">…/spiele/deichgraf/</a></li>
+        <li><a class="link" href="spiele/brueckenwaerter/">…/spiele/brueckenwaerter/</a></li>
+        <li><a class="link" href="vergleich/">…/vergleich/</a></li>
+      </ul>
+    </details>
   </footer>
 </main>
 <script>
