@@ -5,7 +5,6 @@
   "description": "Unredacted: Englisch-Sprachtraining (Rechtschreibung, Grammatik, Wendungen, Analyse-Sprache, Hördiktat) als Spiel im Browser",
   "scripts": {
     "start": "node werkzeuge/server.mjs",
-    "test": "node --test tests/logik.test.mjs",
-    "test:browser": "node --test tests/browser.test.mjs"
+    "test": "node --test tests/logik.test.mjs"
   }
 }

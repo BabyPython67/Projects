@@ -1,5 +1,5 @@
 // Offline: alles beim ersten Laden zwischenspeichern, danach zuerst aus dem Speicher, im Hintergrund auffrischen.
-const CACHE = 'unredacted-v2';
+const CACHE = 'unredacted-v3';
 const DATEIEN = ['./', 'index.html', 'css/spiel.css', 'js/app.js', 'js/logik.js', 'js/stoff.js', 'js/ton.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

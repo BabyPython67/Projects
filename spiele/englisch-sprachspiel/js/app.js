@@ -374,24 +374,45 @@ window.__SPIEL__ = {
   zuruecksetzen: () => { localStorage.removeItem(SPEICHERPLATZ); daten = laden(); zeigeArchiv(); },
 };
 
+// ---------- Peiler: das Abhörgerät läuft im Hintergrund mit ----------
+// Rein atmosphärisch: zählt den Empfang hoch und zeichnet ein ruhiges Signal. Kein Zeitdruck, keine Wertung.
+let puls = 0;
+const peiler = document.createElement('div');
+peiler.className = 'peiler';
+peiler.setAttribute('aria-hidden', 'true');
+peiler.innerHTML = '<i class="rec"></i>' + '<b></b>'.repeat(7) + '<span>Empfang</span>';
+document.body.append(peiler);
+function pegel() {
+  peiler.querySelectorAll('b').forEach((el, k) => {
+    const x = Math.sin(puls * 1.7 + k * 1.3) + Math.sin(puls * 0.6 + k * 2.1);
+    el.style.setProperty('--h', (0.25 + 0.75 * Math.abs(x) / 2).toFixed(2));
+  });
+}
+function ticke() { puls++; pegel(); }
+pegel();
+// Im Prüfmodus der Agenten (?fast=1) bleibt der Zustand still, sonst tickt der Empfang jede Sekunde.
+if (params.get('fast') !== '1') setInterval(ticke, 1000);
+
 // Game-Anything-Schnittstelle (Game API v1) für automatische Prüfungen
 const bildschirm = () => document.querySelector('[data-screen]')?.dataset.screen;
 const klick = (a) => document.querySelector(`[data-aktion=${a}]`)?.click();
+const WARTEN = { id: 'warten', label: 'Empfang abhören', idle: true, input: { kind: 'time', everyMs: 1000 } };
 function aktionen() {
   const scr = bildschirm();
-  if (scr === 'archiv') return [{ id: 'start', label: 'Schicht beginnen', type: 'start' }, { id: 'warten', idle: true, input: { kind: 'key', key: 'Tab' } }];
-  if (scr === 'ende') return [{ id: 'nochmal', type: 'start' }, { id: 'archiv' }, { id: 'warten', idle: true, input: { kind: 'key', key: 'Tab' } }];
+  if (scr === 'archiv') return [{ id: 'start', label: 'Schicht beginnen', type: 'start' }, WARTEN];
+  if (scr === 'ende') return [{ id: 'nochmal', type: 'start' }, { id: 'archiv' }, WARTEN];
   const p = schritt?.phase, l = [];
   if (p === 'anker') l.push({ id: 'schwaerzen' });
   if (p === 'frage') l.push({ id: 'antwort-richtig', type: 'antwort', input: { kind: 'text' } }, { id: 'antwort-falsch', type: 'antwort', input: { kind: 'text' } });
   if (p === 'falsch' || p === 'nach') l.push({ id: 'abschreiben' });
   if (p === 'richtig') l.push({ id: 'weiter' });
-  l.push({ id: 'warten', idle: true, input: { kind: 'key', key: 'Tab' } });
+  l.push(WARTEN);
   return l;
 }
 function tue(a) {
   const id = typeof a === 'string' ? a : a?.id;
   const it = schritt?.item, ein = document.getElementById('eingabe');
+  if (id === 'warten') return ticke();
   if (id === 'start') return klick('start');
   if (id === 'nochmal' || id === 'archiv' || id === 'schwaerzen' || id === 'weiter') return klick(id);
   if (id === 'antwort-richtig' && ein) { ein.value = it.a[0]; return pruefe(); }
@@ -400,8 +421,8 @@ function tue(a) {
 }
 window.__GA__ = {
   version: 1,
-  reset(seed = 1) { SPEICHERPLATZ = 'unredacted.pruef'; localStorage.removeItem(SPEICHERPLATZ); daten = laden(); rnd = zufall(seed); zeigeArchiv(); },
-  state() { return { bildschirm: bildschirm() || null, item: schritt?.item.id ?? null, bereich: schritt?.item.b ?? null, phase: schritt?.phase ?? null, pos: lauf?.pos ?? null, sitzt: stand(STOFF, daten.fortschritt, BEREICHE).map((b) => [b.id, b.sitzt, b.gesamt]) }; },
+  reset(seed = 1) { puls = 0; pegel(); SPEICHERPLATZ = 'unredacted.pruef'; localStorage.removeItem(SPEICHERPLATZ); daten = laden(); rnd = zufall(seed); zeigeArchiv(); },
+  state() { return { puls, bildschirm: bildschirm() || null, item: schritt?.item.id ?? null, bereich: schritt?.item.b ?? null, phase: schritt?.phase ?? null, pos: lauf?.pos ?? null, sitzt: stand(STOFF, daten.fortschritt, BEREICHE).map((b) => [b.id, b.sitzt, b.gesamt]) }; },
   status: () => 'playing',
   legalActions: aktionen,
   step: tue,
