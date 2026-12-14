@@ -8,6 +8,8 @@
   --schatten: 0 1px 0 rgba(255,255,255,.6) inset, 0 18px 40px -18px rgba(40, 30, 15, .45), 0 2px 6px rgba(40, 30, 15, .12);
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  --licht: rgba(255, 246, 225, .75);
+  --stapel: 7px 7px 0 -1px var(--papier-2), 7px 7px 0 0 var(--kante), 13px 13px 0 -1px var(--papier-2), 13px 13px 0 0 var(--kante);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -18,6 +20,7 @@
     --balken: #050504; --balken-text: #efe8da;
     --rot: #e48476; --rot-hell: rgba(228, 132, 118, .14);
     --wackel: #6f685d;
+    --licht: rgba(255, 214, 150, .07);
     --schatten: 0 1px 0 rgba(255,255,255,.04) inset, 0 20px 50px -20px rgba(0,0,0,.8), 0 2px 8px rgba(0,0,0,.4);
   }
 }
@@ -27,7 +30,9 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; min-height: 100vh; min-height: 100dvh;
   font: 18px/1.5 var(--serif); color: var(--tinte);
-  background: radial-gradient(120% 80% at 30% 0%, var(--tisch-a), var(--tisch-b)) fixed;
+  background:
+    radial-gradient(70% 45% at 22% 4%, var(--licht), transparent 70%) fixed,
+    radial-gradient(120% 80% at 30% 0%, var(--tisch-a), var(--tisch-b)) fixed;
   padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 }
 main { max-width: 760px; margin: 0 auto; }
@@ -39,7 +44,8 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
   background: linear-gradient(165deg, var(--papier) 0%, var(--papier) 55%, var(--papier-2) 100%);
   border: 1px solid var(--kante);
   border-radius: 3px;
-  box-shadow: var(--schatten);
+  box-shadow: var(--stapel), var(--schatten);
+  margin-right: 13px;
   padding: clamp(20px, 4.5vw, 44px) clamp(18px, 5vw, 52px) clamp(22px, 4vw, 40px);
 }
 .blatt::before { /* Lochrand der Akte */
@@ -93,7 +99,7 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 }
 @media (prefers-color-scheme: dark) { .haupt { background: var(--tinte); color: var(--papier); } }
 .haupt:active { transform: translateY(1px); }
-.zweit { min-height: 48px; padding: 10px 18px; background: none; border: 1px solid var(--kante); border-radius: 3px; font: 16px var(--mono); }
+.zweit { min-height: 52px; padding: 10px 20px; background: none; border: 2px solid var(--tinte); border-radius: 3px; font: 16px var(--mono); }
 .hinweis { font-size: 14px; color: var(--leise); }
 .fuss { font-size: 14px; color: var(--leise); margin: 22px 0 0; max-width: 40em; }
 
@@ -102,7 +108,7 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .rund { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--kante); background: var(--papier); display: grid; place-items: center; }
 .rund svg { width: 20px; height: 20px; }
 .punkte { flex: 1; display: flex; gap: 5px; flex-wrap: wrap; }
-.punkte i { width: 18px; height: 6px; border-radius: 1px; background: var(--balken); opacity: .28; }
+.punkte i { width: 26px; height: 10px; border-radius: 1px; background: var(--balken); opacity: .28; }
 .punkte i.ok { opacity: .75; background: var(--tinte); height: 2px; margin: 2px 0; }
 .punkte i.nein { background: var(--rot); opacity: .8; }
 .punkte i.jetzt { opacity: 1; outline: 2px solid var(--rot); outline-offset: 2px; }
@@ -113,7 +119,7 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .kicker .code { color: var(--rot); border: 1.5px solid currentColor; padding: 3px 6px 2px; border-radius: 2px; }
 .de { margin: 0 0 8px; font-size: 17px; color: var(--leise); }
 .de::before { content: "DE  "; font: 12px var(--mono); letter-spacing: .08em; }
-.satz { font-size: clamp(21px, 3.4vw, 26px); line-height: 1.75; margin: 6px 0 4px; }
+.satz { font-size: clamp(21px, 3.6vw, 30px); line-height: 1.75; margin: 6px 0 4px; }
 .alt { color: var(--rot); text-decoration-thickness: 2px; }
 
 /* Der Balken: Eingabefeld unter Schwärzung */
@@ -133,6 +139,9 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .balken.frei input { border-bottom: 1.5px solid var(--linie); }
 .balken.anker .text { font-weight: 600; padding: 0 4px; border-bottom: 2px solid var(--rot); }
 .balken.fehl::after { background: var(--balken); }
+@media (prefers-color-scheme: dark) { .balken::after { background: #11100e; box-shadow: 0 0 0 1.5px #5a5247; } .balken:focus-within::after { box-shadow: 0 0 0 2px var(--rot); } }
+.balken.loest { margin: 0 1px; }
+.balken.loest .text { padding: 0 2px; }
 .balken.block { display: block; margin: 8px 0 0; }
 .balken.block::after { inset: 0; }
 .balken textarea { width: 100%; font-size: 20px; line-height: 1.6; padding: 12px 14px; resize: vertical; display: block; }
@@ -149,7 +158,15 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 
 .anweisung { font-size: 15px; color: var(--leise); margin: 12px 0 0; }
 #rueck p { margin: 10px 0 0; }
-.gut { font: 600 15px var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.gut {
+  position: absolute; top: clamp(16px, 3.5vw, 34px); right: clamp(14px, 4vw, 40px); margin: 0 !important;
+  font: 700 19px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--rot);
+  border: 3px solid currentColor; border-radius: 3px; padding: 9px 13px 7px;
+  transform: rotate(-6deg); opacity: .9; animation: stempel .35s cubic-bezier(.3,1.6,.5,1) both .35s;
+  mix-blend-mode: multiply;
+}
+@media (prefers-color-scheme: dark) { .gut { mix-blend-mode: normal; } }
+@keyframes stempel { from { transform: rotate(-6deg) scale(1.6); opacity: 0; } to { transform: rotate(-6deg) scale(1); opacity: .9; } }
 .mittel { font: 600 15px var(--mono); color: var(--rot); }
 .regel { font-size: 16px; padding-left: 12px; border-left: 3px solid var(--linie); }
 .varianten { font-size: 15px; color: var(--leise); }
@@ -181,3 +198,11 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
   .balken.frei::after { transform: none; }
   .wackeln { animation: none; }
 }
+
+.bilanz { font-size: 18px; margin: 4px 0 10px; }
+.plus { font: 700 16px var(--mono); color: var(--rot); margin-left: 6px; }
+.stand.kurz .zeile { grid-template-columns: 44px minmax(110px,1fr) 2fr auto; min-height: 48px; cursor: default; }
+.stand.kurz .zeile:hover { background: none; }
+.archiv .aktionen { margin: 4px 0 26px; }
+@media (max-width: 560px) { .balken.lang { display: flex; margin: 6px 0; } .balken.lang input { width: 100%; } .akte .gut { font-size: 12px; top: 8px; right: 10px; padding: 6px 8px 4px; border-width: 2px; } .akte .kicker { margin-top: 12px; } }
+@media (prefers-color-scheme: dark) { body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; } }

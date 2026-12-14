@@ -1,21 +1,22 @@
 import { BEREICHE, STOFF } from './stoff.js';
-import { pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, zustand, stand, schicht, zufall } from './logik.js';
+import { woerter, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, zustand, stand, schicht, zufall } from './logik.js';
 import { sprich, tonDa, stimmenName, stopp } from './ton.js';
 
-const SCHLUESSEL = 'unredacted.v1';
+// Prüfmodus (?pruef oder __GA__.reset): eigener Speicherplatz, echter Fortschritt bleibt unberührt.
+let SPEICHERPLATZ = new URLSearchParams(location.search).has('pruef') ? 'unredacted.pruef' : 'unredacted.v1';
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
-const rnd = params.has('seed') ? zufall(+params.get('seed')) : Math.random;
+let rnd = params.has('seed') ? zufall(+params.get('seed')) : Math.random;
 const jetzt = () => Date.now();
 
 // ---------- Speicher ----------
 function laden() {
-  try { return { fortschritt: {}, schichten: [], ...JSON.parse(localStorage.getItem(SCHLUESSEL) || '{}') }; }
+  try { return { fortschritt: {}, schichten: [], ...JSON.parse(localStorage.getItem(SPEICHERPLATZ) || '{}') }; }
   catch { return { fortschritt: {}, schichten: [] }; }
 }
 let daten = laden();
 function sichern() {
-  try { localStorage.setItem(SCHLUESSEL, JSON.stringify(daten)); } catch { /* voll oder privat */ }
+  try { localStorage.setItem(SPEICHERPLATZ, JSON.stringify(daten)); } catch { /* voll oder privat */ }
 }
 navigator.storage?.persist?.().catch(() => {});
 
@@ -58,7 +59,11 @@ function zeigeArchiv() {
       <p class="unter">Englisch · Sprache und Hörverstehen${tage > 0 ? ` · Klausur in ${tage} ${tage === 1 ? 'Tag' : 'Tagen'}` : ''}</p>
     </header>
     <p class="praemisse">Die Akten der Republik sind geschwärzt. Du stellst sie wieder her: Wort für Wort, richtig geschrieben. Was einmal sitzt, bleibt lesbar.</p>
-    <div class="gesamt"><span class="zahl">${sitzt}</span><span class="von">von ${alle} Stellen wiederhergestellt</span></div>
+    <div class="gesamt"><span class="zahl">${sitzt}</span><span class="von">${sitzt ? `von ${alle} Stellen wiederhergestellt` : `von ${alle} Stellen wiederhergestellt. Die erste Schicht dauert etwa zehn Minuten.`}</span></div>
+    <div class="aktionen">
+      <button class="haupt" data-aktion="start" data-ga-action="start">Schicht beginnen</button>
+      <span class="hinweis">12 Akten, gemischt, ohne Zeitdruck${heuteN ? ` · heute ${heuteN} ${heuteN === 1 ? 'Schicht' : 'Schichten'}` : ''}</span>
+    </div>
     <ol class="stand" aria-label="Stand je Bereich">
       ${st.map((b) => `
       <li>
@@ -71,10 +76,6 @@ function zeigeArchiv() {
       </li>`).join('')}
     </ol>
     <p class="legende"><i class="m m-offen"></i> geschwärzt <i class="m m-wackelig"></i> wackelig <i class="m m-sitzt"></i> sitzt (dreimal mit Abstand richtig)</p>
-    <div class="aktionen">
-      <button class="haupt" data-aktion="start" data-ga-action="start">Schicht beginnen</button>
-      <span class="hinweis">12 Akten, gemischt, ohne Zeitdruck${heuteN ? ` · heute ${heuteN} ${heuteN === 1 ? 'Schicht' : 'Schichten'}` : ''}</span>
-    </div>
     <p class="fuss">Tipp auf einen Bereich, um nur ihn zu üben. Der Stand bleibt auf diesem Gerät gespeichert, auch wenn du den Tab schließt. ${tonDa() ? '' : '<b>Dieser Browser hat keine Sprachausgabe; das Diktat bleibt stumm.</b>'}</p>
   </section>`;
   app.querySelector('[data-aktion=start]').onclick = () => starte(null);
@@ -85,7 +86,8 @@ function zeigeArchiv() {
 // ---------- Schicht ----------
 function starte(bereich) {
   const liste = schicht(STOFF, daten.fortschritt, { jetzt: jetzt(), laenge: 12, bereich, rnd });
-  lauf = { liste, pos: 0, ergebnisse: [], bereich, wiederholt: new Set() };
+  const vorher = stand(STOFF, daten.fortschritt, BEREICHE).reduce((x, b) => x + b.sitzt, 0);
+  lauf = { liste, pos: 0, ergebnisse: [], bereich, wiederholt: new Set(), sitztVorher: vorher };
   zeigeAkte();
 }
 
@@ -101,9 +103,11 @@ function zeigeAkte() {
 
 function satzHtml(item, phase, wert = '') {
   const breite = Math.max(7, Math.ceil((Math.max(...item.a.map((x) => x.length)) + 3) / 3) * 3);
-  const feld = phase === 'anker'
+  const feld = phase === 'richtig'
+    ? `<span class="balken loest"><span class="text">${esc(wert)}</span></span>`
+    : phase === 'anker'
     ? `<span class="balken frei anker"><span class="text">${esc(item.a[0])}</span></span>`
-    : `<span class="balken${phase === 'richtig' ? ' frei' : ''}${phase === 'falsch' ? ' fehl' : ''}" style="--ch:${breite}"><input id="eingabe" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Lücke ausfüllen: ${esc(item.de)}" value="${esc(wert)}" ${phase === 'richtig' ? 'readonly' : ''}></span>`;
+    : `<span class="balken${breite > 14 ? ' lang' : ''}${phase === 'richtig' ? ' frei' : ''}${phase === 'falsch' ? ' fehl' : ''}" style="--ch:${breite}"><input id="eingabe" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Lücke ausfüllen: ${esc(item.de)}" value="${esc(wert)}" ${phase === 'richtig' ? 'readonly' : ''}></span>`;
   if (item.t === 'fix') {
     return esc(item.s).replace(/\{([^}]*)\}/, (_, w) => `<s class="alt" aria-label="falsch: ${w}">${w}</s> ${feld}`);
   }
@@ -149,6 +153,7 @@ function rendereAkte(wert = '') {
   const knopf = phase === 'anker' ? ['schwaerzen', 'Schwärzen und selbst schreiben']
     : phase === 'frage' ? ['pruefen', 'Prüfen']
       : phase === 'falsch' ? ['pruefen', 'Abgeschrieben']
+        : phase === 'nach' ? ['pruefen', 'Nachgeschrieben']
         : ['weiter', lauf.pos + 1 >= lauf.liste.length ? 'Schicht abschließen' : 'Nächste Akte'];
   app.innerHTML = `${kopfzeile()}
     <section class="blatt akte" data-screen="akte" data-item="${item.id}" data-phase="${phase}">
@@ -159,6 +164,7 @@ function rendereAkte(wert = '') {
 }
 
 function binde() {
+  loese();
   const { item } = schritt;
   app.querySelector('[data-aktion=archiv]').onclick = () => {
     if (lauf.ergebnisse.length) protokolliere();
@@ -196,14 +202,33 @@ function pruefe() {
   const { item } = schritt;
   const ein = document.getElementById('eingabe');
   const wert = ein ? ein.value : '';
+
+  if (item.t === 'diktat' && schritt.phase === 'nach') {
+    const felder = [...app.querySelectorAll('.nach input')];
+    let alle = true;
+    for (const f of felder) {
+      const ok = woerter(f.value).join(' ') === woerter(f.dataset.soll).join(' ');
+      if (ok) { f.readOnly = true; f.parentElement.classList.add('frei'); }
+      else { alle = false; f.classList.remove('wackeln'); void f.offsetWidth; f.classList.add('wackeln'); }
+    }
+    if (alle) {
+      schritt.phase = 'richtig';
+      const { r, wert: w } = schritt.diktat;
+      rendereAkte();
+      zeigeDiktatRueck(r, w, true);
+    } else felder.find((f) => !f.readOnly)?.focus();
+    return;
+  }
   if (!wert.trim()) { ein?.focus(); return; }
 
   if (item.t === 'diktat') {
     const r = pruefeDiktat(wert, item.s);
     werte(r.ok);
-    schritt.phase = 'richtig';
+    schritt.phase = r.ok ? 'richtig' : 'nach';
+    schritt.diktat = { r, wert };
     rendereAkte();
     zeigeDiktatRueck(r, wert);
+    if (!r.ok) app.querySelector('.nach input')?.focus({ preventScroll: true });
     return;
   }
 
@@ -213,7 +238,7 @@ function pruefe() {
     if (r.ok) {
       schritt.phase = 'richtig';
       rendereAkte(wert);
-      rueck(`<p class="gut">Wiederhergestellt.</p>${andere(item, wert)}${item.n ? `<p class="regel">${esc(item.n)}</p>` : ''}`);
+      rueck(`<p class="gut">Wiederhergestellt</p>${andere(item, wert)}${item.n ? `<p class="regel">${esc(item.n)}</p>` : ''}`);
     } else {
       schritt.phase = 'falsch';
       schritt.ziel = r.naechste;
@@ -243,20 +268,37 @@ function andere(item, wert) {
   return item.a.length > 1 && rest.length ? `<p class="varianten">Auch richtig: ${rest.map(esc).join(' · ')}</p>` : '';
 }
 
-function zeigeDiktatRueck(r, wert) {
+function zeigeDiktatRueck(r, wert, nachFertig = false) {
+  if (!r.ok) {
+    const zeile = r.woerter.filter((w) => w.art !== 'zuviel').map((w) => {
+      if (w.art === 'gleich') return esc(w.wort);
+      return nachFertig
+        ? `<span class="balken loest"><span class="text">${esc(w.wort)}</span></span>`
+        : `<span class="balken" style="--ch:${Math.max(4, w.wort.length + 2)}"><input type="text" data-soll="${esc(w.wort)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Wort nachschreiben"></span>`;
+    }).join(' ');
+    var nach = `<p class="anweisung">${nachFertig ? 'Nachgeschrieben. Die Sendung kommt in dieser Schicht noch einmal.' : 'Schreib die geschwärzten Wörter einmal richtig nach.'}</p><p class="satz nach">${zeile}</p>`;
+  }
   const ws = r.woerter.map((w) => {
     if (w.art === 'gleich') return `<span class="w ok">${esc(w.wort)}</span>`;
     if (w.art === 'fehlt') return `<span class="w fehlt" title="fehlt">${esc(w.wort)}</span>`;
     if (w.art === 'zuviel') return `<span class="w zuviel"><s>${esc(w.du)}</s></span>`;
     return `<span class="w falsch"><s>${esc(w.du)}</s> ${esc(w.wort)}</span>`;
   }).join(' ');
-  rueck(`<p class="${r.ok ? 'gut' : 'mittel'}">${r.ok ? 'Sendung vollständig entschlüsselt.' : `${r.richtig} von ${r.gesamt} Wörtern genau richtig.`}</p>
+  rueck(`<p class="${r.ok ? 'gut' : 'mittel'}">${r.ok ? 'Entschlüsselt' : `${r.richtig} von ${r.gesamt} Wörtern genau richtig.`}</p>
     <p class="diktat-ergebnis">${ws}</p>
-    ${r.ok ? '' : `<p class="regel">Achte auf: ${esc(schritt.item.n)}</p><p class="anweisung">Die Sendung kommt in dieser Schicht noch einmal.</p>`}
+    ${r.ok ? '' : `<p class="regel">Achte auf: ${esc(schritt.item.n)}</p>${nach}`}
     <p class="leise">Deine Fassung: ${esc(wert)}</p>`);
+  app.querySelectorAll('.nach input').forEach((f, k, alle) => f.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const n = [...alle].slice(k + 1).find((x) => !x.readOnly);
+    if (n && !f.value.trim()) return;
+    n ? n.focus() : pruefe();
+  }));
 }
 
-function rueck(html) { const el = document.getElementById('rueck'); if (el) el.innerHTML = html; }
+function rueck(html) { const el = document.getElementById('rueck'); if (el) el.innerHTML = html; loese(); }
+function loese() { requestAnimationFrame(() => requestAnimationFrame(() => app.querySelectorAll('.balken.loest:not(.frei)').forEach((b) => b.classList.add('frei')))); }
 
 function werte(ok) {
   const { item } = schritt;
@@ -290,6 +332,9 @@ function protokolliere() {
 
 function zeigeEnde() {
   protokolliere();
+  const st = stand(STOFF, daten.fortschritt, BEREICHE);
+  const alleN = st.reduce((x, b) => x + b.gesamt, 0), sitztN = st.reduce((x, b) => x + b.sitzt, 0);
+  const beruehrt = [...new Set(lauf.ergebnisse.filter(Boolean).map((e) => STOFF.find((s) => s.id === e.id).b))];
   const erste = lauf.ergebnisse.filter((e) => e && !e.wiederholung);
   const ok = erste.filter((e) => e.ok).length;
   const neuSitzt = [...new Set(erste.map((e) => e.id))].filter((id) => zustand(daten.fortschritt[id]) === 'sitzt');
@@ -298,6 +343,8 @@ function zeigeEnde() {
   <section class="blatt ende" data-screen="ende">
     <p class="stempel klein">Schicht beendet</p>
     <div class="gesamt"><span class="zahl">${ok}</span><span class="von">von ${erste.length} Akten beim ersten Versuch richtig</span></div>
+    <p class="bilanz">Im Archiv: <b>${sitztN}</b> von ${alleN} Stellen sicher lesbar${lauf.sitztVorher !== undefined && sitztN > lauf.sitztVorher ? ` <span class="plus">+${sitztN - lauf.sitztVorher}</span>` : ""}</p>
+    <ol class="stand kurz">${st.filter((b) => beruehrt.includes(b.id)).map((b) => `<li><div class="zeile"><span class="code">${b.id}</span><span class="name">${esc(b.name)}</span><span class="marks" aria-hidden="true">${balkenZeile(b)}</span><span class="zaehl"><b>${b.sitzt}</b>/${b.gesamt}</span></div></li>`).join("")}</ol>
     ${neuSitzt.length ? `<p>Jetzt sicher lesbar: ${neuSitzt.map((id) => `<b>${esc(antwortVon(id))}</b>`).join(', ')}</p>` : ''}
     ${offen.length ? `<h2>Noch geschwärzt</h2><ul class="offen">${offen.map((s) => `<li><span class="code">${s.b}</span> ${esc(antwortVon(s.id))}</li>`).join('')}</ul>` : ''}
     <div class="aktionen">
@@ -323,7 +370,46 @@ window.__SPIEL__ = {
   schritt: () => schritt && { id: schritt.item.id, phase: schritt.phase, antwort: schritt.item.a[0] },
   lauf: () => lauf && { pos: lauf.pos, laenge: lauf.liste.length, ids: lauf.liste.map((s) => s.id) },
   stimme: () => stimmenName(),
-  zuruecksetzen: () => { localStorage.removeItem(SCHLUESSEL); daten = laden(); zeigeArchiv(); },
+  probe: (ids) => { lauf = { liste: ids.map((i) => STOFF.find((s) => s.id === i)), pos: 0, ergebnisse: [], bereich: null, wiederholt: new Set() }; zeigeAkte(); },
+  zuruecksetzen: () => { localStorage.removeItem(SPEICHERPLATZ); daten = laden(); zeigeArchiv(); },
+};
+
+// Game-Anything-Schnittstelle (Game API v1) für automatische Prüfungen
+const bildschirm = () => document.querySelector('[data-screen]')?.dataset.screen;
+const klick = (a) => document.querySelector(`[data-aktion=${a}]`)?.click();
+function aktionen() {
+  const scr = bildschirm();
+  if (scr === 'archiv') return [{ id: 'start', label: 'Schicht beginnen', type: 'start' }, { id: 'warten', idle: true, input: { kind: 'key', key: 'Tab' } }];
+  if (scr === 'ende') return [{ id: 'nochmal', type: 'start' }, { id: 'archiv' }, { id: 'warten', idle: true, input: { kind: 'key', key: 'Tab' } }];
+  const p = schritt?.phase, l = [];
+  if (p === 'anker') l.push({ id: 'schwaerzen' });
+  if (p === 'frage') l.push({ id: 'antwort-richtig', type: 'antwort', input: { kind: 'text' } }, { id: 'antwort-falsch', type: 'antwort', input: { kind: 'text' } });
+  if (p === 'falsch' || p === 'nach') l.push({ id: 'abschreiben' });
+  if (p === 'richtig') l.push({ id: 'weiter' });
+  l.push({ id: 'warten', idle: true, input: { kind: 'key', key: 'Tab' } });
+  return l;
+}
+function tue(a) {
+  const id = typeof a === 'string' ? a : a?.id;
+  const it = schritt?.item, ein = document.getElementById('eingabe');
+  if (id === 'start') return klick('start');
+  if (id === 'nochmal' || id === 'archiv' || id === 'schwaerzen' || id === 'weiter') return klick(id);
+  if (id === 'antwort-richtig' && ein) { ein.value = it.a[0]; return pruefe(); }
+  if (id === 'antwort-falsch' && ein) { ein.value = it.t === 'diktat' ? it.s.split(' ').slice(1).join(' ') : it.a[0].slice(0, -1) + 'x'; return pruefe(); }
+  if (id === 'abschreiben') { if (ein) ein.value = schritt.ziel || it.a[0]; document.querySelectorAll('.nach input').forEach((f) => (f.value = f.dataset.soll)); return pruefe(); }
+}
+window.__GA__ = {
+  version: 1,
+  reset(seed = 1) { SPEICHERPLATZ = 'unredacted.pruef'; localStorage.removeItem(SPEICHERPLATZ); daten = laden(); rnd = zufall(seed); zeigeArchiv(); },
+  state() { return { bildschirm: bildschirm() || null, item: schritt?.item.id ?? null, bereich: schritt?.item.b ?? null, phase: schritt?.phase ?? null, pos: lauf?.pos ?? null, sitzt: stand(STOFF, daten.fortschritt, BEREICHE).map((b) => [b.id, b.sitzt, b.gesamt]) }; },
+  status: () => 'playing',
+  legalActions: aktionen,
+  step: tue,
+  progress() { const st = stand(STOFF, daten.fortschritt, BEREICHE); return st.reduce((x, b) => x + b.sitzt, 0) / STOFF.length; },
+  snapshot: () => JSON.parse(JSON.stringify(daten)),
+  restore(snap) { daten = { fortschritt: {}, schichten: [], ...snap }; sichern(); zeigeArchiv(); },
+  actionTags(a) { const id = typeof a === 'string' ? a : a?.id; const b = schritt?.item.b; if (!b) return []; return id === 'antwort-richtig' ? [b + ':follow'] : id === 'antwort-falsch' ? [b + ':violate'] : []; },
+  phase: () => bildschirm() === 'akte' ? schritt?.item.b ?? 'akte' : bildschirm(),
 };
 
 zeigeArchiv();
