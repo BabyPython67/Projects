@@ -184,7 +184,7 @@ export function schicht(stoff, fortschritt, { jetzt, laenge = 12, bereich = null
     const alte = wahl.filter((s) => f(s)?.gesehen).length;
     fuelle((s) => s.t !== 'diktat', laenge - wahl.length, Math.floor(laenge / 2) - alte);
   }
-  return streue(misch(wahl));
+  return ohneVorsagen(streue(misch(wahl)));
 }
 
 // neue Aufgaben reihum über die Bereiche verteilen
@@ -193,6 +193,21 @@ function ausgewogen(liste) {
   for (const s of liste) { if (!nach.has(s.b)) nach.set(s.b, []); nach.get(s.b).push(s); }
   const out = []; let weiter = true;
   while (weiter) { weiter = false; for (const l of nach.values()) if (l.length) { out.push(l.shift()); weiter = true; } }
+  return out;
+}
+
+// Zeigt ein Satz die Lösung einer anderen Aufgabe, kommt die andere Aufgabe zuerst dran.
+export function verraet(satz, aufgabe) {
+  return satz !== aufgabe && aufgabe.t !== 'diktat' && aufgabe.b !== 'G1'
+    && aufgabe.a.some((x) => x.length >= 6 && ` ${woerter(satz.s).join(' ')} `.includes(` ${woerter(x).join(' ')} `));
+}
+function ohneVorsagen(liste) {
+  const out = [...liste];
+  for (let i = 0; i < out.length; i++) {
+    for (let k = i + 1, n = 0; k < out.length && n < out.length; k++) {
+      if (verraet(out[i], out[k])) { out.splice(i, 0, out.splice(k, 1)[0]); k = i; n++; }
+    }
+  }
   return out;
 }
 

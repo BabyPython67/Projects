@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, uebernimm, zustand, schicht, stand, zufall } from '../js/logik.js';
+import { norm, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, uebernimm, zustand, schicht, stand, zufall, verraet, woerter } from '../js/logik.js';
 import { STOFF, BEREICHE } from '../js/stoff.js';
 
 test('Stoff: jede Aufgabe ist vollständig und eindeutig', () => {
@@ -120,5 +120,20 @@ test('Ton: jeder vorgelesene Text hat eine Aufnahme (normal und langsam)', async
       assert.ok(liste.dateien[d]?.text === text, `keine Aufnahme für: ${text}${langsam ? ' (langsam)' : ''}`);
       assert.ok(existsSync(new URL('../' + d, import.meta.url)), d);
     }
+  }
+});
+
+test('Nichts wird vorgesagt: Hinweis und Satz enthalten die Lösung nicht', () => {
+  for (const s of STOFF.filter((x) => x.t !== 'diktat')) {
+    assert.doesNotMatch(s.de, /\+|(^|\s|\()-\w|Adverb|Zeitform|Gerund|Relativ|→/, `Regel oder Baustein im Hinweis: ${s.id}`);
+    const hinweis = woerter(s.de);
+    for (const a of s.a) for (const w of woerter(a)) {
+      assert.ok(!hinweis.includes(w), `${s.id}: „${w}“ steht im Hinweis`);
+      if (w.length >= 6) assert.ok(!woerter(s.s.replace(/\{.*?\}/, '')).includes(w), `${s.id}: „${w}“ steht im Satz`);
+    }
+  }
+  for (let seed = 1; seed <= 200; seed++) {
+    const l = schicht(STOFF, {}, { jetzt: 0, rnd: zufall(seed) });
+    l.forEach((x, i) => l.slice(i + 1).forEach((y) => assert.ok(!verraet(x, y) || verraet(y, x), `${x.id} verrät ${y.id}`)));
   }
 });

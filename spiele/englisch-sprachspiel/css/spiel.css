@@ -142,7 +142,6 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .balken.frei::after { transform: scaleX(0); opacity: 0; }
 .balken.frei input, .balken.frei .text { color: var(--tinte); transition: color .5s .25s; }
 .balken.frei input { border-bottom: 1.5px solid var(--linie); }
-.balken.anker .text { font-weight: 600; padding: 0 4px; border-bottom: 2px solid var(--rot); }
 .balken.fehl::after { background: var(--balken); }
 @media (prefers-color-scheme: dark) { .balken::after { background: #11100e; box-shadow: 0 0 0 1.5px #5a5247; } .balken:focus-within::after { box-shadow: 0 0 0 2px var(--rot); } }
 .balken.loest { margin: 0 1px; }

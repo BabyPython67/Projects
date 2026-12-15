@@ -46,7 +46,7 @@ navigator.storage?.persist?.().catch(() => {});
 
 // ---------- Spielzustand ----------
 let lauf = null; // { liste, pos, ergebnisse: [{id, ok}], bereich, wiederholt:Set }
-let schritt = null; // { item, phase: 'anker'|'frage'|'falsch'|'richtig', versuch, erstOk }
+let schritt = null; // { item, phase: 'frage'|'falsch'|'richtig', versuch, erstOk }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const bereichVon = (id) => BEREICHE.find((b) => b.id === id);
@@ -61,7 +61,7 @@ function balkenZeile(b) {
   const marks = b.zustaende.map((z, k) => {
     const item = STOFF.find((s) => s.id === z.id);
     const w = item.t === 'diktat' ? 46 : Math.min(40, 12 + Math.max(...item.a.map((x) => x.length)) * 1.6);
-    return `<i class="m m-${z.z}" style="--w:${w.toFixed(0)}px" title="${esc(z.id)}"></i>`;
+    return `<i class="m m-${z.z}" style="--w:${w.toFixed(0)}px"></i>`;
   }).join('');
   return marks;
 }
@@ -148,20 +148,18 @@ function starte(bereich) {
 function zeigeAkte() {
   if (lauf.pos >= lauf.liste.length) return zeigeEnde();
   const item = lauf.liste[lauf.pos];
-  const neuR1 = item.b === 'R1' && !daten.fortschritt[item.id]?.gesehen && !lauf.wiederholt.has(item.id);
-  schritt = { item, phase: neuR1 ? 'anker' : 'frage', erstOk: null };
+  schritt = { item, phase: 'frage', erstOk: null };
   rendereAkte();
   if (item.t === 'diktat') sprich(item.s);
-  else if (item.say) sprich(neuR1 ? item.s.replace('___', item.say) : item.say);
+  else if (item.say) sprich(item.say);
 }
 
 function satzHtml(item, phase, wert = '') {
-  const breite = Math.max(7, Math.ceil((Math.max(...item.a.map((x) => x.length)) + 3) / 3) * 3);
+  // Gleiche Breite für alle kurzen Antworten, damit der Balken die Wortlänge nicht verrät.
+  const breite = Math.max(...item.a.map((x) => x.length)) <= 13 ? 14 : 24;
   const feld = phase === 'richtig'
     ? `<span class="balken loest"><span class="text">${esc(wert)}</span></span>`
-    : phase === 'anker'
-    ? `<span class="balken frei anker"><span class="text">${esc(item.a[0])}</span></span>`
-    : `<span class="balken${breite > 14 ? ' lang' : ''}${phase === 'richtig' ? ' frei' : ''}${phase === 'falsch' ? ' fehl' : ''}" style="--ch:${breite}"><input id="eingabe" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Lücke ausfüllen: ${esc(item.de)}" value="${esc(wert)}" ${phase === 'richtig' ? 'readonly' : ''}></span>`;
+    : `<span class="balken${breite > 14 ? ' lang' : ''}${phase === 'richtig' ? ' frei' : ''}${phase === 'falsch' ? ' fehl' : ''}" style="--ch:${breite}"><input id="eingabe" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Lücke ausfüllen${item.de ? ': ' + esc(item.de) : ''}" value="${esc(wert)}" ${phase === 'richtig' ? 'readonly' : ''}></span>`;
   if (item.t === 'fix') {
     return esc(item.s).replace(/\{([^}]*)\}/, (_, w) => `<s class="alt" aria-label="falsch: ${w}">${w}</s> ${feld}`);
   }
@@ -198,14 +196,13 @@ function rendereAkte(wert = '') {
   } else {
     inhalt = `
       <p class="kicker"><span class="code">${item.b}</span> ${esc(b.name)}</p>
-      <p class="de">${esc(item.de)}</p>
+      ${item.de ? `<p class="de">${esc(item.de)}</p>` : ''}
+      ${item.t === 'fix' && phase === 'frage' ? '<p class="anweisung">Das Durchgestrichene ist falsch. Schreib es richtig.</p>' : ''}
       <p class="satz">${satzHtml(item, phase, wert)}</p>
       ${item.say ? `<div class="funk klein"><button class="neben" data-aktion="wort" aria-label="Wort anhören">${ICON.play}<span>Wort</span></button><button class="neben" data-aktion="satzton" aria-label="Satz anhören">${ICON.play}<span>Satz</span></button></div>` : ''}
-      ${phase === 'anker' ? '<p class="anweisung">Neues Hörwort. Sieh es dir einmal genau an und hör es dir an. Dann wird es geschwärzt, und du schreibst es selbst.</p>' : ''}
       <div id="rueck"></div>`;
   }
-  const knopf = phase === 'anker' ? ['schwaerzen', 'Schwärzen und selbst schreiben']
-    : phase === 'frage' ? ['pruefen', 'Prüfen']
+  const knopf = phase === 'frage' ? ['pruefen', 'Prüfen']
       : phase === 'falsch' ? ['pruefen', 'Abgeschrieben']
         : phase === 'nach' ? ['pruefen', 'Nachgeschrieben']
         : ['weiter', lauf.pos + 1 >= lauf.liste.length ? 'Schicht abschließen' : 'Nächste Akte'];
@@ -229,7 +226,6 @@ function binde() {
   an('langsam', () => sprich(item.s, { langsam: true }));
   an('wort', () => sprich(item.say));
   an('satzton', () => sprich(item.s.replace('___', item.say)));
-  an('schwaerzen', () => { schritt.phase = 'frage'; rendereAkte(); fokus(); });
   an('pruefen', pruefe);
   an('weiter', weiter);
   const ein = document.getElementById('eingabe');
@@ -456,7 +452,6 @@ function aktionen() {
   if (scr === 'archiv') return [{ id: 'start', label: 'Schicht beginnen', type: 'start' }, WARTEN];
   if (scr === 'ende') return [{ id: 'nochmal', type: 'start' }, { id: 'archiv' }, WARTEN];
   const p = schritt?.phase, l = [];
-  if (p === 'anker') l.push({ id: 'schwaerzen' });
   if (p === 'frage') l.push({ id: 'antwort-richtig', type: 'antwort', input: { kind: 'text' } }, { id: 'antwort-falsch', type: 'antwort', input: { kind: 'text' } });
   if (p === 'falsch' || p === 'nach') l.push({ id: 'abschreiben' });
   if (p === 'richtig') l.push({ id: 'weiter' });
@@ -468,7 +463,7 @@ function tue(a) {
   const it = schritt?.item, ein = document.getElementById('eingabe');
   if (id === 'warten') return ticke();
   if (id === 'start') return klick('start');
-  if (id === 'nochmal' || id === 'archiv' || id === 'schwaerzen' || id === 'weiter') return klick(id);
+  if (id === 'nochmal' || id === 'archiv' || id === 'weiter') return klick(id);
   if (id === 'antwort-richtig' && ein) { ein.value = it.a[0]; return pruefe(); }
   if (id === 'antwort-falsch' && ein) { ein.value = it.t === 'diktat' ? it.s.split(' ').slice(1).join(' ') : it.a[0].slice(0, -1) + 'x'; return pruefe(); }
   if (id === 'abschreiben') { if (ein) ein.value = schritt.ziel || it.a[0]; document.querySelectorAll('.nach input').forEach((f) => (f.value = f.dataset.soll)); return pruefe(); }
