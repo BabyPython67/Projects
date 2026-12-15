@@ -16,7 +16,9 @@ Die Akten der Republik sind geschwärzt. Du stellst sie wieder her: Wort für Wo
 4. **Abgefangene Sendung (H1):** Hör den Satz an, so oft du willst, auch langsam, und schreib ihn genau auf. Satzzeichen und Groß- und Kleinschreibung zählen nicht, jedes Wort schon. Danach siehst du Wort für Wort, was gefehlt hat oder falsch war, und schreibst die geschwärzten Wörter einmal richtig nach.
 5. **Archiv (Startseite) = dein Stand:** Jede Zeile ist ein Bereich mit Kürzel; jeder kleine Balken ist eine Stelle. Schwarz heißt noch geschwärzt, schraffiert heißt wackelig, eine dünne Linie heißt sitzt. Wenn du auf eine Zeile tippst, übst du nur diesen Bereich. Für das Lernprojekt reicht ein Bildschirmfoto dieser Seite.
 
-**Wann eine Stelle sitzt:** Du musst sie dreimal beim ersten Versuch richtig haben, mit Abstand dazwischen. Die Abstände sind gleich danach, nach 10 Minuten und nach 3 Stunden; danach kommt die Stelle erst nach 20 Stunden oder 2 Tagen wieder. Ein Fehler setzt sie auf „wackelig“ zurück. Das ist auf die drei Tage bis Donnerstag zugeschnitten: Zwei bis drei Schichten am Tag, verteilt, bringen am meisten.
+**Wann eine Stelle sitzt:** Wenn du sie mit Abstand wieder richtig hast. Auf Anhieb gekonnt: Sie kommt erst nach einer Nacht (14 Stunden) wieder und sitzt, wenn du sie dann noch weißt. Ein Fehler: Sie kommt in derselben Schicht noch einmal, dann nach 15 Minuten, 4 Stunden und 20 Stunden, später nach 2 und 5 Tagen. Wer eine Stelle vor ihrem Termin übt, hebt sie damit nicht an.
+
+**Was in eine Schicht kommt:** Höchstens die Hälfte Wiederholungen, solange es Neues gibt; zuerst deine Fehler. Neues beginnt mit deinen eigenen Klausurfehlern. Die Startseite sagt vorher, wie viel neu ist. Der Stand aus der ersten Fassung wird übernommen: Nur die Termine werden neu gerechnet, das Original bleibt auf dem Gerät als Sicherung (`unredacted.v1.vor-plan2`).
 
 ## Was geübt wird
 

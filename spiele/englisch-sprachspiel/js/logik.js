@@ -99,16 +99,37 @@ export function pruefeDiktat(eingabe, satz) {
 
 // Wiederholungsplan (Leitner): Kiste 0 = neu, ab Kiste 3 „sitzt“.
 export const SITZT_AB = 3;
-const PAUSE_MIN = [0, 0, 10, 180, 1200, 2880]; // Minuten bis zur nächsten Fälligkeit je Kiste
+const MIN = 60000;
+const PLAN = 2; // Fassung des Plans; ältere Einträge rechnet uebernimm() um
+const PAUSE_MIN = [0, 15, 240, 1200, 2880, 7200]; // Minuten bis zur nächsten Fälligkeit je Kiste
+const PAUSE_GEKONNT = 840; // auf Anhieb gekonnt: erst nach einer Nacht wieder
 
 export function nachAntwort(eintrag, ok, jetzt) {
   const e = { kiste: 0, gesehen: 0, richtig: 0, faellig: 0, ...eintrag };
+  const erstes = e.gesehen === 0;
+  const zuFrueh = !erstes && jetzt < e.faellig;
   e.gesehen += 1;
-  if (ok) { e.richtig += 1; e.kiste = Math.min(5, e.kiste + 1); }
-  else e.kiste = 1;
-  e.faellig = jetzt + PAUSE_MIN[e.kiste] * 60000;
+  e.plan = PLAN;
   e.zuletzt = jetzt;
+  if (ok) e.richtig += 1;
+  if (!ok) e.kiste = 1;
+  else if (erstes) e.kiste = 2;
+  else if (zuFrueh) return e; // vor dem Termin geübt: zählt nicht als Treffer mit Abstand
+  else e.kiste = Math.min(5, e.kiste + 1);
+  e.faellig = jetzt + (ok && erstes ? PAUSE_GEKONNT : PAUSE_MIN[e.kiste]) * MIN;
   return e;
+}
+
+// Spielstand aus dem ersten Plan übernehmen: Kisten und Zähler bleiben, nur die Termine werden neu gerechnet.
+export function uebernimm(fortschritt) {
+  const neu = {};
+  for (const [id, e] of Object.entries(fortschritt)) {
+    if (e.plan === PLAN || !e.gesehen || !e.zuletzt) { neu[id] = e; continue; }
+    const gekonnt = e.kiste < SITZT_AB && e.richtig === e.gesehen;
+    const kiste = gekonnt ? 2 : e.kiste;
+    neu[id] = { ...e, kiste, plan: PLAN, faellig: e.zuletzt + (gekonnt ? PAUSE_GEKONNT : PAUSE_MIN[kiste]) * MIN };
+  }
+  return neu;
 }
 
 export function zustand(eintrag) {
@@ -137,30 +158,31 @@ export function zufall(seed) {
   return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
 }
 
-// Schicht: fällige und wackelige zuerst, dann neue; Diktate eingestreut; nie zweimal hintereinander derselbe Bereich, wenn vermeidbar.
+// Schicht: höchstens die Hälfte Wiederholungen, solange es Neues gibt; Fehler zuerst.
+// Neu: eigene Klausurfehler vor Übung und Ergänzung. Nicht Fälliges nur, wenn sonst nichts übrig ist.
+const HERKUNFT = { k12: 0, q1: 0, ueb: 1, kurs: 1 };
 export function schicht(stoff, fortschritt, { jetzt, laenge = 12, bereich = null, rnd = Math.random } = {}) {
   const pool = stoff.filter((s) => !bereich || s.b === bereich);
   const misch = (arr) => arr.map((x) => [rnd(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
   const f = (s) => fortschritt[s.id];
-  const faellig = misch(pool.filter((s) => f(s)?.gesehen && f(s).faellig <= jetzt)).sort((p, q) => f(p).kiste - f(q).kiste);
-  const neu = misch(pool.filter((s) => !f(s)?.gesehen));
-  const spaeter = misch(pool.filter((s) => f(s)?.gesehen && f(s).faellig > jetzt)).sort((p, q) => f(p).faellig - f(q).faellig);
+  const rang = (s) => HERKUNFT[s.q] ?? 2;
+  const faellig = misch(pool.filter((s) => f(s)?.gesehen && f(s).faellig <= jetzt)).sort((p, q) => f(p).kiste - f(q).kiste || f(p).faellig - f(q).faellig);
+  const neu = misch(pool.filter((s) => !f(s)?.gesehen)).sort((p, q) => rang(p) - rang(q));
+  // Zuletzt Geübtes ganz nach hinten, damit sich zwei Schichten nacheinander möglichst wenig gleichen.
+  const spaeter = misch(pool.filter((s) => f(s)?.gesehen && f(s).faellig > jetzt)).sort((p, q) => (f(p).zuletzt ?? 0) - (f(q).zuletzt ?? 0));
 
   const wahl = [];
-  const nimm = (liste, max) => { while (wahl.length < laenge && liste.length && max-- > 0) wahl.push(liste.shift()); };
-  if (!bereich) {
-    // Diktate: etwa ein Viertel der Schicht
-    const dk = (s) => s.t === 'diktat';
-    const dFaellig = faellig.filter(dk), dNeu = neu.filter(dk);
-    const dZiel = Math.round(laenge / 4);
-    const d = [...dFaellig, ...dNeu].slice(0, dZiel);
-    const rest = (l) => l.filter((s) => !dk(s));
-    const r = [...rest(faellig), ...ausgewogen(rest(neu))];
-    nimm(r, laenge - d.length);
-    wahl.push(...d);
-    nimm(rest(spaeter), laenge);
-  } else {
-    nimm(faellig, laenge); nimm(neu, laenge); nimm(spaeter, laenge);
+  const fuelle = (passt, ziel, maxAlt) => {
+    const alt = faellig.filter(passt), frisch = ausgewogen(neu.filter(passt));
+    const erst = alt.splice(0, maxAlt);
+    wahl.push(...[...erst, ...frisch, ...alt, ...spaeter.filter(passt)].slice(0, ziel));
+  };
+  if (bereich) fuelle(() => true, laenge, Math.floor(laenge / 2));
+  else {
+    const diktate = Math.round(laenge / 4); // etwa ein Viertel der Schicht
+    fuelle((s) => s.t === 'diktat', diktate, Math.floor(diktate / 2));
+    const alte = wahl.filter((s) => f(s)?.gesehen).length;
+    fuelle((s) => s.t !== 'diktat', laenge - wahl.length, Math.floor(laenge / 2) - alte);
   }
   return streue(misch(wahl));
 }

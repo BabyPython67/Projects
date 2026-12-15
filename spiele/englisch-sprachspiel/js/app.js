@@ -1,5 +1,5 @@
 import { BEREICHE, STOFF } from './stoff.js';
-import { woerter, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, zustand, stand, schicht, zufall } from './logik.js';
+import { woerter, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, uebernimm, zustand, stand, schicht, zufall } from './logik.js';
 import { sprich, tonDa, stimmenName, stopp } from './ton.js';
 
 // Prüfmodus (?pruef oder __GA__.reset): eigener Speicherplatz, echter Fortschritt bleibt unberührt.
@@ -11,7 +11,16 @@ const jetzt = () => Date.now();
 
 // ---------- Speicher ----------
 function laden() {
-  try { return { fortschritt: {}, schichten: [], ...JSON.parse(localStorage.getItem(SPEICHERPLATZ) || '{}') }; }
+  try {
+    const roh = localStorage.getItem(SPEICHERPLATZ);
+    const d = { fortschritt: {}, schichten: [], ...JSON.parse(roh || '{}') };
+    // Stand aus dem ersten Wiederholungsplan: Original einmal sichern, dann nur die Termine umrechnen.
+    if (Object.values(d.fortschritt).some((e) => !e.plan) && !localStorage.getItem(SPEICHERPLATZ + '.vor-plan2')) {
+      try { localStorage.setItem(SPEICHERPLATZ + '.vor-plan2', roh); } catch { /* voll oder privat */ }
+    }
+    d.fortschritt = uebernimm(d.fortschritt);
+    return d;
+  }
   catch { return { fortschritt: {}, schichten: [] }; }
 }
 let daten = laden();
@@ -62,7 +71,7 @@ function zeigeArchiv() {
     <div class="gesamt"><span class="zahl">${sitzt}</span><span class="von">${sitzt ? `von ${alle} Stellen wiederhergestellt` : `von ${alle} Stellen wiederhergestellt. Die erste Schicht dauert etwa zehn Minuten.`}</span></div>
     <div class="aktionen">
       <button class="haupt" data-aktion="start" data-ga-action="start">Schicht beginnen</button>
-      <span class="hinweis">12 Akten, gemischt, ohne Zeitdruck${heuteN ? ` · heute ${heuteN} ${heuteN === 1 ? 'Schicht' : 'Schichten'}` : ''}</span>
+      <span class="hinweis">${mischung()}, ohne Zeitdruck${heuteN ? ` · heute ${heuteN} ${heuteN === 1 ? 'Schicht' : 'Schichten'}` : ''}</span>
     </div>
     <ol class="stand" aria-label="Stand je Bereich">
       ${st.map((b) => `
@@ -75,12 +84,19 @@ function zeigeArchiv() {
         </button>
       </li>`).join('')}
     </ol>
-    <p class="legende"><i class="m m-offen"></i> geschwärzt <i class="m m-wackelig"></i> wackelig <i class="m m-sitzt"></i> sitzt (dreimal mit Abstand richtig)</p>
+    <p class="legende"><i class="m m-offen"></i> geschwärzt <i class="m m-wackelig"></i> wackelig <i class="m m-sitzt"></i> sitzt (mit Abstand wieder gewusst)</p>
     <p class="fuss">Tipp auf einen Bereich, um nur ihn zu üben. Der Stand bleibt auf diesem Gerät gespeichert, auch wenn du den Tab schließt. ${tonDa() ? '' : '<b>Dieser Browser hat keine Sprachausgabe; das Diktat bleibt stumm.</b>'}</p>
   </section>`;
   app.querySelector('[data-aktion=start]').onclick = () => starte(null);
   app.querySelectorAll('[data-bereich]').forEach((el) => (el.onclick = () => starte(el.dataset.bereich)));
   window.scrollTo(0, 0);
+}
+
+// Was die nächste gemischte Schicht bringt
+function mischung() {
+  const l = schicht(STOFF, daten.fortschritt, { jetzt: jetzt(), laenge: 12, rnd: () => 0.5 });
+  const neu = l.filter((s) => !daten.fortschritt[s.id]?.gesehen).length;
+  return neu === l.length ? `${l.length} neue Akten` : neu ? `${l.length} Akten: ${neu} neu, ${l.length - neu} zur Wiederholung` : `${l.length} Akten zur Wiederholung`;
 }
 
 // ---------- Schicht ----------

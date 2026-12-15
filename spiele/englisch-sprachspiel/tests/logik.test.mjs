@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, zustand, schicht, stand, zufall } from '../js/logik.js';
+import { norm, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, uebernimm, zustand, schicht, stand, zufall } from '../js/logik.js';
 import { STOFF, BEREICHE } from '../js/stoff.js';
 
 test('Stoff: jede Aufgabe ist vollständig und eindeutig', () => {
@@ -43,12 +43,51 @@ test('Diktat: Wort für Wort, Satzzeichen egal, fehlende und falsche Wörter erk
   assert.equal(norm('It’s  socio‐economic.'), "it's socio-economic");
 });
 
-test('Wiederholungsplan: sitzt erst nach drei Treffern, Fehler wirft zurück', () => {
-  let e; const t = 0;
-  e = nachAntwort(e, true, t); assert.equal(zustand(e), 'wackelig');
-  e = nachAntwort(e, true, t); e = nachAntwort(e, true, t); assert.equal(zustand(e), 'sitzt');
-  e = nachAntwort(e, false, t); assert.equal(e.kiste, 1); assert.equal(zustand(e), 'wackelig');
+const H = 3600000;
+test('Wiederholungsplan: sitzt erst mit Abstand, Fehler wirft zurück', () => {
+  const T = 1e12;
+  let e = nachAntwort(undefined, true, T);
+  assert.equal(zustand(e), 'wackelig');
+  assert.ok(e.faellig >= T + 12 * H, 'auf Anhieb gekonnt: nicht am selben Nachmittag wieder');
+  assert.equal(zustand(nachAntwort(e, true, T + 60000)), 'wackelig', 'zu früh geübt zählt nicht');
+  e = nachAntwort(e, true, e.faellig); assert.equal(zustand(e), 'sitzt');
+  e = nachAntwort(e, false, e.faellig); assert.equal(e.kiste, 1); assert.equal(zustand(e), 'wackelig');
   assert.equal(zustand(undefined), 'offen');
+});
+
+test('Alter Spielstand: nichts geht verloren, Zustände bleiben', () => {
+  const T = 1e12;
+  const alt = {
+    'r1-courage': { kiste: 3, gesehen: 3, richtig: 3, zuletzt: T, faellig: T + 3 * H },
+    'g1-who': { kiste: 1, gesehen: 1, richtig: 1, zuletzt: T, faellig: T },
+    'r2-x': { kiste: 1, gesehen: 4, richtig: 2, zuletzt: T, faellig: T },
+    'r2-y': { kiste: 2, gesehen: 3, richtig: 2, zuletzt: T, faellig: T + 600000 },
+  };
+  const neu = uebernimm(alt);
+  for (const id in alt) {
+    assert.equal(zustand(neu[id]), zustand(alt[id]), id);
+    for (const k of ['gesehen', 'richtig', 'zuletzt']) assert.equal(neu[id][k], alt[id][k]);
+    assert.ok(neu[id].faellig > T);
+  }
+  assert.deepEqual(uebernimm(neu), neu, 'zweites Laden ändert nichts');
+});
+
+test('Schichten nacheinander: viel Neues, kaum dieselben Akten, am Ende alles gesehen', () => {
+  for (const quote of [1, 0.7, 0.5]) for (let seed = 1; seed <= 20; seed++) {
+    const rnd = zufall(seed); const f = {}; let t = 1e12, vor = new Set();
+    for (let i = 1; i <= 30; i++) {
+      const l = schicht(STOFF, f, { jetzt: t, rnd });
+      assert.equal(new Set(l.map((s) => s.id)).size, 12);
+      const neu = l.filter((s) => !f[s.id]).length;
+      if (i <= 12) {
+        assert.ok(neu >= 6, `Schicht ${i}: nur ${neu} neu`);
+        assert.ok(l.filter((s) => vor.has(s.id)).length <= 6);
+      }
+      for (const s of l) { t += 50000; f[s.id] = nachAntwort(f[s.id], rnd() < quote, t); }
+      vor = new Set(l.map((s) => s.id)); t += 60000;
+    }
+    assert.equal(Object.keys(f).length, STOFF.length);
+  }
 });
 
 test('Schicht: 12 Akten, etwa ein Viertel Diktat, Bereichs-Schicht nur aus dem Bereich', () => {
