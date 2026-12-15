@@ -137,3 +137,13 @@ test('Nichts wird vorgesagt: Hinweis und Satz enthalten die Lösung nicht', () =
     l.forEach((x, i) => l.slice(i + 1).forEach((y) => assert.ok(!verraet(x, y) || verraet(y, x), `${x.id} verrät ${y.id}`)));
   }
 });
+
+test('Version: überall dieselbe Nummer, und jede Änderung hat eine neue', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fingerabdruck, version } = await import('../werkzeuge/version.mjs');
+  const { VERSION } = await import('../js/version.js');
+  const v = version();
+  assert.equal(VERSION.nr, v.nr);
+  assert.ok(readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes(`'unredacted-v${v.nr}'`));
+  assert.equal(v.stand, fingerabdruck(), 'Dateien geändert: node werkzeuge/version.mjs "Was ist neu"');
+});

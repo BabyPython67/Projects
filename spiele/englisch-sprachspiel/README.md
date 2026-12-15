@@ -4,6 +4,8 @@ Die Akten der Republik sind geschwärzt. Du stellst sie wieder her: Wort für Wo
 
 **Starten (lokal):** `cd spiele/englisch-sprachspiel && npm start`, dann <http://127.0.0.1:8792/> öffnen. Es gibt keinen Build-Schritt und keine Pakete.
 **Tests:** `npm test` prüft die Logik: Stoff vollständig, Antwortprüfung, Diktatvergleich, Wiederholungsplan, Schicht.
+
+**Neue Version ausgeben (nach jeder Änderung):** `node werkzeuge/version.mjs "Was ist neu"`. Ohne neue Nummer bekommt kein Gerät die Änderung; der Test „Version“ schlägt dann an.
 **Fotos aller Bildschirme:** `node <werkstatt>/_werkstatt/werkzeuge/augen.mjs "http://127.0.0.1:8792/?seed=5&nosw" --aus fotos --schritte werkzeuge/foto-schritte.json`. Die Schritte löschen nur den Prüf-Fortschritt im Testbrowser.
 
 ## So spielst du
@@ -20,7 +22,9 @@ Die Akten der Republik sind geschwärzt. Du stellst sie wieder her: Wort für Wo
 
 **Was in eine Schicht kommt:** Höchstens die Hälfte Wiederholungen, solange es Neues gibt; zuerst deine Fehler. Neues beginnt mit deinen eigenen Klausurfehlern. Die Startseite sagt vorher, wie viel neu ist. Der Stand aus der ersten Fassung wird übernommen: Nur die Termine werden neu gerechnet, das Original bleibt auf dem Gerät als Sicherung (`unredacted.v1.vor-plan2`).
 
-**Stand zurücksetzen:** Ganz unten auf der Startseite, mit Nachfrage. Bis zur ersten neuen Antwort lässt sich der alte Stand dort zurückholen.
+**Einstellungen (oben rechts):** Dort steht die laufende Version, und „Aktualisieren“ lädt eine neue Fassung auf Knopfdruck. Gibt es eine, steht oben rechts „Neue Version“. Der Stand bleibt erhalten.
+
+**Stand zurücksetzen:** In den Einstellungen, mit Nachfrage. Bis zur ersten neuen Antwort lässt sich der alte Stand dort zurückholen.
 
 ## Was geübt wird
 

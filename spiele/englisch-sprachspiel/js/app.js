@@ -1,6 +1,8 @@
 import { BEREICHE, STOFF } from './stoff.js';
 import { woerter, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, uebernimm, zustand, stand, schicht, zufall } from './logik.js';
 import { sprich, tonDa, stimmenName, stopp } from './ton.js';
+import { VERSION } from './version.js';
+import { neuesteVersion, aktualisiere } from './aktualisieren.js';
 
 // Prüfmodus (?pruef oder __GA__.reset): eigener Speicherplatz, echter Fortschritt bleibt unberührt.
 let SPEICHERPLATZ = new URLSearchParams(location.search).has('pruef') ? 'unredacted.pruef' : 'unredacted.v1';
@@ -53,6 +55,7 @@ const bereichVon = (id) => BEREICHE.find((b) => b.id === id);
 const ICON = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
   slow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13l7-6.5zM13 5.5v13l7-6.5z" fill="currentColor" opacity=".9"/></svg>',
+  rad: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>',
   zu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 };
 
@@ -79,6 +82,7 @@ function zeigeArchiv() {
   app.innerHTML = `
   <section class="blatt archiv" data-screen="archiv">
     <header class="kopf">
+      <button class="einst" data-aktion="einstellungen">${ICON.rad}<span>${neueste ? 'Neue Version' : 'Einstellungen'}</span></button>
       <p class="stempel">Unredacted</p>
       <p class="unter">Englisch · Sprache und Hörverstehen${tage > 0 ? ` · Klausur in ${tage} ${tage === 1 ? 'Tag' : 'Tagen'}` : ''}</p>
     </header>
@@ -101,15 +105,73 @@ function zeigeArchiv() {
     </ol>
     <p class="legende"><i class="m m-offen"></i> geschwärzt <i class="m m-wackelig"></i> wackelig <i class="m m-sitzt"></i> sitzt (mit Abstand wieder gewusst)</p>
     <p class="fuss">Tipp auf einen Bereich, um nur ihn zu üben. Der Stand bleibt auf diesem Gerät gespeichert, auch wenn du den Tab schließt. ${tonDa() ? '' : '<b>Dieser Browser hat keine Sprachausgabe; das Diktat bleibt stumm.</b>'}</p>
-    <div class="reset" id="reset"></div>
   </section>`;
+  app.querySelector('[data-aktion=einstellungen]').onclick = () => zeigeEinstellungen();
   app.querySelector('[data-aktion=start]').onclick = () => starte(null);
   app.querySelectorAll('[data-bereich]').forEach((el) => (el.onclick = () => starte(el.dataset.bereich)));
-  zeigeReset();
   window.scrollTo(0, 0);
 }
 
-// Fuß des Archivs: zurücksetzen (mit Nachfrage) oder den weggelegten Stand zurückholen
+// ---------- Einstellungen ----------
+let neueste = null; // gesetzt, sobald im Netz eine neuere Version liegt
+async function pruefeVersion() {
+  const v = await neuesteVersion();
+  neueste = v && v.nr > VERSION.nr ? v : null;
+  const knopf = app.querySelector('[data-aktion=einstellungen] span');
+  if (knopf) knopf.textContent = neueste ? 'Neue Version' : 'Einstellungen';
+  return v;
+}
+
+function zeigeEinstellungen(meldung = '') {
+  stopp();
+  app.innerHTML = `
+  <section class="blatt einstellungen" data-screen="einstellungen">
+    <button class="leise zurueck" data-aktion="archiv">Zurück zum Archiv</button>
+    <h1>Einstellungen</h1>
+    <h2>Version</h2>
+    <p class="version"><b>Version ${VERSION.nr}</b> vom ${VERSION.datum}</p>
+    <p class="fuss">Neu darin: ${esc(VERSION.neu)}</p>
+    <div class="aktionen"><button class="haupt" data-aktion="aktualisieren">Aktualisieren</button></div>
+    <p class="meldung" id="meldung" role="status">${esc(meldung)}</p>
+    <p class="fuss">Dein Stand bleibt beim Aktualisieren erhalten.</p>
+    <h2>Dein Stand</h2>
+    <div class="reset" id="reset"></div>
+  </section>`;
+  app.querySelector('[data-aktion=archiv]').onclick = zeigeArchiv;
+  app.querySelector('[data-aktion=aktualisieren]').onclick = fuehreUpdateAus;
+  zeigeReset();
+  window.scrollTo(0, 0);
+  if (!meldung) pruefeVersion().then((v) => {
+    const m = document.getElementById('meldung');
+    if (!m || m.textContent) return;
+    m.textContent = !v ? 'Ohne Internet lässt sich nicht prüfen, ob es etwas Neues gibt.' : neueste ? `Version ${v.nr} ist da. Tipp auf „Aktualisieren“.` : 'Das ist die neueste Version.';
+  });
+}
+
+const NACH_UPDATE = 'unredacted.nach-update';
+async function fuehreUpdateAus() {
+  const knopf = app.querySelector('[data-aktion=aktualisieren]');
+  const melde = (t) => { const m = document.getElementById('meldung'); if (m) m.textContent = t; };
+  knopf.disabled = true;
+  const { art, v } = await aktualisiere(melde).catch(() => ({ art: 'abbruch' }));
+  if (art === 'bereit') {
+    // Inzwischen eine Schicht begonnen? Dann nicht hineinplatzen; die neue Version startet beim nächsten Öffnen.
+    if (!knopf.isConnected) return;
+    melde(`Version ${v.nr} ist geladen. Das Spiel startet neu …`);
+    try { sessionStorage.setItem(NACH_UPDATE, v.nr); } catch { /* privat */ }
+    location.reload();
+    return;
+  }
+  knopf.disabled = false;
+  melde({
+    aktuell: 'Das ist die neueste Version.',
+    offline: 'Keine Verbindung. Verbinde dich mit dem Internet und tipp noch einmal.',
+    spaeter: 'Die neue Version wird gerade noch bereitgestellt. Versuch es in ein paar Minuten noch einmal.',
+    abbruch: 'Das Laden hat nicht geklappt. Deine jetzige Version läuft weiter. Tipp noch einmal.',
+  }[art]);
+}
+
+// Zurücksetzen (mit Nachfrage) oder den weggelegten Stand zurückholen (mit Nachfrage) oder den weggelegten Stand zurückholen
 function zeigeReset(frage = false) {
   const el = document.getElementById('reset');
   const tipp = (a, fn) => { const k = el.querySelector(`[data-aktion=${a}]`); if (k) k.onclick = fn; };
@@ -118,7 +180,7 @@ function zeigeReset(frage = false) {
       <p role="alert">Wirklich alles wieder schwärzen? Dein Stand in allen Bereichen beginnt bei null. Bis zu deiner ersten neuen Antwort kannst du ihn zurückholen.</p>
       <div class="aktionen"><button class="zweit" data-aktion="reset-nein">Stand behalten</button><button class="zweit warn" data-aktion="reset-ja">Alles zurücksetzen</button></div>`;
     tipp('reset-nein', () => { zeigeReset(); el.querySelector('button')?.focus(); });
-    tipp('reset-ja', () => { setzeZurueck(); zeigeArchiv(); });
+    tipp('reset-ja', () => { setzeZurueck(); zeigeReset(); });
     el.scrollIntoView({ block: 'nearest' });
     el.querySelector('button').focus({ preventScroll: true });
   } else if (hatStand()) {
@@ -126,8 +188,8 @@ function zeigeReset(frage = false) {
     tipp('reset', () => zeigeReset(true));
   } else if (abgelegt()) {
     el.innerHTML = '<p>Der Stand ist zurückgesetzt.</p><button class="leise" data-aktion="reset-zurueck">Alten Stand zurückholen</button>';
-    tipp('reset-zurueck', () => { holeZurueck(); zeigeArchiv(); });
-  }
+    tipp('reset-zurueck', () => { holeZurueck(); zeigeReset(); });
+  } else el.innerHTML = '<p>Noch nichts gespeichert.</p>';
 }
 
 // Was die nächste gemischte Schicht bringt
@@ -450,6 +512,7 @@ const WARTEN = { id: 'warten', label: 'Empfang abhören', idle: true, input: { k
 function aktionen() {
   const scr = bildschirm();
   if (scr === 'archiv') return [{ id: 'start', label: 'Schicht beginnen', type: 'start' }, WARTEN];
+  if (scr === 'einstellungen') return [{ id: 'archiv' }, WARTEN];
   if (scr === 'ende') return [{ id: 'nochmal', type: 'start' }, { id: 'archiv' }, WARTEN];
   const p = schritt?.phase, l = [];
   if (p === 'frage') l.push({ id: 'antwort-richtig', type: 'antwort', input: { kind: 'text' } }, { id: 'antwort-falsch', type: 'antwort', input: { kind: 'text' } });
@@ -482,9 +545,15 @@ window.__GA__ = {
   phase: () => bildschirm() === 'akte' ? schritt?.item.b ?? 'akte' : bildschirm(),
 };
 
-zeigeArchiv();
+let nachUpdate = null;
+try { nachUpdate = sessionStorage.getItem(NACH_UPDATE); sessionStorage.removeItem(NACH_UPDATE); } catch { /* privat */ }
+if (nachUpdate) zeigeEinstellungen(+nachUpdate <= VERSION.nr ? `Fertig. Du hast jetzt Version ${VERSION.nr}.` : 'Die neue Version ist noch nicht gestartet. Tipp noch einmal auf „Aktualisieren“.');
+else zeigeArchiv();
 window.__GA_READY__ = true;
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !params.has('nosw')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  pruefeVersion();
+  // Die App bleibt auf dem iPad oft im Hintergrund offen: beim Zurückkommen neu nachsehen.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pruefeVersion(); });
 }

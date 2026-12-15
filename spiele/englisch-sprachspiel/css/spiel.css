@@ -104,9 +104,20 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .fuss { font-size: 14px; color: var(--leise); margin: 22px 0 0; max-width: 40em; }
 .reset { margin-top: 18px; font-size: 15px; }
 .reset p { margin: 0; max-width: 40em; }
-.archiv .reset .aktionen { margin: 14px 0 0; }
+.reset .aktionen.aktionen { margin: 14px 0 0; }
 .leise { min-height: 44px; padding: 8px 0; background: none; border: 0; color: var(--leise); font: inherit; text-decoration: underline; text-underline-offset: 4px; }
 .warn { border-color: var(--rot); color: var(--rot); }
+.kopf { position: relative; }
+.einst { position: absolute; top: -6px; right: -6px; min-height: 44px; padding: 8px 6px; display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; color: var(--leise); font: 14px var(--mono); }
+.einst svg { width: 22px; height: 22px; }
+.einstellungen h1 { font: 600 34px/1.15 var(--serif); margin: 10px 0 0; }
+.einstellungen h2 { font: 700 15px/1.2 var(--mono); letter-spacing: .04em; margin: 34px 0 10px; padding-top: 18px; border-top: 1px solid var(--linie); }
+.version { font-size: 19px; margin: 0; }
+.einstellungen .fuss { margin-top: 6px; }
+.einstellungen .aktionen { margin-top: 18px; }
+.meldung { min-height: 1.5em; margin: 14px 0 0; font-size: 17px; }
+.haupt:disabled { opacity: .55; }
+@media (max-width: 560px) { .einst { position: static; display: flex; margin: -10px 0 4px auto; } }
 
 /* Leiste über der Akte */
 .leiste { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
