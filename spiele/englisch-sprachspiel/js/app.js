@@ -27,6 +27,21 @@ let daten = laden();
 function sichern() {
   try { localStorage.setItem(SPEICHERPLATZ, JSON.stringify(daten)); } catch { /* voll oder privat */ }
 }
+// Zurücksetzen legt den Stand beiseite; bis zur ersten neuen Antwort lässt er sich zurückholen.
+const ABLAGE = () => SPEICHERPLATZ + '.vor-reset';
+const hatStand = () => Object.keys(daten.fortschritt).length > 0 || daten.schichten.length > 0;
+function abgelegt() { try { return localStorage.getItem(ABLAGE()); } catch { return null; } }
+function setzeZurueck() {
+  try { localStorage.setItem(ABLAGE(), JSON.stringify(daten)); } catch { /* voll oder privat */ }
+  daten = { fortschritt: {}, schichten: [] };
+  sichern();
+}
+function holeZurueck() {
+  const roh = abgelegt();
+  if (!roh) return;
+  try { localStorage.setItem(SPEICHERPLATZ, roh); localStorage.removeItem(ABLAGE()); } catch { return; }
+  daten = laden();
+}
 navigator.storage?.persist?.().catch(() => {});
 
 // ---------- Spielzustand ----------
@@ -86,10 +101,33 @@ function zeigeArchiv() {
     </ol>
     <p class="legende"><i class="m m-offen"></i> geschwärzt <i class="m m-wackelig"></i> wackelig <i class="m m-sitzt"></i> sitzt (mit Abstand wieder gewusst)</p>
     <p class="fuss">Tipp auf einen Bereich, um nur ihn zu üben. Der Stand bleibt auf diesem Gerät gespeichert, auch wenn du den Tab schließt. ${tonDa() ? '' : '<b>Dieser Browser hat keine Sprachausgabe; das Diktat bleibt stumm.</b>'}</p>
+    <div class="reset" id="reset"></div>
   </section>`;
   app.querySelector('[data-aktion=start]').onclick = () => starte(null);
   app.querySelectorAll('[data-bereich]').forEach((el) => (el.onclick = () => starte(el.dataset.bereich)));
+  zeigeReset();
   window.scrollTo(0, 0);
+}
+
+// Fuß des Archivs: zurücksetzen (mit Nachfrage) oder den weggelegten Stand zurückholen
+function zeigeReset(frage = false) {
+  const el = document.getElementById('reset');
+  const tipp = (a, fn) => { const k = el.querySelector(`[data-aktion=${a}]`); if (k) k.onclick = fn; };
+  if (frage) {
+    el.innerHTML = `
+      <p role="alert">Wirklich alles wieder schwärzen? Dein Stand in allen Bereichen beginnt bei null. Bis zu deiner ersten neuen Antwort kannst du ihn zurückholen.</p>
+      <div class="aktionen"><button class="zweit" data-aktion="reset-nein">Stand behalten</button><button class="zweit warn" data-aktion="reset-ja">Alles zurücksetzen</button></div>`;
+    tipp('reset-nein', () => { zeigeReset(); el.querySelector('button')?.focus(); });
+    tipp('reset-ja', () => { setzeZurueck(); zeigeArchiv(); });
+    el.scrollIntoView({ block: 'nearest' });
+    el.querySelector('button').focus({ preventScroll: true });
+  } else if (hatStand()) {
+    el.innerHTML = '<button class="leise" data-aktion="reset">Stand zurücksetzen</button>';
+    tipp('reset', () => zeigeReset(true));
+  } else if (abgelegt()) {
+    el.innerHTML = '<p>Der Stand ist zurückgesetzt.</p><button class="leise" data-aktion="reset-zurueck">Alten Stand zurückholen</button>';
+    tipp('reset-zurueck', () => { holeZurueck(); zeigeArchiv(); });
+  }
 }
 
 // Was die nächste gemischte Schicht bringt

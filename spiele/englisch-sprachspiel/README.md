@@ -20,6 +20,8 @@ Die Akten der Republik sind geschwärzt. Du stellst sie wieder her: Wort für Wo
 
 **Was in eine Schicht kommt:** Höchstens die Hälfte Wiederholungen, solange es Neues gibt; zuerst deine Fehler. Neues beginnt mit deinen eigenen Klausurfehlern. Die Startseite sagt vorher, wie viel neu ist. Der Stand aus der ersten Fassung wird übernommen: Nur die Termine werden neu gerechnet, das Original bleibt auf dem Gerät als Sicherung (`unredacted.v1.vor-plan2`).
 
+**Stand zurücksetzen:** Ganz unten auf der Startseite, mit Nachfrage. Bis zur ersten neuen Antwort lässt sich der alte Stand dort zurückholen.
+
 ## Was geübt wird
 
 | Kürzel | Bereich | Stellen | Woher |

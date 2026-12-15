@@ -102,6 +102,11 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .zweit { min-height: 52px; padding: 10px 20px; background: none; border: 2px solid var(--tinte); border-radius: 3px; font: 16px var(--mono); }
 .hinweis { font-size: 14px; color: var(--leise); }
 .fuss { font-size: 14px; color: var(--leise); margin: 22px 0 0; max-width: 40em; }
+.reset { margin-top: 18px; font-size: 15px; }
+.reset p { margin: 0; max-width: 40em; }
+.archiv .reset .aktionen { margin: 14px 0 0; }
+.leise { min-height: 44px; padding: 8px 0; background: none; border: 0; color: var(--leise); font: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.warn { border-color: var(--rot); color: var(--rot); }
 
 /* Leiste über der Akte */
 .leiste { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
