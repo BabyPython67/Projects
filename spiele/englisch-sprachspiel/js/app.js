@@ -1,5 +1,5 @@
 import { BEREICHE, STOFF } from './stoff.js';
-import { woerter, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, uebernimm, zustand, stand, schicht, zufall } from './logik.js';
+import { norm, woerter, pruefeAufgabe, pruefeDiktat, buchstabenDiff, nachAntwort, uebernimm, zustand, stand, schicht, zufall } from './logik.js';
 import { sprich, tonDa, stimmenName, stopp } from './ton.js';
 import { VERSION } from './version.js';
 import { neuesteVersion, aktualisiere } from './aktualisieren.js';
@@ -35,7 +35,7 @@ const hatStand = () => Object.keys(daten.fortschritt).length > 0 || daten.schich
 function abgelegt() { try { return localStorage.getItem(ABLAGE()); } catch { return null; } }
 function setzeZurueck() {
   try { localStorage.setItem(ABLAGE(), JSON.stringify(daten)); } catch { /* voll oder privat */ }
-  daten = { fortschritt: {}, schichten: [] };
+  daten = { fortschritt: {}, schichten: [], eigene: daten.eigene };
   sichern();
 }
 function holeZurueck() {
@@ -63,7 +63,7 @@ const ICON = {
 function balkenZeile(b) {
   const marks = b.zustaende.map((z, k) => {
     const item = STOFF.find((s) => s.id === z.id);
-    const w = item.t === 'diktat' ? 46 : Math.min(40, 12 + Math.max(...item.a.map((x) => x.length)) * 1.6);
+    const w = item.t === 'diktat' ? 46 : Math.min(40, 12 + item.a[0].length * 1.6);
     return `<i class="m m-${z.z}" style="--w:${w.toFixed(0)}px"></i>`;
   }).join('');
   return marks;
@@ -134,11 +134,20 @@ function zeigeEinstellungen(meldung = '') {
     <div class="aktionen"><button class="haupt" data-aktion="aktualisieren">Aktualisieren</button></div>
     <p class="meldung" id="meldung" role="status">${esc(meldung)}</p>
     <p class="fuss">Dein Stand bleibt beim Aktualisieren erhalten.</p>
+    ${einsprueche()}
     <h2>Dein Stand</h2>
     <div class="reset" id="reset"></div>
   </section>`;
   app.querySelector('[data-aktion=archiv]').onclick = zeigeArchiv;
   app.querySelector('[data-aktion=aktualisieren]').onclick = fuehreUpdateAus;
+  app.querySelectorAll('[data-weg]').forEach((el) => (el.onclick = () => {
+    const [id, k] = el.dataset.weg.split('|');
+    const rest = eigeneZu(id).filter((_, n) => n !== +k);
+    daten.eigene = { ...daten.eigene, [id]: rest };
+    if (!rest.length) delete daten.eigene[id];
+    sichern();
+    zeigeEinstellungen();
+  }));
   zeigeReset();
   window.scrollTo(0, 0);
   if (!meldung) pruefeVersion().then((v) => {
@@ -146,6 +155,14 @@ function zeigeEinstellungen(meldung = '') {
     if (!m || m.textContent) return;
     m.textContent = !v ? 'Ohne Internet lässt sich nicht prüfen, ob es etwas Neues gibt.' : neueste ? `Version ${v.nr} ist da. Tipp auf „Aktualisieren“.` : 'Das ist die neueste Version.';
   });
+}
+
+function einsprueche() {
+  const l = Object.entries(daten.eigene ?? {}).flatMap(([id, a]) => a.map((x, k) => ({ s: STOFF.find((y) => y.id === id), x, weg: `${id}|${k}` }))).filter((e) => e.s);
+  if (!l.length) return '';
+  return `<h2>Deine Einsprüche</h2>
+    <p class="fuss">Diese Antworten zählen bei dir als richtig. Schick Claude ein Bildschirmfoto, wenn du sie prüfen lassen willst.</p>
+    <ul class="einsprueche">${l.map((e) => `<li><span><b>${esc(e.x)}</b><small>${esc(e.s.s.replace('___', '…').replace(/\{(.*?)\}/, '[$1]'))}</small></span><button class="leise" data-weg="${esc(e.weg)}">Entfernen</button></li>`).join('')}</ul>`;
 }
 
 const NACH_UPDATE = 'unredacted.nach-update';
@@ -344,40 +361,65 @@ function pruefe() {
     return;
   }
 
-  const r = pruefeLuecke(wert, item.a);
+  const r = pruefeAufgabe(wert, item, eigeneZu(item.id));
   if (schritt.phase === 'frage') {
     werte(r.ok);
     if (r.ok) {
       schritt.phase = 'richtig';
       rendereAkte(wert);
-      rueck(`<p class="gut">Wiederhergestellt</p>${andere(item, wert)}${item.n ? `<p class="regel">${esc(item.n)}</p>` : ''}`);
+      rueck(`<p class="gut">Wiederhergestellt</p>${r.hinweis ? `<p class="regel">${esc(r.hinweis)}</p>` : ''}${r.eigene ? '<p class="varianten">Von dir als richtig gemerkt.</p>' : ''}${andere(item, wert)}${item.n && !r.hinweis ? `<p class="regel">${esc(item.n)}</p>` : ''}`);
     } else {
       schritt.phase = 'falsch';
       schritt.ziel = r.naechste;
       rendereAkte('');
       const diff = buchstabenDiff(wert, r.naechste).map(([art, t]) => art === 'gleich' ? esc(t) : `<mark>${esc(t)}</mark>`).join('');
       rueck(`<p class="korrektur"><span class="du">Du: <s>${esc(wert)}</s></span><span class="richtig">${diff}</span></p>
-        ${item.a.length > 1 ? `<p class="varianten">Auch richtig: ${item.a.filter((x) => x !== r.naechste).map(esc).join(' · ')}</p>` : ''}
+        ${andere(item, r.naechste)}
         ${item.n ? `<p class="regel">${esc(item.n)}</p>` : ''}
-        <p class="anweisung">Schreib es einmal richtig in den Balken. Die Akte kommt in dieser Schicht noch einmal.</p>`);
+        <p class="anweisung">Schreib es einmal richtig in den Balken. Die Akte kommt in dieser Schicht noch einmal.</p>
+        ${EINSPRUCH.has(item.b) ? '<p class="einspruch"><button class="leise" data-aktion="einspruch">War auch richtig</button></p>' : ''}`);
+      const k = app.querySelector('[data-aktion=einspruch]');
+      if (k) k.onclick = () => einspruch(wert);
       fokus();
     }
   } else if (schritt.phase === 'falsch') {
     // Abschreiben: muss stimmen, zählt aber nicht als gewusst
-    if (pruefeLuecke(wert, item.a).ok) {
+    if (r.ok) {
       schritt.phase = 'richtig';
       const alt = document.getElementById('rueck').innerHTML;
       rendereAkte(wert);
-      rueck(alt.replace(/<p class="anweisung">.*?<\/p>/, '<p class="anweisung">Abgeschrieben. Später fragt das Archiv noch einmal nach.</p>'));
+      rueck(alt.replace(/<p class="einspruch">.*?<\/p>/, '').replace(/<p class="anweisung">.*?<\/p>/, '<p class="anweisung">Abgeschrieben. Später fragt das Archiv noch einmal nach.</p>'));
     } else {
       ein.classList.remove('wackeln'); void ein.offsetWidth; ein.classList.add('wackeln');
     }
   }
 }
 
+// Höchstens vier weitere Lösungen zeigen, die wichtigsten stehen vorn
 function andere(item, wert) {
-  const rest = item.a.filter((x) => x.toLowerCase() !== wert.trim().toLowerCase());
-  return item.a.length > 1 && rest.length ? `<p class="varianten">Auch richtig: ${rest.map(esc).join(' · ')}</p>` : '';
+  const rest = item.a.filter((x) => norm(x) !== norm(wert)).slice(0, 4);
+  return rest.length ? `<p class="varianten">Auch richtig: ${rest.map(esc).join(' · ')}</p>` : '';
+}
+
+// ---------- Einspruch: Das Spiel kennt nicht jede richtige Wendung ----------
+// Nur wo es mehrere Lösungen geben kann; bei Rechtschreibung und Diktat nicht.
+const EINSPRUCH = new Set(['G1', 'W1', 'W2', 'W3']);
+const eigeneZu = (id) => daten.eigene?.[id] ?? [];
+function einspruch(wert) {
+  const { item, vorher, wiederholung } = schritt;
+  daten.eigene = { ...daten.eigene, [item.id]: [...new Set([...eigeneZu(item.id), norm(wert)])] };
+  // Fehler zurücknehmen: Eintrag von vorher, und beim ersten Versuch als gewusst werten
+  if (!wiederholung) {
+    daten.fortschritt[item.id] = nachAntwort(vorher, true, jetzt());
+    lauf.wiederholt.delete(item.id);
+    const k = lauf.liste.indexOf(item, lauf.pos + 1);
+    if (k > -1) lauf.liste.splice(k, 1);
+  } else daten.fortschritt[item.id] = vorher;
+  lauf.ergebnisse[lauf.pos].ok = true;
+  sichern();
+  schritt.phase = 'richtig';
+  rendereAkte(wert);
+  rueck('<p class="gut">Wiederhergestellt</p><p class="anweisung">Fehler zurückgenommen, deine Antwort ist gemerkt. In den Einstellungen steht sie unter „Deine Einsprüche“, damit du sie prüfen lassen kannst.</p>');
 }
 
 function zeigeDiktatRueck(r, wert, nachFertig = false) {
@@ -417,6 +459,8 @@ function werte(ok) {
   if (schritt.erstOk !== null) return;
   schritt.erstOk = ok;
   const wiederholung = lauf.wiederholt.has(item.id);
+  schritt.vorher = daten.fortschritt[item.id];
+  schritt.wiederholung = wiederholung;
   // Eine Wiederholung in derselben Schicht hebt die Kiste nicht über 1 hinaus.
   if (!wiederholung || !ok) daten.fortschritt[item.id] = nachAntwort(daten.fortschritt[item.id], ok, jetzt());
   lauf.ergebnisse[lauf.pos] = { id: item.id, ok, wiederholung };

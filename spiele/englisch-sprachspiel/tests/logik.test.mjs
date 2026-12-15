@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, uebernimm, zustand, schicht, stand, zufall, verraet, woerter } from '../js/logik.js';
+import { norm, pruefeAufgabe, pruefeLuecke, pruefeDiktat, buchstabenDiff, nachAntwort, uebernimm, zustand, schicht, stand, zufall, verraet, woerter } from '../js/logik.js';
 import { STOFF, BEREICHE } from '../js/stoff.js';
 
 test('Stoff: jede Aufgabe ist vollständig und eindeutig', () => {
@@ -146,4 +146,22 @@ test('Version: überall dieselbe Nummer, und jede Änderung hat eine neue', asyn
   assert.equal(VERSION.nr, v.nr);
   assert.ok(readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes(`'unredacted-v${v.nr}'`));
   assert.equal(v.stand, fingerabdruck(), 'Dateien geändert: node werkzeuge/version.mjs "Was ist neu"');
+});
+
+test('Richtiges Englisch zählt als richtig, auch wenn es in der Klausur heikel ist', async () => {
+  const { MEHR, HEIKEL } = await import('../js/varianten.js');
+  const s = (id) => STOFF.find((x) => x.id === id);
+  for (const id of [...Object.keys(MEHR), ...Object.keys(HEIKEL)]) assert.ok(s(id), `unbekannte Aufgabe: ${id}`);
+  const h = pruefeAufgabe('holds the position', s('w1-view'));
+  assert.ok(h.ok && /takes the view/.test(h.hinweis));
+  assert.ok(pruefeAufgabe('holds the opinion', s('w1-view')).ok);
+  assert.ok(!pruefeAufgabe('has the opinion', s('w1-view')).ok);
+  assert.ok(pruefeAufgabe('has the opinion', s('w1-view'), ['has the opinion']).eigene);
+  assert.ok(pruefeAufgabe('that', s('g1-who')).ok && pruefeAufgabe('which', s('g1-that')).ok);
+  for (const x of STOFF) {
+    assert.equal(new Set(x.a.map(norm)).size, x.a.length, `doppelte Lösung: ${x.id}`);
+    // Kein Hinweis darf eine Antwort verbieten, die als richtig gilt
+    for (const [, v] of (x.n ?? '').matchAll(/(?:[Nn]icht|[Nn]ie) „([^“]+)“/g)) assert.ok(!pruefeAufgabe(v, x).ok, `${x.id}: „${v}“ ist verboten und erlaubt zugleich`);
+    if (x.t === 'fix') assert.ok(!pruefeAufgabe(x.s.match(/\{(.*?)\}/)[1], x).ok || x.id === 'g1-that', `${x.id}: Durchgestrichenes gilt als richtig`);
+  }
 });

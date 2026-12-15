@@ -43,6 +43,17 @@ export function pruefeLuecke(eingabe, varianten) {
   return { ok: false, naechste: best, abstand: bestD };
 }
 
+// Prüft gegen alle richtigen Antworten, auch heikle und vom Spieler gemerkte.
+// naechste (für die Korrektur) kommt immer aus den sicheren Antworten.
+export function pruefeAufgabe(eingabe, item, eigene = []) {
+  const r = pruefeLuecke(eingabe, item.a);
+  if (r.ok || r.leer) return r;
+  const h = item.heikel && pruefeLuecke(eingabe, item.heikel.a);
+  if (h?.ok) return { ...h, hinweis: item.heikel.n };
+  if (eigene.length && pruefeLuecke(eingabe, eigene).ok) return { ok: true, naechste: eingabe, abstand: 0, eigene: true };
+  return r;
+}
+
 // Buchstabenvergleich für die Anzeige: Teile mit Art gleich | fehlt | falsch.
 export function buchstabenDiff(eingabe, richtig) {
   const a = [...norm(eingabe)], b = [...richtig];

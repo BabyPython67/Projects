@@ -4,6 +4,8 @@
 // {…} = falsche Stelle bei fix), a (alle richtigen Antworten), say (was vorgelesen wird), n (Regel/Hinweis),
 // q (Herkunft: k12 = eigener Fehler Klausur 1/2, q1 = Randnotiz Q1, ueb = Übung Nov., kurs = Kurswortschatz, e = Ergänzung).
 
+import { MEHR, HEIKEL } from './varianten.js';
+
 export const BEREICHE = [
   { id: 'R1', name: 'Hörwörter', lang: 'Wörter, die du kennst, aber nach Klang schreibst' },
   { id: 'R2', name: 'Schreibregeln', lang: 'Doppelte Buchstaben, Endungen, Apostroph' },
@@ -67,15 +69,15 @@ export const STOFF = [
   // G1 – Grammatik: falsche Stelle verbessern
   F('g1-seriously', 'ernsthaft', 'The citizens {series} believed every word of the news.', 'seriously', 'Verb beschreiben → Adverb mit -ly. Dein Fehler aus K 1/2.', 'k12'),
   F('g1-negatively', 'negativ', 'The word “regime” is {negative} connotated.', 'negatively', 'Vor einem Partizip steht das Adverb. Dein Fehler aus K 1/2.', 'k12'),
-  F('g1-were', '', 'Later, the narrator learned that the pictures on the screens {are} not real.', 'were', 'Bericht in der Vergangenheit: Nebensatz auch. Dein Fehler aus K 1/2.', 'k12'),
-  F('g1-who', '', 'There are people {that} always obey the rules.', 'who', 'Personen: who. Dinge: which/that.', 'ueb'),
-  F('g1-most', 'die meisten', '{The most of the} citizens accept the rules.', 'most', 'most + Nomen ohne Artikel. „most of the …“ nur für eine bestimmte Gruppe.', 'ueb'),
+  F('g1-were', '', 'The pictures {are} shown last night, but nobody believed them.', 'were', 'Was gestern war, steht in der Vergangenheit, auch mitten im Text. Dein Fehler aus K 1/2: Zeitform gewechselt.', 'k12'),
+  F('g1-who', '', 'There are people {which} always obey the rules.', 'who', 'which steht nur für Dinge. Für Personen who; that geht auch, who ist im Aufsatz sicherer.', 'ueb'),
+  F('g1-most', 'die meisten', '{The most of the} citizens accept the rules.', 'most', 'most citizens = die meisten überhaupt. most of the citizens = die meisten aus einer bestimmten Gruppe. Nie „the most of the“.', 'ueb'),
   F('g1-plural', '', 'The wall, the gate and the tower {is} painted grey.', 'are', 'Nach einer Aufzählung Plural (Randnotiz Q1).', 'q1'),
   F('g1-gerund', 'als sie durch die Stadt ging', '{Walking} through the town, the guards watched her.', ['while she was walking', 'as she walked', 'while she walked', 'when she walked', 'when she was walking', 'as she was walking'], 'Hier liefen nicht die Wachen. Gerund nur, wenn beide Satzteile dasselbe Subjekt haben (Randnotiz Q1).', 'q1'),
   F('g1-quietly', 'leise', 'She speaks {quiet} so that nobody can hear her.', 'quietly', 'Verb beschreiben → Adverb.', 'e'),
   F('g1-safe', 'sicher', 'The narrator only feels {safely} in her own room.', 'safe', 'Nach feel, seem, look, become steht das Adjektiv: She feels safe.', 'e'),
   F('g1-increasingly', 'zunehmend', 'The atmosphere becomes {increasing} tense.', 'increasingly', 'Ein Adjektiv (tense) beschreibt man mit einem Adverb.', 'e'),
-  F('g1-that', '', 'The danger{, which} comes from outside is used to control people.', 'that', 'Notwendiger Relativsatz: that, ohne Komma. Dein Fehler aus K 1/2.', 'k12'),
+  F('g1-that', '', 'The danger{, which} comes from outside is used to control people.', 'that', 'Notwendiger Relativsatz: kein Komma. that oder which geht beides. Dein Fehler aus K 1/2 war das Komma.', 'k12'),
   F('g1-narrator', '', 'In the extract, {the author} hides her fear from the guards.', ['the narrator', 'the first-person narrator'], 'Wer im Text handelt, ist die Erzählerin, nicht die Autorin (Randnotiz Q1).', 'q1'),
   F('g1-saw', '', 'She {has seen} the public punishment yesterday.', 'saw', 'Fester Zeitpunkt in der Vergangenheit (yesterday): simple past.', 'e'),
   F('g1-since', '', 'Since the takeover, women {are not allowed} to read.', ['have not been allowed', "haven't been allowed"], 'since + Zeitraum bis heute: present perfect.', 'e'),
@@ -84,12 +86,12 @@ export const STOFF = [
 
   // W1 – Wendungen: deutsch gedacht → englisch gesagt
   L('w1-lag', 'W1', 'hinkt hinterher', 'Germany ___ in teaching digital skills.', ['lags behind', 'is lagging behind'], 'Nicht „in arrears“ (= Zahlungsrückstand). Dein Fehler aus K 1/2.', 'k12'),
-  L('w1-view', 'W1', 'vertritt die Meinung', 'The author ___ that dystopias warn us about the present.', ['takes the view', 'expresses the opinion', 'holds the view', 'is of the opinion', 'expresses the view'], 'Nicht „holds the position“. Dein Fehler aus K 1/2.', 'k12'),
+  L('w1-view', 'W1', 'vertritt die Meinung', 'The author ___ that dystopias warn us about the present.', ['takes the view', 'expresses the opinion', 'holds the view', 'is of the opinion', 'expresses the view'], 'Sicher in der Klausur: takes the view that. Üblich auch: is of the opinion that. „has the opinion“ versteht man, es ist aber unüblich.', 'k12'),
   L('w1-makes', 'W1', 'veranlasst / lässt', 'The constant fear ___ the narrator hide her feelings.', 'makes', 'make sb do sth = jemanden etwas tun lassen. „let“ heißt zulassen. Dein Fehler aus K 1/2.', 'k12'),
-  L('w1-caused', 'W1', 'verursachten', 'The new laws ___ a wave of arrests.', ['caused', 'triggered', 'led to', 'sparked', 'brought about'], 'Nicht „propelled“. Dein Fehler aus K 1/2.', 'k12'),
-  L('w1-conclusion', 'W1', 'Schluss (des Textes)', 'In the ___ of the text, the author warns the reader.', ['conclusion', 'last part', 'final part'], 'Nicht „resolution“ (= Beschluss, Lösung). Dein Fehler aus K 1/2.', 'k12'),
+  L('w1-caused', 'W1', 'verursachten', 'The new laws ___ a wave of arrests.', ['caused', 'triggered', 'led to', 'sparked', 'brought about'], 'propel heißt antreiben, vorwärtsbewegen; verursachen ist cause. Dein Fehler aus K 1/2.', 'k12'),
+  L('w1-conclusion', 'W1', 'Schluss (des Textes)', 'In the ___ of the text, the author warns the reader.', ['conclusion', 'last part', 'final part'], 'Schluss eines Sachtexts: conclusion. resolution ist ein Beschluss, eine Lösung oder die Auflösung einer Geschichte. Angestrichen in K 1/2.', 'k12'),
   L('w1-concern', 'W1', 'betreffen', 'The new rules ___ not only women but also men.', ['concern', 'affect'], '„address“ heißt ansprechen. Fehler vom 03.11.', 'ueb'),
-  L('w1-portrays', 'W1', 'stellt dar als', 'The regime ___ the rebels as dangerous criminals.', ['portrays', 'depicts', 'presents', 'represents'], 'Nicht „illustrates“. Klammerwort vom 04.11.', 'ueb'),
+  L('w1-portrays', 'W1', 'stellt dar als', 'The regime ___ the rebels as dangerous criminals.', ['portrays', 'depicts', 'presents', 'represents'], 'illustrate heißt veranschaulichen, mit Beispielen oder Bildern. Klammerwort vom 04.11.', 'ueb'),
   L('w1-labels', 'W1', 'stempelt ab als', 'The state ___ its critics as traitors.', ['labels', 'dismisses', 'brands'], 'Klammerwort vom 04.11.', 'ueb'),
   L('w1-atwill', 'W1', 'nach Belieben', 'The leaders change the rules ___.', ['at will', 'whenever it suits them', 'as they please', 'whenever they like', 'whenever they want'], 'Klammerwort vom 04.11.', 'ueb'),
   L('w1-ridicules', 'W1', 'macht lächerlich', 'The official speech ___ the protesters.', ['ridicules', 'mocks', 'makes fun of'], 'Klammerwort vom 04.11.', 'ueb'),
@@ -99,22 +101,22 @@ export const STOFF = [
   L('w1-accountable', 'W1', 'zur Rechenschaft gezogen', 'Nobody is ever ___ for the crimes of the state.', ['held accountable', 'held responsible'], 'Klammerwort vom 31.10.', 'ueb'),
   L('w1-training', 'W1', 'Fortbildung', 'Many teachers need more ___ before they can teach AI.', ['training', 'further training', 'in-service training'], 'Fehler „courage“ in der Mediation K 1/2.', 'k12'),
   L('w1-disproportionate', 'W1', 'unverhältnismäßig', 'The punishment is ___ to the crime.', ['disproportionate', 'out of proportion'], 'Nicht „unreasonable ratio“. Fehler vom 04.11.', 'ueb'),
-  L('w1-reinforce', 'W1', 'verstärken (eine Wirkung)', 'The short sentences ___ the feeling of panic.', ['reinforce', 'intensify', 'heighten', 'strengthen', 'increase'], 'Nicht „support“. Feedback vom 04.11.', 'ueb'),
+  L('w1-reinforce', 'W1', 'verstärken (eine Wirkung)', 'The short sentences ___ the feeling of panic.', ['reinforce', 'intensify', 'heighten', 'strengthen', 'increase'], 'support heißt stützen; eine Wirkung verstärken ist reinforce oder intensify. Feedback vom 04.11.', 'ueb'),
   L('w1-ontop', 'W1', 'Obendrein', '___, the guards read all letters.', ['on top of that', 'in addition', 'moreover', 'furthermore', 'what is more', "what's more", 'besides'], 'on top: zwei Wörter. Dein alter Fehler: „ontop“.', 'ueb'),
-  L('w1-paints', 'W1', 'zeichnet ein Bild', 'The author ___ a dark picture of the future.', ['paints', 'creates', 'presents'], 'Englisch malt man Bilder: paint a picture.', 'e'),
+  L('w1-paints', 'W1', 'zeichnet ein Bild', 'The author ___ a dark picture of the future.', ['paints', 'creates', 'presents'], 'paint oder draw a picture.', 'e'),
   L('w1-glance', 'W1', 'Auf den ersten Blick', '___, the regime seems to protect women.', ['at first glance', 'at first sight'], 'Nicht „on the first look“.', 'e'),
   L('w1-nerve', 'W1', 'trifft einen Nerv', 'The novel still ___ a nerve today.', ['strikes', 'touches', 'hits'], 'strike a nerve / touch a nerve.', 'e'),
   L('w1-choice', 'W1', 'keine andere Wahl', 'She has no ___ but to obey.', ['choice', 'other choice', 'option', 'other option', 'alternative'], 'have no choice but to …', 'e'),
-  L('w1-decision', 'W1', 'trifft eine Entscheidung', 'In the end, the narrator ___ a dangerous decision.', ['makes', 'takes'], 'Eine Entscheidung macht man: make a decision. Nicht „hits“.', 'e'),
+  L('w1-decision', 'W1', 'trifft eine Entscheidung', 'In the end, the narrator ___ a dangerous decision.', ['makes', 'takes'], 'make a decision (britisch auch take). „hit“ passt hier nicht.', 'e'),
   L('w1-sense', 'W1', 'ergibt Sinn', 'Her silence ___ sense in this situation.', 'makes', 'make sense, nicht „give sense“.', 'e'),
-  L('w1-raises', 'W1', 'wirft die Frage auf', 'The novel ___ the question of how much freedom we would give up.', ['raises', 'poses'], 'raise a question, nicht „throw up“.', 'e'),
+  L('w1-raises', 'W1', 'wirft die Frage auf', 'The novel ___ the question of how much freedom we would give up.', ['raises', 'poses'], 'raise a question = eine Frage aufwerfen.', 'e'),
   L('w1-socio', 'W1', 'sozioökonomisch', 'The ___ gap between the rulers and the rest keeps growing.', ['socio-economic', 'socioeconomic'], 'Nicht „social-economic“. Dein Fehler aus K 1/2.', 'k12'),
   L('w1-impart', 'W1', 'digitale Kompetenzen vermitteln', 'Schools must ___ digital skills.', ['teach', 'impart'], 'impart passt, danach kein „of“; „mediate“ passt nicht. Dein Fehler aus K 1/2.', 'k12'),
 
   // W2 – Präpositionen
   L('w2-lackof', 'W2', 'Mangel an', 'There is a lack ___ freedom in every part of life.', 'of', 'Nach lack immer of. Dein alter Fehler: „lack on“.', 'k12'),
-  L('w2-educationon', 'W2', 'Bildung über (ein Thema)', 'Students need more education ___ AI.', ['on', 'about'], 'education on/about a topic. Fehler vom 03.11.', 'ueb'),
-  L('w2-trainedin', 'W2', 'im Umgang mit KI ausgebildet', 'Teachers should be trained ___ using AI.', 'in', 'train in = ausgebildet werden in. Dein alter Fehler: „train on“.', 'k12'),
+  L('w2-educationon', 'W2', 'Bildung über (ein Thema)', 'Students need more education ___ AI.', ['on', 'about'], 'education on/about a topic, auch education in a subject. Fehler vom 03.11.', 'ueb'),
+  L('w2-trainedin', 'W2', 'im Umgang mit KI ausgebildet', 'Teachers should be trained ___ using AI.', 'in', 'train in = ausgebildet werden in. Angestrichen wurde „train on“.', 'k12'),
   L('w2-withmetaphor', 'W2', 'mit einer Metapher', 'The author opens the text ___ a metaphor.', 'with', 'Dein alter Fehler: „by the metaphor“.', 'k12'),
   L('w2-followwith', 'W2', 'folgen lassen', 'He follows his introduction ___ an anecdote.', 'with', 'follow X with Y. Dein Fehler aus K 1/2.', 'k12'),
   L('w2-takenas', 'W2', 'ansehen als', 'This development should not be taken ___ inevitable.', 'as', 'take as = ansehen als; take for = fälschlich halten für. Dein Fehler aus K 1/2.', 'k12'),
@@ -126,7 +128,7 @@ export const STOFF = [
   L('w2-compared', 'W2', 'verglichen mit', 'Compared ___ her old life, everything is grey.', ['to', 'with'], 'compared to / compared with.', 'ueb'),
   L('w2-afraidof', 'W2', 'Angst vor', 'She is afraid ___ the guards.', 'of', 'afraid of.', 'e'),
   L('w2-about', 'W2', 'handelt von', 'The novel is ___ a woman who loses all her rights.', 'about', 'be about = handeln von.', 'e'),
-  L('w2-typicalof', 'W2', 'typisch für', 'Constant surveillance is typical ___ a dystopia.', 'of', 'typical of, nicht „for“.', 'e'),
+  L('w2-typicalof', 'W2', 'typisch für', 'Constant surveillance is typical ___ a dystopia.', 'of', 'typical of = kennzeichnend für. „typical for“ nur bei Zeit oder Gruppe (typical for July).', 'e'),
   L('w2-dependon', 'W2', 'abhängen von', 'Everything depends ___ obedience.', 'on', 'depend on, nicht „of“.', 'e'),
   L('w2-from', 'W2', 'entnommen aus', 'The extract is taken ___ a dystopian novel.', 'from', 'be taken from.', 'e'),
   L('w2-atend', 'W2', 'am Ende (des Auszugs)', '___ the end of the extract, she is alone.', 'at', 'at the end of = am Ende von. in the end = schließlich.', 'e'),
@@ -192,3 +194,9 @@ export const STOFF = [
   D('h1-23', 'Suspicion spread through the city like a contagious disease.', 'suspicion, contagious'),
   D('h1-24', 'She takes the view that remembering the past is a form of resistance.', 'takes the view'),
 ];
+
+// Weitere richtige Antworten und heikle (richtig, aber in der Klausur riskant) dazunehmen
+for (const s of STOFF) {
+  if (MEHR[s.id]) s.a.push(...MEHR[s.id]);
+  if (HEIKEL[s.id]) s.heikel = HEIKEL[s.id];
+}

@@ -1,8 +1,8 @@
 // Offline: Jede Version liegt vollständig in einem eigenen Speicher und wird nie stückweise aufgefrischt,
 // damit sich alte und neue Dateien nicht mischen. Eine neue Fassung braucht deshalb eine neue Nummer:
 // node werkzeuge/version.mjs "Was ist neu"
-const CACHE = 'unredacted-v7';
-const DATEIEN = ['./', 'index.html', 'css/spiel.css', 'js/app.js', 'js/logik.js', 'js/stoff.js', 'js/ton.js', 'js/version.js', 'js/aktualisieren.js', 'js/sprechtexte.js', 'ton/liste.json', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-512.png'];
+const CACHE = 'unredacted-v8';
+const DATEIEN = ['./', 'index.html', 'css/spiel.css', 'js/app.js', 'js/logik.js', 'js/stoff.js', 'js/varianten.js', 'js/ton.js', 'js/version.js', 'js/aktualisieren.js', 'js/sprechtexte.js', 'ton/liste.json', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
