@@ -5,15 +5,17 @@ import { klemm } from './zufall.js';
 import { M, HALS, radius } from './formen.js';
 export const N = 90, DT = 1 / 90;
 export const K = {
-  heiz: 1.75, kuehl: .30, strahl: .27, leit: .0011,
-  druck: .125, spannung: .0036, zug: .34, glatt: .00042,
-  weichAb: .46, breite: .085, duenn: .5, riss: .13, fluss: .0016,
+  heiz: 2.6, kuehl: .30, strahl: .27, leit: .0011,
+  druck: .125, spannung: .0018, zug: .34, glatt: .00042,
+  weichAb: .46, breite: .085, duenn: .5, riss: .13, fluss: .0016, vor: .9,
 };
 export class Glas {
   constructor(ziel, opt = {}) {
     this.ziel = ziel; this.opt = opt;
     // Start: ein Stück Rohr mit runder Kuppe, dessen Glasmenge genau für die Form reicht.
-    const L0 = klemm(ziel.laenge * .62, .26, .52), r0 = .078;
+    const r0 = .078; let bauch = 0; for (let u = .45; u < .97; u += .04) bauch = Math.max(bauch, radius(ziel, ziel.laenge * u));
+    // Runde Formen gelingen mit Heizen und Pusten allein. Lange muss man ziehen: Das Rohrstück ist nie länger als .56.
+    const L0 = klemm(ziel.laenge - Math.max(0, bauch - r0) * K.vor, .24, .56);
     this.x = new Float64Array(N); this.r = new Float64Array(N); this.T = new Float64Array(N); this.m = new Float64Array(N); this.w = new Float64Array(N);
     const bogen = L0 - r0 + r0 * Math.PI / 2;
     for (let i = 0; i < N; i++) {

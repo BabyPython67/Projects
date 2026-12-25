@@ -122,11 +122,13 @@ export function bescherung(r) {
   if (r.katze >= 0 && b.haengt[r.katze] && FORM[b.haengt[r.katze].f].gewicht < 3) f(r.katze);
   if (r.umstand === 'griff') for (const h of unten(b)) if (b.haengt[h] && FORM[b.haengt[h].f].gewicht === 1) f(h);
   const stuecke = b.haken.map((_, h) => ({ h, p: stueckWert(r, h) })).filter(s => b.haengt[s.h]);
-  const wuensche = r.wuensche.map(w => { const { ok, haken } = wunschStand(r, w), l = haken.filter(h => b.haengt[h]); return { ...w, ok, haken: l, p: ok ? Math.round(16 + 22 * l.reduce((s, h) => s + q(b.haengt[h].g), 0) / Math.max(1, l.length)) : 0 }; });
+  const wuensche = r.wuensche.map(w => { const { ok, haken } = wunschStand(r, w), l = haken.filter(h => b.haengt[h]); return { ...w, ok, haken: l, p: ok ? Math.round(24 + 34 * l.reduce((s, h) => s + q(b.haengt[h].g), 0) / Math.max(1, l.length)) : 0 }; });
   let extra = 0; if (r.umstand === 'dutzend') { const n = {}; for (const o of b.haengt) if (o) n[o.f] = (n[o.f] || 0) + 1; if (Object.values(n).some(v => v >= 3)) extra = 45; }
   if (UMSTAENDE[r.umstand]?.bruch) extra -= Math.min(45, UMSTAENDE[r.umstand].bruch * r.brueche);
   const punkte = Math.max(0, stuecke.reduce((s, x) => s + x.p, 0) + wuensche.reduce((s, w) => s + w.p, 0) + extra), soll = richtwert(r);
-  const kerzen = [.26, .44, .62, .8].filter(g => punkte >= g * soll).length;
-  r.fertig = true; return { punkte, soll, kerzen, stuecke, wuensche, gefallen, extra, grenzen: [.26, .44, .62, .8].map(g => Math.ceil(g * soll)) };
+  const stufen = kerzenAb(r.partie), kerzen = stufen.filter(g => punkte >= Math.ceil(g * soll)).length;
+  r.fertig = true; return { punkte, soll, kerzen, stuecke, wuensche, gefallen, extra, grenzen: stufen.map(g => Math.ceil(g * soll)) };
 }
-export const richtwert = r => Math.round(r.baum.haken.length * (19 + 2.6 * schwerZiel(r.partie)) + r.wuensche.length * 34 + 12);
+export const richtwert = r => Math.round(r.baum.haken.length * (19 + 2.6 * schwerZiel(r.partie)) + r.wuensche.length * 54 + 12);
+/** Welcher Anteil des Richtwerts für die vier Kerzen nötig ist. Die Ansprüche der Familie wachsen über gut zwanzig Weihnachten. */
+export const kerzenAb = p => { const u = klemm(p / 22); return [.24 + .10 * u, .42 + .14 * u, .60 + .16 * u, .76 + .18 * u]; };

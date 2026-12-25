@@ -66,6 +66,8 @@ export function vergehen(f, alt, neu, z) {
     const a = alter(m, j), n = kinder(f, m).length, enge = amBaum(f, j).length;
     if (a >= 21 && a <= 43 && n < 4 && enge < 9 && z() < (n < 2 ? .72 : .38)) { const k = person(f, z, { geb: j - z.ganz(0, Math.min(2, spanne - 1)), el: [v.id, m.id], gene: erbe(v, m, z) }); sag(`${k.name} ist auf der Welt, ${k.g === 'm' ? 'Sohn' : 'Tochter'} von ${m.name} und ${v.name}.`, 'geburt'); }
   }
+  // Das Haus wird nie ganz leer: Verwandte rücken nach
+  while (amBaum(f, j).length < 3) { const k = person(f, z, { geb: j - z.ganz(9, 26) }); sag(`${k.name} zieht mit ins Haus.`, 'heim'); }
   // Wer lange tot oder fort ist, zählt nur noch in der Kiste
   f.leute = f.leute.filter(p => !(p.tot && j - p.tot > 40) && !(p.fort && p.fort !== 'krieg' && alter(p, j) > 60 && !p.tot));
   return zeilen;

@@ -3,8 +3,8 @@ import { FORMEN, FORM, M } from './formen.js';
 import { streu, klemm } from './zufall.js';
 export const SCHLUESSEL = 'hauch-stand', VERSION = 1;
 const Z = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', RMAX = .42, PN = 40;
-export const packeProfil = (r) => { let s = ''; for (let i = 0; i < PN; i++) { const u = i / (PN - 1) * (r.length - 1), a = Math.min(r.length - 2, u | 0), v = r[a] + (r[a + 1] - r[a]) * (u - a); s += Z[Math.round(klemm(v / RMAX) * 63)]; } return s; };
-export function entpackeProfil(s, laenge) { const r = new Float32Array(M), v = [...s].map(c => Math.max(0, Z.indexOf(c)) / 63 * RMAX); for (let i = 0; i < M; i++) { const u = i / (M - 1) * (v.length - 1), a = Math.min(v.length - 2, u | 0), t = u - a, p0 = v[Math.max(0, a - 1)], p1 = v[a], p2 = v[a + 1], p3 = v[Math.min(v.length - 1, a + 2)]; r[i] = Math.max(0, p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)))); } r[M - 1] = 0; return { laenge, r }; }
+export const packeProfil = (r) => { let s = ''; for (let i = 0; i < PN; i++) { const u = i / (PN - 1) * (r.length - 1), a = Math.min(r.length - 2, u | 0), v = r[a] + (r[a + 1] - r[a]) * (u - a); const q = Math.round(klemm(v / RMAX) * 4095); s += Z[q >> 6] + Z[q & 63]; } return s; };
+export function entpackeProfil(s, laenge) { const r = new Float32Array(M), v = Array.from({ length: s.length >> 1 }, (_, i) => (Math.max(0, Z.indexOf(s[2 * i])) * 64 + Math.max(0, Z.indexOf(s[2 * i + 1]))) / 4095 * RMAX); for (let i = 0; i < M; i++) { const u = i / (M - 1) * (v.length - 1), a = Math.min(v.length - 2, u | 0), t = u - a, p0 = v[Math.max(0, a - 1)], p1 = v[a], p2 = v[a + 1], p3 = v[Math.min(v.length - 1, a + 2)]; r[i] = Math.max(0, p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)))); } r[M - 1] = 0; return { laenge, r }; }
 /** Ein fertiges Stück: f Form, c Farbe, g Güte, j Jahr, l Länge, p Profil, s Samen fürs Muster, v von wem, h wie oft gehängt */
 export function stueck(glas, muster, guete, jahr, von) { const l = glas.spitze(), h = glas.huelle(M, l); return { f: muster.f, c: muster.c, g: guete, j: jahr, l: +l.toFixed(3), p: packeProfil(h.r), s: muster.s, v: von, h: 0 }; }
 
@@ -17,7 +17,7 @@ export function ausGeschenk(text) {
   try {
     const [a, p] = text.trim().split('.'), t = new TextDecoder().decode(un64(a)); if ((streu(t) % 46656).toString(36) !== p) return null;
     const [f, c, g, j, l, pr, s, v, gruss] = JSON.parse(t), form = FORMEN[f];
-    if (!form || !['rot', 'gold', 'gruen', 'blau', 'silber'].includes(c) || typeof pr !== 'string' || pr.length !== PN || !(l > 100 && l < 1600)) return null;
+    if (!form || !['rot', 'gold', 'gruen', 'blau', 'silber'].includes(c) || typeof pr !== 'string' || pr.length !== PN * 2 || !(l > 100 && l < 1600)) return null;
     return { stueck: { f: form.id, c, g: klemm(+g || 0, 0, 100), j: +j || 0, l: l / 1000, p: pr, s: +s || 1, v: String(v).slice(0, 20), h: 0, von: 1 }, gruss: String(gruss || '').slice(0, 60) };
   } catch { return null; }
 }
