@@ -54,6 +54,7 @@ def lauf(kurz, name, dateien, waehle, dauer, ziel, ober=(1,)):
             if m not in waehle: continue
             ab = grundton(x, m)
             if ab: print('  Tonhöhe weicht ab', name, m, ab)
+            if kurz != 'c': k = int(np.argmax(np.abs(x) > np.abs(x[:SR]).max()*.08)); x = x[max(0,k-90):]
             schreib(f'{kurz}{m}', pegel(blende(x[:int(dauer*SR)], .004, dauer*.45), ziel)); inst.setdefault(name, []).append(m)
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
@@ -62,7 +63,7 @@ if __name__ == '__main__':
     for n in 'D2 F2 Ab2 B2 D3 F3 Ab3 B3 D4 F4 Ab4 B4 D5 F5 Ab5 B5 D6'.split():
         x = lies(f'pno.{n}.aif'); a = np.argmax(np.abs(x) > np.abs(x).max()*.06); x = x[max(0,a-200):]
         schreib(f'p{midi(n)}', pegel(blende(x[:int(3.4*SR)], .002, 1.6), -19)); inst.setdefault('klavier',[]).append(midi(n))
-    lauf('z','zither',[('git.E2B2.aif','E2','B2'),('git.C3B3.aif','C3','B3'),('git.C4B4.aif','C4','B4'),('git.C5B5.aif','C5','B5')],{41,45,49,53,57,61,65,69,73,77,81},2.6,-20,(1,2,3))
+    lauf('z','zither',[('git.E2B2.aif','E2','B2'),('git.C3B3.aif','C3','B3'),('git.C4B4.aif','C4','B4'),('git.C5B5.aif','C5','B5')],{45,49,53,57,61,65,69,73,77,81},2.6,-20,(1,2,3))
     lauf('c','cello',[('cel.C2B2.aif','C2','B2'),('cel.G2Gb3.aif','G2','Gb3'),('cel.D3Db4.aif','D3','Db4'),('cel.A3Ab4.aif','A3','Ab4')],{38,42,46,50,54,58,62,66},3.0,-20,(1,2,3,4,5))
     json.dump({k: sorted(set(v)) for k,v in inst.items()}, open(os.path.join(ZIEL,'toene.json'),'w'))
     # Geräusche
@@ -75,5 +76,5 @@ if __name__ == '__main__':
     def ab(f, a, d): x = lies(f,a-.15,d+.15); i = int(np.argmax(np.abs(x) > np.abs(x).max()*.08)); return x[max(0,i-100):]
     for i,a in enumerate((1.5,3.65,9.9)): schreib(f'bruch{i}', pegel(blende(filt(ab('glas1.wav',a,1.3),200,9000),.001,.8),-19), '72k')
     schreib('glasglocke', pegel(blende(filt(ab('glasglocke.wav',8.75,4),200),.001,2.5),-20), '64k')
-    schreib('zuend', pegel(blende(filt(lies('gas.wav',2.1,1.5),120,5000),.01,.9),-21), '64k')
+    schreib('zuend', pegel(blende(filt(lies('gas.wav',2.27,1.4),120,5000),.01,.9),-21), '64k')
     print({k: sorted(set(v)) for k,v in inst.items()})
