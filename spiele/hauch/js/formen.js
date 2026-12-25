@@ -38,6 +38,16 @@ export const FORMEN = [
   F('radio', 'Mikrofon', 'das', 'stube', 1931, 4, 2, [['e', .17, .14, .17], ['e', .33, .04, .13], ['k', .33, .74, .075, .06], ['e', .74, .04, .10]]),
   F('rakete', 'Rakete', 'die', 'himmel', 1958, 5, 3, [['k', .04, .16, .19, .12], ['e', .06, .05, .19], ['e', .42, .32, .15], ['k', .6, .92, .12, .015]]),
   F('ananas', 'Ananas', 'die', 'frucht', 1961, 4, 3, [['e', .09, .05, .13], ['e', .19, .05, .085], ['e', .46, .24, .19]]),
+  // Neue Formen immer ans Ende: Geschenklinks merken sich die Nummer in dieser Liste.
+  F('rolle', 'Garnrolle', 'die', 'stube', 1850, 2, 1, [['e', .10, .06, .14], ['k', .08, .42, .10, .10], ['e', .42, .07, .14]]),
+  F('schelle', 'Schelle', 'die', 'stube', 1865, 2, 1, [['e', .19, .14, .15], ['e', .33, .06, .10]]),
+  F('turm', 'Fernsehturm', 'der', 'stube', 1970, 5, 2, [['k', .03, .30, .05, .055], ['e', .38, .11, .17], ['k', .42, .86, .06, .10]]),
+  F('disko', 'Diskokugel', 'die', 'himmel', 1979, 3, 3, [['e', .31, .27, .27]]),
+  F('eis', 'Eistüte', 'die', 'frucht', 1985, 4, 1, [['e', .17, .13, .16], ['e', .30, .07, .17], ['k', .30, .78, .14, .02]]),
+  F('leuchtturm', 'Leuchtturm', 'der', 'himmel', 1994, 5, 2, [['e', .10, .07, .09], ['e', .20, .03, .13], ['k', .20, .70, .085, .16], ['e', .71, .04, .19]]),
+  F('kaktus', 'Kaktus', 'der', 'wald', 2009, 3, 2, [['e', .27, .23, .14], ['k', .46, .52, .18, .18], ['k', .52, .72, .19, .13]]),
+  F('avocado', 'Avocado', 'die', 'frucht', 2018, 3, 2, [['e', .20, .17, .12], ['e', .43, .21, .20]]),
+  F('wichtel', 'Wichtel', 'der', 'stube', 2024, 5, 3, [['k', .03, .34, .045, .19], ['e', .37, .05, .215], ['e', .47, .11, .15], ['e', .68, .17, .22]]),
 ];
 function F(id, name, artikel, motiv, ab, schwer, gewicht, teile) { return { id, name, artikel, motiv, ab, schwer, gewicht, teile }; }
 export const FORM = Object.fromEntries(FORMEN.map(f => [f.id, f]));

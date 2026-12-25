@@ -1,5 +1,5 @@
 // Misst, ob Können zählt und ob nach vielen Partien noch Neues kommt.  node test/messung.mjs [Familien] [Weihnachten]
-import { neuerStand, beginne, merke, beschere, behalte, weiter } from '../js/stand.js';
+import { neuerStand, beginne, merke, beschere, behalte, weiter, nimmWerkzeug } from '../js/stand.js';
 import { stueck } from '../js/speicher.js';
 import { uebernimm, finde } from '../js/familie.js';
 import * as R from '../js/regeln.js';
@@ -21,7 +21,7 @@ export function weihnacht(s, z, { hand, kopf }) {
     const m = r.muster[i], p = R.musterProfil(m), frei = r.baum.haengt.filter(q => !q).length, zeit = Math.min(r.zeit, r.partie === 0 ? 45 : Math.max(14, r.zeit / frei * 1.15)), e = hand === 'neu' ? neuling(p, z, zeit, r.opt) : spieleForm(p, z, hand, zeit, r.opt);
     r.zeit = Math.max(0, r.zeit - e.zeit); r.brueche += e.brueche; const st = stueck(e.glas, m, e.guete, s.jahr, finde(s.familie, r.meister).name); merke(s, st); R.haenge(r, st, h); R.verbraucht(r, i);
   }
-  const neu = r.baum.haengt.filter(q => q && !q.h).sort((a, b) => b.g - a.g)[0], w = { u: r.umstand, baum: r.baum.nr, formen: r.formen }, e = beschere(s); behalte(s, neu); const n = weiter(s); if (n.wahl) uebernimm(s.familie, n.wahl[0]); return { ...e, ...w };
+  const neu = r.baum.haengt.filter(q => q && !q.h).sort((a, b) => b.g - a.g)[0], w = { u: r.umstand, baum: r.baum.nr, formen: r.formen }, e = beschere(s); behalte(s, neu); const n = weiter(s); if (n.wahl) uebernimm(s.familie, n.wahl[0]); if (s.werkwahl) nimmWerkzeug(s, s.werkwahl[0]); return { ...e, ...w };
 }
 const mittel = l => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length), pr = x => (100 * x).toFixed(0).padStart(4) + ' %';
 if (process.argv[1].endsWith('messung.mjs')) {

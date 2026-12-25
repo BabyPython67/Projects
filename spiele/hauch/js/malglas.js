@@ -7,6 +7,7 @@ export const SCHMUCK = {
   nuss: { r: 5, n: 7, a: .5 }, apfel: { bl: 1 }, eichel: { r: 2, n: 14, a: .35, bis: .38, z: [-.4, [.36, .22, .1]] }, zapfen: { r: 2, n: 9, a: .55 }, pilz: { z: [.47, [.93, .88, .78]], pt: 1 }, gurke: { r: 4, n: 9, a: .5 },
   kuerbis: { r: 1, n: 8, a: .55 }, ananas: { r: 3, n: 8, a: .5, ab: .33, z: [-.33, [.12, .4, .16]] }, traube: { r: 4, n: 6, a: .8 }, tanne: { s: 1 }, schneemann: { z: [0, [.93, .95, .98]], au: 2 }, eule: { r: 2, n: 10, a: .35, ab: .45, au: 1 },
   ballon: { r: 1, n: 10, a: .22, st: 1 }, laterne: { r: 1, n: 6, a: .3 }, zitrone: { r: 4, n: 16, a: .16 }, zwiebel: { r: 1, n: 14, a: .16 }, rakete: { z: [-.17, [.8, .12, .1]], ri: 1 }, zeppelin: { r: 1, n: 12, a: .14, ri: 1 }, glocke: { ri: 1 }, kreisel: { ri: 1 }, kanne: { ri: 1 }, radio: { r: 3, n: 10, a: .4, bis: .4 },
+  rolle: { r: 1, n: 1, a: 0, ri: 1 }, schelle: { ri: 1 }, turm: { z: [.5, [.82, .84, .88]] }, disko: { r: 3, n: 16, a: .9 }, eis: { z: [.42, [.72, .45, .18]], r: 3, n: 7, a: .4, ab: .42 }, leuchtturm: { ri: 1, z: [.86, [.2, .22, .26]] }, kaktus: { r: 1, n: 12, a: .5, bis: .66, z: [.66, [.72, .3, .14]] }, avocado: { r: 4, n: 22, a: .12 }, wichtel: { z: [.46, [.93, .84, .74]], au: 1 },
   eiszapfen: { r: 1, n: 5, a: .3, wi: 5 }, spitze: { r: 1, n: 8, a: .25, wi: 4 }, komet: { st: 2 },
 };
 export const TON = { rot: [.86, .055, .05], gold: [1.0, .60, .13], gruen: [.05, .46, .16], blau: [.06, .19, .78], silber: [.88, .92, .97] };
@@ -51,8 +52,8 @@ void main(){
   float streif=no(vec2(ph*3.,u*4.))*.5+no(vec2(ph*11.,u*3.+7.))*.5;
   vec3 koerper=vec3(.42,.62,.60)*(.10+.5*pow(rand,2.2))*(.7+.5*dick)*(.75+.5*streif);
   klar=koerper+e1*(.35+1.5*fr)+e2*.32;ak=clamp(.16+.10*dick+.75*pow(rand,1.7)+dot(e1,vec3(.35)),0.,1.);
-  float duenn=smoothstep(.62,.16,w);klar+=regenbogen(w*2.6+cosn*.9+u*.6)*duenn*(.10+.55*rand)*.85;ak=clamp(ak+duenn*.25*rand,0.,1.);
-  vec3 g=glut(T)*(.42+.58/(.35+cosn))*(.55+.45*clamp(w*.6,0.2,1.3))*(.86+.28*streif);klar+=g;ak=clamp(ak+dot(g,vec3(.5)),0.,1.);
+  float duenn=smoothstep(.62,.16,w);klar+=regenbogen(w*2.6+cosn*.9+u*.6)*duenn*(.10+.55*rand)*.85;ak=clamp(ak+duenn*.25*rand,0.,1.);float warn=smoothstep(.36,.17,w);
+  vec3 g=glut(T)*(.42+.58/(.35+cosn))*(.55+.45*clamp(w*.6,0.2,1.3))*(.86+.28*streif);klar+=g;ak=clamp(ak+dot(g,vec3(.5)),0.,1.);vec3 rb=regenbogen(w*4.+cosn*1.1+u*1.4+ph*.15+zeit*.35);klar=mix(klar,mix(vec3(.62,.66,.72),rb,.42)*(.75+.5*cosn),warn*.72);ak=max(ak,warn*.72);
  }
  // verspiegelt und bemalt
  vec3 sp;{
@@ -100,7 +101,7 @@ export function machMaler() {
     gl.viewport(0, cv.height - h, w, h); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TB, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, daten);
     const d = SCHMUCK[o.form] || {}, t = TON[o.farbe] || TON.silber, sam = o.samen || 0, f = k => ((Math.imul(sam + k * 7919, 2654435761) >>> 0) / 4294967296), art = d.z || d.r ? (f(1) < .3 ? 3 : 0) : 1 + Math.floor(f(1) * 6.6);
-    gl.uniform1f(U.L, L); gl.uniform1f(U.Rm, rm); gl.uniform1f(U.H, H); gl.uniform1f(U.dreh, o.dreh || 0); gl.uniform1f(U.spiegel, o.spiegel || 0); gl.uniform1f(U.px, 1 / s); gl.uniform1f(U.heiz, o.heiz || 0); gl.uniform1f(U.kerz, o.kerz || 0);
+    gl.uniform1f(U.L, L); gl.uniform1f(U.Rm, rm); gl.uniform1f(U.H, H); gl.uniform1f(U.dreh, o.dreh || 0); gl.uniform1f(U.spiegel, o.spiegel || 0); gl.uniform1f(U.px, 1 / s); gl.uniform1f(U.zeit, o.zeit || 0); gl.uniform1f(U.heiz, o.heiz || 0); gl.uniform1f(U.kerz, o.kerz || 0);
     gl.uniform3fv(U.ton, t); gl.uniform4f(U.re, d.r || 0, d.n || 1, d.a || 0, 0); gl.uniform4f(U.re2, d.ab || 0, d.bis || 1, d.wi || 0, 0); gl.uniform4f(U.zwei, ...(d.z ? [...d.z[1], d.z[0] === 0 ? 0 : d.z[0]] : [0, 0, 0, -99]));
     gl.uniform4f(U.mu, art > 6 ? 0 : art, .36 + f(2) * .3, 4 + Math.floor(f(3) * 4), 0); gl.uniform4f(U.extra, o.haengend ? 1 : 0, d.st || 0, d.ri || 0, d.au || (d.pt ? 3 : 0)); gl.uniform2f(U.lampe, ...(o.lampe || [0, -.9]));
     gl.drawArrays(gl.TRIANGLES, 0, 3); return { w, h, rm, H };

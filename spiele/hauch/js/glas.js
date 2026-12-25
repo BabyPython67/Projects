@@ -63,7 +63,7 @@ export class Glas {
     if (Math.abs(this.Z) > .02) {
       let summe = 0; const e = this.e ||= new Float64Array(N);
       for (let i = 1; i < N; i++) { const p = weich(T[i]); e[i] = p / (Math.max(.02, r[i]) * Math.max(.25, w[i])) * Math.max(0, x[i] - x[i - 1]); if (this.Z > 0 && r[i] < .016) e[i] = 0; summe += e[i]; }
-      const v = this.Z * K.zug * Math.min(1, summe / .06) * dt; let schub = 0;
+      const v = this.Z * K.zug * (o.zug || 1) * Math.min(1, summe / .06) * dt; let schub = 0;
       if (summe > 1e-6) for (let i = 1; i < N; i++) {
         const dx = Math.max(1e-6, x[i] - x[i - 1] - 0), de = v * e[i] / summe, dehn = klemm(de / Math.max(dx, .002), -.05, .05);
         schub += dehn * Math.max(dx, .002); e[i] = schub; r[i] *= 1 - dehn * .5;
