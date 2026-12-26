@@ -21,7 +21,7 @@ export function bogenZu() { const war = offen; cancelAnimationFrame(takt); offen
 export function bogenAuf(art, x) {
   cancelAnimationFrame(takt); const neu = offen !== art, warZu = !offen; offen = art; const b = $('bogen'), oben = b.scrollTop; b.className = 'b-' + art; $('decke').hidden = false; ARTEN[art](b, x);
   for (const z of b.querySelectorAll('.zu,[data-zu]')) z.onclick = () => bogenZu();
-  if (neu) { b.scrollTop = 0; b.focus({ preventScroll: true }); K.geraeusch('schieb1', { v: .35 }); if (warZu) { b.classList.remove('auf'); void b.offsetWidth; b.classList.add('auf'); } } else b.scrollTop = oben;
+  if (neu) { b.scrollTop = 0; b.focus({ preventScroll: true }); K.geraeusch('hoch', { v: .4 }); if (warZu) { b.classList.remove('auf'); void b.offsetWidth; b.classList.add('auf'); } } else b.scrollTop = oben;
 }
 const S = () => sp.S;
 
@@ -53,7 +53,7 @@ function ausbau(b) {
 }
 function kaufen(q) {
   const k = q.dataset.k; if (!R.kaufen(S(), k)) return;
-  K.geraeusch('schnitt1', { v: .6 }); K.geraeusch('klick', { v: .4, in: .1 }); [0, 2, 4].forEach((n, i) => K.zunge(K.stufe(n + S().ausbau[k]), { v: .35, in: .08 + i * .07 })); navigator.vibrate?.(12);
+  K.geraeusch('ab', { v: .7 }); K.gekauft(S().ausbau[k]); navigator.vibrate?.(12);
   // Das Preisschild wird abgeschnitten und fällt
   const r = q.querySelector('.preis').getBoundingClientRect(), z = q.querySelector('.preis').cloneNode(true); z.classList.add('faellt'); Object.assign(z.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); $('decke').append(z); setTimeout(() => z.remove(), 750);
   wachsen = k; sp.gekauft(k); if (offen === 'ausbau') bogenAuf('ausbau');

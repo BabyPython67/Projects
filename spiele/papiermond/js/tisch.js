@@ -132,12 +132,12 @@ function greifen(p) {
   if (T().falze.length >= R.falzeFrei(A.S)) return sage('Mehr Falze hält das Blatt heute nicht. Jetzt schneiden.');
   const f = fangen(p, 30); let a = f ? f.p : p;
   if (!f && !G.aufPapier(lagenJetzt, p)) { let b = null; for (const l of lagenJetzt) for (const q of l) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!b || d < b.d) b = { d, q }; } if (b.d * druck() > 44) return; a = b.q; }
-  griff = { a, b: a, f: null, von: f?.m || null, auf: null, start: p }; K.geraeusch(K.eins(['schieb1', 'schieb2']), { v: .35 });
+  griff = { a, b: a, f: null, von: f?.m || null, auf: null, start: p }; K.geraeusch('hoch', { v: .5 });
 }
 function ziehen(p) {
   const q = [griff.a[0] + p[0] - griff.start[0], griff.a[1] + p[1] - griff.start[1]], n = fangen(q, 22, griff.a);
   griff.b = n ? n.p : q; const vor = griff.auf; griff.auf = n?.m || (n ? 'ecke' : null);
-  if (griff.auf && griff.auf !== vor) { K.geraeusch('leg1', { v: .4 }); navigator.vibrate?.(8); }
+  if (griff.auf && griff.auf !== vor) { K.geraeusch('leg', { v: .5 }); navigator.vibrate?.(8); }
   griff.f = Math.hypot(griff.b[0] - griff.a[0], griff.b[1] - griff.a[1]) * druck() > 14 ? G.falzVon(griff.a, griff.b) : null;
   if (griff.f && !n && !T().tiefe && Math.abs(griff.f.d) < .05) griff.f.d = 0; // rastet in der Mitte ein
 }
@@ -146,7 +146,7 @@ const bogenRadius = (a, b) => klemme(Math.hypot(a[0] - b[0], a[1] - b[1]) * .16,
 function falzFertig(abbruch) {
   const g = griff; griff = null; const f = g.f; if (!f) return;
   if (abbruch || !G.falzGueltig(falzeJetzt(), f)) { // zurückschnellen
-    K.geraeusch('leg2', { v: .3 }); if (!abbruch) sage('Dafür liegt zu wenig Papier auf einer Seite.');
+    K.geraeusch('leg', { v: .35 }); if (!abbruch) sage('Dafür liegt zu wenig Papier auf einer Seite.');
     lauf = { art: 'auf', bogen, f, t: 0, d: A.ruhe ? 60 : 330, fertig() {} }; return;
   }
   zugFalten(f, bogenRadius(g.a, g.b));
@@ -156,7 +156,7 @@ function falzFertig(abbruch) {
 export const verlaufAus = t => [...t.falze.slice(t.frei).map((_, i) => ({ ...t, falze: t.falze.slice(0, t.frei + i), schnitte: [], tiefe: t.frei + i })), ...t.schnitte.map((k, i) => ({ ...t, schnitte: t.schnitte.slice(0, i), tiefe: k.tiefe }))].map(o => JSON.stringify(o)); // nach dem Neuladen
 const merken = () => A.verlauf.push(JSON.stringify(T()));
 export function zugFalten(f, rho = .07) {
-  merken(); const vorher = bogen; R.falten(A.S, f); K.geraeusch(K.eins(['falz1', 'falz2']), { v: .9, h: .25 }); K.geraeusch('leg1', { v: .5, in: .12 });
+  merken(); const vorher = bogen; R.falten(A.S, f); K.geraeusch('falz', { v: .75 });
   K.zunge(K.stufe(T().falze.length), { v: .3, weich: .5, in: .1 }); navigator.vibrate?.(12);
   bogen = null; einpassen(); neuMalen(); frisch = 0;
   lauf = { art: 'druck', bogen: vorher, f, rho, stapel: T().falze.length, t: 0, d: A.ruhe ? 40 : 300, fertig() { Pa.bogenWeg(vorher); } };
@@ -175,7 +175,7 @@ export function zugSchneiden(poly) {
   const e = R.scheinen(S, { falze: T().falze, schnitte: T().schnitte, papier: S.papier }), nr = T().schnitte.length - 1, k = e.schnitte[nr];
   if (!A.zeig && !e.raster.wem.includes(nr)) { Object.assign(T(), JSON.parse(A.verlauf.pop())); return sage('Hier ist schon ein Loch. Der Schnitt zählt nicht.'); }
   const n = k.treffer.length, wach = k.geweckt.length, s = stueckAusschneiden(vorher, poly); if (s) stuecke.push(s);
-  K.geraeusch('schnitt1', { v: .5 }); K.geraeusch('auf1', { v: .35, in: .15, h: .3 }); navigator.vibrate?.(10);
+  K.geraeusch('ab', { v: .8 }); navigator.vibrate?.(10);
   for (let i = 0; i < Math.min(n, 14); i++) K.zunge(K.stufe(i % 12), { v: .3, in: .12 + i * .055, x: s?.x || 0, weich: .2 });
   if (wach) K.wehe();
   neuMalen(); for (const w of worte) w.t = Math.max(w.t, 1520); if (s) worte.push({ ...s.kasten, t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (n === 1 ? 'Blüte' : 'Blüten') : 'Neue Saat', schlecht: !!wach });
@@ -188,13 +188,13 @@ function stueckAusschneiden(b, poly) { // das Stück samt Bemalung, so wie es eb
   return { c, gr, x, y, t: 0, dreh: (Math.random() > .5 ? 1 : -1) * (.5 + Math.random() * .5), zufall: Math.random(), kasten: { x0, y0, x1, y1 } };
 }
 export function zurueckNehmen() {
-  if (!A.verlauf.length || A.modus !== 'tisch' || lauf) return; Object.assign(T(), JSON.parse(A.verlauf.pop())); K.geraeusch('falz3', { v: .5, r: .9 }); stuecke = []; worte = [];
+  if (!A.verlauf.length || A.modus !== 'tisch' || lauf) return; Object.assign(T(), JSON.parse(A.verlauf.pop())); K.geraeusch('hoch', { v: .6 }); stuecke = []; worte = [];
   einpassen(); neuMalen(); A.werk = T().schnitte.length || T().falze.length >= R.falzeFrei(A.S) ? 'schneiden' : 'falten'; leiste(); lehre(); sichern();
 }
 export function eineLage() { if (lauf || A.modus !== 'tisch' || !T().tiefe) return; merken(); lageAuf(520, () => { leiste(); sichern(); }); }
 export function lageAuf(d, danach) {
   const t = T(), f = t.falze[t.tiefe - 1]; t.tiefe--; neuMalen(); einpassen(); frisch = 0;
-  K.geraeusch(K.eins(['falz1', 'falz2', 'falz3', 'auf2']), { v: .7, r: 1.1, h: .3 }); K.zunge(K.stufe(t.falze.length - t.tiefe + 1), { v: .35, weich: .4 });
+  K.geraeusch('auf', { v: .7, h: .25 }); K.zunge(K.stufe(t.falze.length - t.tiefe + 1), { v: .35, weich: .4 });
   lauf = { art: 'auf', bogen, f, t: 0, d: A.ruhe ? 60 : d, fertig: danach };
 }
 export function klappenZeigen(f, fertig) { neuMalen(); lauf = { art: 'zu', bogen, f, t: 0, d: 700, fertig }; A.dreck = true; }

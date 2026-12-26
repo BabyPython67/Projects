@@ -2,7 +2,7 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path';
 const W = fileURLToPath(new URL('..', import.meta.url));
 export async function bauen() {
-  const l = ['index.html', 'stil.css', 'manifest.webmanifest']; for (const o of ['js', 'fonts', 'icons', 'klang']) for (const f of (await readdir(join(W, o))).sort()) if (!f.endsWith('.txt')) l.push(`${o}/${f}`);
+  const l = ['index.html', 'stil.css', 'manifest.webmanifest']; for (const o of ['js', 'fonts', 'icons', 'klang']) for (const f of (await readdir(join(W, o))).sort()) if (!/\.(txt|md)$/.test(f)) l.push(`${o}/${f}`);
   const h = createHash('sha256'); for (const f of l) h.update(f).update(await readFile(join(W, f)));
   return `// Erzeugt von werkzeug/fassung.mjs, nicht von Hand ändern
 const FASSUNG = 'papiermond-${h.digest('hex').slice(0, 12)}';

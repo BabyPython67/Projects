@@ -45,7 +45,7 @@ function nachtBeginn() {
   N.dauer = N.auf.length > 30 ? 8200 : N.auf.length > 8 ? 6600 : 4600;
   N.t1 = insel ? 1000 : 60; N.t2 = N.t1 + 1700; N.t25 = N.t2 + 320; N.t3 = N.t25 + 1500; N.t4 = N.t3 + N.dauer; N.t5 = N.t4 + 900;
   N.neu = S.pflanzen.filter(p => e.neu?.includes(p.id)); N.stern = Z.wolke(new Float32Array(Array.from({ length: 220 }, () => { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()); return [Math.cos(a) * d, Math.sin(a) * d, Math.random(), Math.random()]; }).flat()));
-  nachtMasse(); A.modus = 'nacht'; K.padLaut(1.6); if (insel) K.geraeusch('auf1', { v: .4 });
+  nachtMasse(); A.modus = 'nacht'; K.padLaut(1.6); if (insel) K.geraeusch('auf', { v: .5 });
 }
 export function nachtEnde() { const N = A.N; if (!N) return; Z.weg(N.mond, N.insel); Z.wegT(N.licht); Z.wolkeWeg(N.stern); Z.zwischenbildWeg(N.strahl); Z.zwischenbildWeg(N.unten); A.N = null; O.leeren(); tischLeeren(); }
 
@@ -103,7 +103,7 @@ export function nachtZeichnen(dt, echt = dt) {
   if (a < .5) { const g = b.s * 2 * bogenJetzt().weit, h = Math.min(1, a * 3); if (a < .3) Pa.unterlage(bogenJetzt(), { x: mx, y: my, s: r }, { a: 1 - h, hoch: a * 4 }); void g; }
   Z.mond({ uB: Z.tex(N.mond), uLicht: N.licht, uMond: M, uHell: Math.max(hell, a * .0), uZeiger: v.zeiger, uKraft: 1, uO: [mx, my], uG: r * 2.08, uDreh: pendel * 1.6, uNacht: a });
   if (a < .35) Pa.liegend(bogenJetzt(), { x: mx, y: my, s: r }, 1, 1 - a / .35);
-  if (N.insel && t < N.t1 + 700) { const z = Math.max(0, (t - 180) / (N.t1 + 350)); if (z < 1) { if (!N.fallton) { N.fallton = 1; K.geraeusch('auf2', { v: .6, h: .4 }); } const g = r * 2.08; Z.bild(N.insel, mx - g / 2 + Math.sin(z * 6) * 14, my - g / 2 + z * z * H * .5, g, g, { a: 1 - z * z, dreh: z * .5 }); } }
+  if (N.insel && t < N.t1 + 700) { const z = Math.max(0, (t - 180) / (N.t1 + 350)); if (z < 1) { if (!N.fallton) { N.fallton = 1; K.geraeusch('auf', { v: .6, h: .3 }); } const g = r * 2.08; Z.bild(N.insel, mx - g / 2 + Math.sin(z * 6) * 14, my - g / 2 + z * z * H * .5, g, g, { a: 1 - z * z, dreh: z * .5 }); } }
   Y.vorn(v);
 
   // Tautropfen steigen aus den Blüten zum Zähler

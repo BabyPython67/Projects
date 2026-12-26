@@ -54,7 +54,7 @@ function gueteSetzen() { guete = faellig; faellig = 0; schaerfeSetzen(); if (A.N
 // ---------- Ablauf ----------
 export function tischAuf() {
   nachtEnde(); A.modus = 'tisch'; A.verlauf = Ti.verlaufAus(T()); Ti.leeren(); $('morgen').hidden = true; $('ui').classList.remove('weg'); A.werk = T().schnitte.length || T().falze.length >= R.falzeFrei(A.S) ? 'schneiden' : 'falten';
-  szenenWechsel(); Ti.einpassen(true); Ti.neuMalen(); Ti.herein(); K.geraeusch('bogen', { v: .7, h: .3 }); if (A.ruhe) A.blick = { ...A.ziel }; leiste(); lehre(); neueArten(); sichern();
+  szenenWechsel(); Ti.einpassen(true); Ti.neuMalen(); Ti.herein(); K.geraeusch('auf', { v: .5, h: .2 }); if (A.ruhe) A.blick = { ...A.ziel }; leiste(); lehre(); neueArten(); sichern();
   const m = A.S.album[A.S.album.length - 1]; K.plattenspieler(m ? G.loecher(G.mondRaster(m, 96)) : null);
 }
 function neueArten() { // Neues stellt sich einmal vor
@@ -79,7 +79,7 @@ export async function teilen(mond, text) {
 for (const [k, f] of Object.entries({
   'k-tau': () => bogenAuf('ausbau'), 'k-blatt': () => bogenAuf('blatt'), 'k-himmel': () => bogenAuf('himmel'), 'k-menue': () => bogenAuf('menue'),
   'k-zurueck': Ti.zurueckNehmen, 'k-lage': Ti.eineLage, 'k-hoch': () => hochMitIhm(),
-  'w-falten': () => { A.werk = 'falten'; K.geraeusch('schieb2', { v: .25 }); leiste(); lehre(); }, 'w-schneiden': () => { A.werk = 'schneiden'; K.geraeusch('schieb2', { v: .25 }); leiste(); lehre(); }
+  'w-falten': () => { A.werk = 'falten'; K.geraeusch('leg', { v: .3 }); leiste(); lehre(); }, 'w-schneiden': () => { A.werk = 'schneiden'; K.geraeusch('leg', { v: .3 }); leiste(); lehre(); }
 })) $(k).onclick = f;
 
 export const spiel = {
@@ -112,7 +112,7 @@ function bild(t) {
 function anfang() {
   const l = D.laden(speicher); A.S = l.s || R.neuesSpiel(PRUEF && arg.get('saat') ? +arg.get('saat') : (Math.random() * 2 ** 31) | 0, jetzt()); const { S } = A;
   Z.starten(cv, !(PRUEF && arg.has('ohnegl'))); cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { Z.aufbauen(); Y.vergessen(); if (A.N) A.N.unten = A.N.strahl = null; messen(); });
-  M.faerben(S); M.faserAnlegen(); $('ui').hidden = false; $('ui').classList.add('weg'); messen(); K.lautstaerke(S.opt.ton);
+  M.faerben(S); M.faserAnlegen(); $('ui').hidden = false; $('ui').classList.add('weg'); messen(); K.lautstaerke(S.opt.ton); K.vorladen();
   if (S.nacht > 1 || S.tisch.falze.length) $('k-start').textContent = 'Weiter';
   if (l.kaputt) $('start-klein').textContent = 'Der alte Spielstand war nicht lesbar. Im Menü kannst du einen Sicherungscode einspielen.'; else if (l.gesperrt) $('start-klein').textContent = 'Dieser Browser erlaubt kein Speichern.';
   $('k-start').onclick = () => {

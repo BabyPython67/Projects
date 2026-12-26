@@ -81,7 +81,7 @@ function erzaehlen(h, e) {
 }
 function hoch(z, von, nach, d) { const t0 = performance.now(), lauf = t => { if (z.closest('.fertig') || !z.isConnected) return; const q = Math.min(1, (t - t0) / d), e = 1 - (1 - q) ** 3; z.textContent = zahl(von + (nach - von) * e); if (q < 1) requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); }
 
-export function papierNehmen(p) { R.papierWaehlen(A.S, p); A.S.angebot = []; sichern(); K.geraeusch('bogen', { v: .8 }); }
+export function papierNehmen(p) { R.papierWaehlen(A.S, p); A.S.angebot = []; sichern(); K.geraeusch('auf', { v: .5 }); }
 const kaufbar = () => A.S.nacht >= 4 && Object.keys(R.AUSBAU).some(a => A.S.ausbau[a] < R.AUSBAU[a].max && R.kosten(A.S, a) <= A.S.tau);
 function meisterwert() { const m = $('meister'), { S } = A; if (!m) return; const w = tagesMeister(S.tag.name); m.textContent = `Mein bester Mond für heute bringt ${zahl(w)}. Du hast ${Math.round(S.tag.best / w * 100)} % davon.`; }
 const meister = {};
@@ -95,7 +95,7 @@ export function feiern(liste, danach) {
   $('morgen').hidden = true; if (!liste?.length) return danach(); const { S } = A, l = liste.slice(), f = $('feier'); let n = S.falze - l.length;
   const eins = () => {
     if (!l.length) { f.hidden = true; return danach(); } const w = l.shift(); n++; if (n === R.MOND_FALZE && !S.ende) return finale(eins);
-    f.hidden = false; f.innerHTML = `<div class="falzblatt" style="--dick:${Math.min(12, 1 + n * .28).toFixed(1)}px"><i></i><i></i></div><p>${esc(R.WUNSCHTEXT[w.art](w.ziel))}</p><div class="dick">${R.dickeText(n)}</div><p>Falz ${n}: ${R.vergleich(n)}</p><button class="haupt">Weiter</button>`; K.geraeusch('falz1', { v: .9, in: .7 }); K.grosserFalz(n); f.querySelector('button').onclick = eins;
+    f.hidden = false; f.innerHTML = `<div class="falzblatt" style="--dick:${Math.min(12, 1 + n * .28).toFixed(1)}px"><i></i><i></i></div><p>${esc(R.WUNSCHTEXT[w.art](w.ziel))}</p><div class="dick">${R.dickeText(n)}</div><p>Falz ${n}: ${R.vergleich(n)}</p><button class="haupt">Weiter</button>`; K.geraeusch('falz', { v: .8, in: .7 }); K.grosserFalz(n); f.querySelector('button').onclick = eins;
   };
   eins();
 }
