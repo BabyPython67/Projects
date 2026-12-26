@@ -1,6 +1,7 @@
 // Gezeichnetes für die Karten: der Querschnitt durchs Land, Tonpapier, Bögen, Blattturm.
 import * as R from './regeln.js';
 import * as B from './bild.js';
+import { runden } from './geo.js';
 import { faserBild, leinwand, misch, rauschen, faserMuster } from './malen.js';
 import { pflanzenBild } from './pflanzen.js';
 import { SCHRIFT } from './ueber.js';
@@ -65,7 +66,7 @@ export function turm(c, s) {
 
 // ---------- Form eines Schnitts, wie sie am Morgen aufleuchtet ----------
 export function schnittForm(poly) {
-  const p = poly.map(q => [Math.max(-1.15, Math.min(1.15, q[0])), Math.max(-1.15, Math.min(1.15, q[1]))]), x = p.map(q => q[0]), y = p.map(q => q[1]), x0 = Math.min(...x), y0 = Math.min(...y), g = Math.max(Math.max(...x) - x0, Math.max(...y) - y0, .01), ox = (g - (Math.max(...x) - x0)) / 2, oy = (g - (Math.max(...y) - y0)) / 2;
+  const p = runden(poly).map(q => [Math.max(-1.15, Math.min(1.15, q[0])), Math.max(-1.15, Math.min(1.15, q[1]))]), x = p.map(q => q[0]), y = p.map(q => q[1]), x0 = Math.min(...x), y0 = Math.min(...y), g = Math.max(Math.max(...x) - x0, Math.max(...y) - y0, .01), ox = (g - (Math.max(...x) - x0)) / 2, oy = (g - (Math.max(...y) - y0)) / 2;
   return `<svg class="form" viewBox="-6 -6 112 112" aria-hidden="true"><path d="M${p.map(q => `${((q[0] - x0 + ox) / g * 100).toFixed(1)} ${((q[1] - y0 + oy) / g * 100).toFixed(1)}`).join('L')}Z"/></svg>`;
 }
 export function artBild(s, a, gr = 128) {

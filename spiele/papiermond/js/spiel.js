@@ -15,7 +15,7 @@ import { bogenAuf, bogenZu, bogenOffen, einrichten as bogenEinrichten } from './
 import { sage, leiste, lehre } from './leiste.js';
 import * as Ti from './tisch.js';
 import { hochMitIhm, nachtZeichnen, nachtMasse, nachtEnde } from './nacht.js';
-import { papierNehmen, finale, letzterMorgen, platzSuchen, tagesMeister } from './morgen.js';
+import { papierNehmen, feiern, finale, letzterMorgen, platzSuchen, tagesMeister } from './morgen.js';
 import { startBauen, startZeichnen } from './titel.js';
 import { landschaft, landZu } from './ansicht.js';
 
@@ -61,7 +61,7 @@ export function tischAuf() {
 function neueArten() { // Neues stellt sich einmal vor
   const { S } = A; if (S.tag?.offen) return; const da = new Set(S.pflanzen.map(p => p.art)); if (S.nebel.length) da.add('n'); da.delete('b');
   for (const a of da) if (!S.gesehen[a]) { S.gesehen[a] = 1; return bogenAuf('neu', a); }
-  if (S.nacht === 7 && !S.gesehen.app && !navigator.standalone && !matchMedia('(display-mode:standalone)').matches) { S.gesehen.app = 1; return bogenAuf('app'); }
+  if (S.nacht === 7 && !S.gesehen.app && navigator.standalone === false) { S.gesehen.app = 1; return bogenAuf('app'); }
 }
 function weiterOderTisch() { tischAuf(); if (A.S.falze >= R.MOND_FALZE && !A.S.ende) { bogenZu(); finale(() => { $('feier').hidden = true; offenes(); }); } else offenes(); }
 function offenes() { const { S } = A; if (begruessen()) return; if (S.wahl) bogenAuf('weiter'); else if (S.angebot.length && !T().falze.length && !T().schnitte.length && !S.tag?.offen && !bogenOffen()) bogenAuf('papier'); }
@@ -94,6 +94,7 @@ export const spiel = {
     const { S } = A; if (A.N === null) { szenenWechsel(); Ti.einpassen(); Ti.neuMalen(); if (A.werk === 'schneiden' && !T().schnitte.length && T().falze.length < R.falzeFrei(S)) A.werk = 'falten'; leiste(); lehre(); if (!bogenOffen()) neueArten(); else spaeterNeu = true; } else if (letzterMorgen()) leiste();
     sichern();
   },
+  feiern,
   papier(p) { papierNehmen(p); Ti.neuMalen(); leiste(); },
   danach() { if (A.modus === 'tisch' && !bogenOffen() && !A.zeig && $('feier').hidden) offenes(); },
   uebernehmen(s) { A.S = s; veraltet = false; nachtEnde(); sichern(); messen(); K.stimmung(s.land.nr); weiterOderTisch(); },

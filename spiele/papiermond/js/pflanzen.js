@@ -212,4 +212,13 @@ export function pflanzenBild(p, F, land, groesse, sicht, offen = 0, mehr = {}) {
   if (sicht === 'oben') { g.scale(.94, .94); oben(g, p.art, o); } else if (p.art === 's') { g.translate(0, .42); g.scale(.86, .74); fuchs(g, o); } else ({ b: kerzeSeite, p: pilzSeite, z: zwillingSeite, k: koeniginSeite, f: falterSeite, u: zaehlSeite, g: gluehSeite })[p.art](g, o);
   vorrat.set(k, c); return c;
 }
+// Wie weit eine Art von oben gesehen reicht, gemessen am fertigen Bild (Anteil der halben Bildbreite)
+const reicht = {};
+function umfang(p, land) {
+  const lv = p.art === 'b' ? min(6, p.lv) : 0, k = p.art + lv + '|' + (p.art === 'b' ? (land - 1) % ART.length : 0); if (reicht[k]) return reicht[k];
+  const n = 96, c = leinwand(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.translate(n / 2, n / 2); g.scale(n / 2 * .94, n / 2 * .94); g.lineJoin = 'round'; oben(g, p.art, { F: { b: '#222222', bh: '#444444', f: ['#ffffff', '#ffffff'], h: ['#000000', '#222222'], l: '#ffffff' }, land, lv, ruht: false, st: 0, v: 0, px: n / 2, offen: 1 });
+  const d = g.getImageData(0, 0, n, n).data, r = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 128) r.push(hypot(x + .5 - n / 2, y + .5 - n / 2)); r.sort((a, b) => a - b); return reicht[k] = max(.4, (r[r.length * .97 | 0] || n / 2) / (n / 2));
+}
+// Bildbreite, mit der eine Pflanze auf dem Papier genau so groß ist wie die Fläche, die im Licht stehen muss. r: Trefferradius in Punkten
+export const obenGroesse = (p, land, r) => max(13, 2 * r * (.93 + .012 * min(6, p.lv || 0)) / umfang(p, land));
 export { laubBlatt, kamera, bluete, kraenzeFuer };

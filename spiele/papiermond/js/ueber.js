@@ -48,5 +48,6 @@ export function text(t, x, y, g, f, a = 1) { // frei schwebend, mit dunklem Saum
   if (a <= 0) return; los(); c.globalAlpha = min(1, a); c.font = `400 ${g}px ${SCHRIFT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const b = c.measureText(t).width / 2 + 8, X = max(b, min(A.W - b, x));
   c.lineWidth = g * .22; c.strokeStyle = 'rgba(6,10,20,.75)'; c.strokeText(t, X, y); c.fillStyle = f; c.fillText(t, X, y);
 }
-export function faden(x0, y0, x1, y1, f) { los(); c.strokeStyle = f; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+export function faden(x0, y0, x1, y1, a) { los(); const v = c.createLinearGradient(x0, y1 - min(y1 - y0, 90), x1, y1); v.addColorStop(0, 'rgba(255,240,214,0)'); v.addColorStop(1, `rgba(255,240,214,${a})`); c.strokeStyle = v; // verliert sich oben im Dunkel, wo die Zahl steht
+  c.lineWidth = 1.3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
 void cos;

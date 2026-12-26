@@ -20,7 +20,7 @@ export function rat(e) { // woran es lag, das Teuerste zuerst
   const l = [], st = Object.values(e.status), n = x => st.filter(y => y === x).length;
   e.schnitte.forEach((k, i) => { if (k.geweckt.length && k.treffer.length > 1) l.push([k.summe * (k.treffer.length - 1) * e.mal, `Schnitt ${i + 1} hat einen Schläfer geweckt. Seine Kette riss, sonst hätte sie ×${k.treffer.length} gezählt.`]); });
   if (e.hell < .75) l.push([e.tau * (1 / e.hell - 1) * .6, `Der Mond war weit offen, Leuchtkraft nur ×${komma(e.hell)}. ${e.neu?.length ? 'Gut zum Säen. Für viel Tau' : 'Für mehr Tau'} schneide enger um die Blüten.`]);
-  if (n('knapp')) l.push([n('knapp') * e.tau / Math.max(2, e.blueten), n('knapp') === 1 ? 'Eine Blüte wurde nur gestreift. Mindestens die Hälfte von ihr muss im Licht stehen.' : `${n('knapp')} Blüten wurden nur gestreift. Mindestens die Hälfte muss im Licht stehen.`]);
+  if (n('knapp')) l.push([n('knapp') * e.tau / Math.max(2, e.blueten), n('knapp') === 1 ? 'Eine Blüte wurde nur gestreift. Sie zählt erst, wenn sie fast ganz im Loch liegt.' : `${n('knapp')} Blüten wurden nur gestreift. Sie zählen erst, wenn sie fast ganz im Loch liegen.`]);
   const dunkel = e.vorher.filter(p => p.art === 'b' && !p.ruht && e.status[p.id] === 'dunkel').length;
   if (dunkel > 1) l.push([dunkel * e.tau / Math.max(2, e.blueten) * .7, `${dunkel} offene Blüten blieben im Dunkeln. Such Falze, die mehr davon aufeinanderlegen.`]);
   if (n('zu') > 1) l.push([n('zu') * e.tau / Math.max(2, e.blueten) * .4, `${n('zu')} getroffene Knospen ruhten noch.`]);
@@ -50,7 +50,7 @@ export function morgen() {
     <div class="rat">${tipps.length ? tipps.map(t => `<p>${t}</p>`).join('') : '<p class="gut">Sauber geschnitten.</p>'}${tag ? '<p id="meister" class="klein">Ich rechne nach, was möglich war …</p>' : ''}${tag && e.gab ? `<p class="gut">Dafür kommen ${zahl(e.gab)} Tau in dein Land.</p>` : ''}</div></div>
     <div id="papierwahl"></div><div class="reihe" id="m-knoepfe"></div>`;
   const r = $('m-knoepfe'), knopf = (t, f, k = 'neben') => { const b = document.createElement('button'); b.className = k; b.textContent = t; b.onclick = f; r.append(b); return b; };
-  if (!tag && S.nacht > 3) knopf('Was wäre gegangen?', b => zeigenStart(e, b.target));
+  if (!tag && S.nacht > 3) knopf('Was wäre gegangen?', b => zeigenStart(e, b.currentTarget));
   if (tag) {
     knopf('Bild teilen', () => teilen({ ...e.mond, land: S.land.nr }, `Mein Papiermond vom ${S.tag.name.split('-').reverse().join('.')}: ${zahl(S.tag.best)}`)); setTimeout(() => meisterwert(), 60);
     if (S.tag.versuche < 3) knopf('Noch ein Versuch', () => { R.tagOeffnen(S, S.tag.name); tischAuf(); }); knopf('Zurück in mein Land', tischAuf, 'haupt');
@@ -93,15 +93,17 @@ export function tagesMeister(name) { // für alle gleich, weil Zufall und Land a
 
 // ---------- „Was wäre gegangen?“ ----------
 function zeigenStart(e, knopf) {
-  fertigMachen?.(); knopf.textContent = 'Ich überlege …'; knopf.disabled = true;
+  fertigMachen?.(); if (!e.besser) { knopf.textContent = 'Ich überlege …'; knopf.disabled = true; }
   setTimeout(() => {
     const echt = A.S, t = JSON.parse(JSON.stringify({ ...echt, album: [], tag: null, wahl: null, land: { ...echt.land, wasser: null } })); t.land.wasser = echt.land.wasser; t.pflanzen = e.vorher.map(p => ({ ...p })); t.nebel = e.nebelVorher; t.papier = e.mond.papier; t.nacht = echt.nacht - 1; t.ausbau = e.ausbauVorher || echt.ausbau; t.falze = echt.falze - (e.erfuellt?.length || 0); t.angebot = [];
     if (t.papier === 'alt') t.letzte = { tau: 0, falze: e.mond.falze.slice(0, -1) };
+    const vor = (plan, wert) => { knopf.textContent = 'Noch einmal zeigen'; knopf.disabled = false; A.zeig = { echt, wert }; A.S = t; R.tischLeeren(t); zeigen(plan, wert, e.tau); };
+    if (e.besser) return vor(e.besser.plan, e.besser.wert);
     let b = null; const ende = performance.now() + 700; do { const z = besterZug(t, Math.random, { kandidaten: 34, breite: 2, anlaeufe: 1 }); if (!b || z.e.tau > b.e.tau) b = z; } while (performance.now() < ende);
     const wert = R.scheinen(t, { falze: b.plan.falze, schnitte: b.plan.schnitte.map(poly => ({ poly, tiefe: b.plan.falze.length })), papier: t.papier }).tau;
     if (wert <= e.tau * 1.03) { knopf.textContent = 'Besser hätte ich es auch nicht gekonnt'; return; }
-    A.zeig = { echt, wert }; A.S = t; R.tischLeeren(t); zeigen(b.plan, wert, e.tau);
-  }, 40);
+    vor((e.besser = { plan: b.plan, wert }).plan, wert);
+  }, e.besser ? 0 : 40);
 }
 function zeigen(plan, wert, war) {
   const { zeig } = A; zeig.N = A.N; A.N = null; A.modus = 'tisch'; $('morgen').hidden = true; $('ui').classList.remove('weg'); K.plattenspieler(null); geistSetzen(null); leeren(); A.werk = 'falten'; szenenWechsel(); einpassen(true); neuMalen(); leiste();

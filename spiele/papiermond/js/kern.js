@@ -15,5 +15,6 @@ export const falzeJetzt = () => T().falze.slice(0, T().tiefe);
 export const jetzt = () => Date.now() + A.versatz;
 export const esc = t => String(t).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
 export const komma = (n, stellen = 1) => n.toFixed(stellen).replace('.', ',');
+export const GROB = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0; // Finger oder Maus
 export const klemme = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export { zahl };

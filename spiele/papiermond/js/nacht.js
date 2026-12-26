@@ -124,7 +124,7 @@ export function nachtZeichnen(dt, echt = dt) {
   N.funken = N.funken.filter(f => { f.t += dt * N.eile / 1000; const z = f.t / f.d; if (z >= 1) return false; const x = f.x + f.vx * f.t, y = f.y + f.vy * f.t + 46 * f.t * f.t, g = f.g * (1 - z * z); Z.bild(Y.hofBild(), x - g / 2, y - g / 2, g, g, { farbe: f.f, plus: 1 }); return true; });
 
   // ---------- Überlage ----------
-  O.leeren(); if (a > .5) O.faden(m.mx, -4, mx - Math.sin(pendel * 1.6) * r, my - r * .99, `rgba(255,240,214,${.35 * weich(.5, 1, a)})`);
+  O.leeren(); if (a > .5) O.faden(m.mx, -4, mx - Math.sin(pendel * 1.6) * r, my - r * .99, .45 * weich(.5, 1, a));
   if (t > N.t3 && t < N.t4 && S.nacht < 5 && N.eile === 1) O.text('Tippen spult vor', W / 2, H - 42, 19, '#cfd8e2', .9);
   // Töne und Blüten, wenn der Zeiger sie trifft
   const oben = p => { const [x, y, k] = Y.punkt(v, p.x, p.y); return [x, y - Y.pflanzenGroesse(S, { ...v, rp: N.rp }, p) * k * .72]; };

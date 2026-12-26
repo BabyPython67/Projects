@@ -109,8 +109,7 @@ export function kaufen(s, a) {
   if (s.ausbau[a] >= AUSBAU[a].max || s.tau < k) return false;
   s.tau -= k; s.ausbau[a]++;
   if (a === 'land') landWaechst(s);
-  wuenschePruefen(s, null);
-  return true;
+  return wuenschePruefen(s, null); // ein Kauf kann einen Wunsch erfüllen, etwa mehr Pflanzen im Land
 }
 export function wert(s, p) {
   const k = eig(s, 'karg') ? 2 : 1;
@@ -387,8 +386,9 @@ export const WUNSCHTEXT = {
 export const WUENSCHE_JE_LAND = 5;
 // Wer an der Großen Nacht hängt, dem kommt sie ab der vierten Nacht entgegen
 export const NACHLASS = .94;
+const laufend = (s, w) => { if (w.art === 'ruhig' || w.art === 'garten') w.ist = w.art === 'ruhig' ? s.land.ruhig : s.pflanzen.length; return w; }; // zählen auch, bevor sie auf der Liste stehen
 export function offeneWuensche(s) {
-  if (s.wunsch.filter(w => w.ok).length < WUENSCHE_JE_LAND) return s.wunsch.filter(w => !w.ok && w.art !== 'land').slice(0, 3);
+  if (s.wunsch.filter(w => w.ok).length < WUENSCHE_JE_LAND) return s.wunsch.filter(w => !w.ok && w.art !== 'land').slice(0, 3).map(w => laufend(s, w));
   return s.wunsch.filter(w => !w.ok && w.art === 'land');
 }
 export function wuenschePruefen(s, e) {
@@ -415,6 +415,8 @@ export function wuenschePruefen(s, e) {
     w.ist = w.art === 'ruhig' || w.art === 'garten' ? v : Math.max(w.ist, v);
     if (v >= w.ziel) { w.ok = 1; s.falze++; fertig.push(w); }
   }
+  // Rückt ein Wunsch nach, der längst erfüllt ist, zählt er gleich mit
+  if (fertig.length) for (let w; (w = offeneWuensche(s).find(q => ['ruhig', 'garten'].includes(q.art) && q.ist >= q.ziel));) { w.ok = 1; s.falze++; fertig.push(w); }
   // Auch die kleinen Wünsche werden bescheidener, wenn lange keiner aufgeht
   if (e) { s.land.warte = fertig.length ? 0 : (s.land.warte || 0) + 1; if (s.land.warte > 8 && s.land.warte % 3 === 0) for (const w of offeneWuensche(s)) if (w.art !== 'land') w.ziel = w.ziel >= 100 ? rund(w.ziel * .82) : Math.max(1, w.ziel - 1 - Math.floor(w.ziel / 12)); }
   if (s.wunsch.some(w => w.art === 'land' && w.ok)) s.wahl = wahlBauen(s);

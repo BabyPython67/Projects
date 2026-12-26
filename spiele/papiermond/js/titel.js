@@ -27,5 +27,5 @@ export function startZeichnen(t) {
   if (!T.strahl) { T.strahl = Z.zwischenbild(Math.ceil(W * P / 3), Math.ceil(H * P / 3)); Z.hinein(T.strahl, () => Z.strahl(bahn)); } Z.bild(T.strahl.t, 0, 0, W, H, { a: .8 * an * atem, plus: 1, teil: Z.KOPFUEBER });
   if (!ruhe) Z.wolkeZeichnen('staub', T.staub, { ...bahn, uZeit: t / 1000, uStark: an });
   const mx = m.x + pendel * m.y; Z.mond({ uB: Z.tex(T.bild), uLicht: T.licht, uMond: M, uHell: an, uZeiger: -1, uKraft: atem, uO: [mx, m.y], uG: r * 2.08, uDreh: pendel * 1.5, uNacht: 1 });
-  Y.vorn(v); O.leeren(); O.faden(m.x, -4, mx, m.y - r * .99, 'rgba(255,240,214,.4)');
+  Y.vorn(v); O.leeren(); O.faden(m.x, -4, mx, m.y - r * .99, .5);
 }

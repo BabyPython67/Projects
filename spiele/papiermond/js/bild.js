@@ -1,5 +1,5 @@
 // Farben der Orte, die Papiere, der Mond und das Wasser aus einem alten Mond.
-import { lagen, schnittBilder, mondRaster } from './geo.js';
+import { lagen, schnittBilder, mondRaster, runden } from './geo.js';
 import { wasser } from './regeln.js';
 import { leinwand, misch, faserMuster } from './malen.js';
 
@@ -67,7 +67,9 @@ function falzSpuren(falze, i, k) {
   }
   return l;
 }
-export function lochWeg(g, tisch, k, m) { g.beginPath(); for (const s of tisch.schnitte) if (s.tiefe >= k) for (const p of schnittBilder(tisch.falze, s.poly, s.tiefe, k)) weg(g, p, m); }
+const abbilder = new WeakMap(); // je Schnitt die zuletzt gebrauchten Abbilder
+function bilderVon(tisch, s, k) { const o = abbilder.get(s), f = tisch.falze; if (o && o.k === k && o.n === f.length && o.f === f[0] && o.t === s.tiefe) return o.l; const l = schnittBilder(f, runden(s.poly), s.tiefe, k); abbilder.set(s, { k, n: f.length, f: f[0], t: s.tiefe, l }); return l; }
+export function lochWeg(g, tisch, k, m) { g.beginPath(); for (const s of tisch.schnitte) if (s.tiefe >= k) for (const p of bilderVon(tisch, s, k)) weg(g, p, m); }
 
 // Herausgefallene Inseln als Fläche, leicht geweitet: ihr Rand liegt immer in einem Loch
 export function inselBild(raster, groesse) {

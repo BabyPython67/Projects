@@ -7,9 +7,10 @@ import * as D from './stand.js';
 import * as M from './schmuck.js';
 import { hofBild } from './szene.js';
 import { laterne } from './leiste.js';
-import { $, zahl, komma } from './kern.js';
+import { $, GROB, zahl, komma, esc } from './kern.js';
 
 let sp = null, offen = null, takt = 0;
+const IOS = 'standalone' in navigator; // nur dort räumt der Browser Spielstände von selbst weg
 const X = '<button class="zu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="l"/></svg></button>';
 const kopf = (t, zu = true) => `<div class="kopf"><h2>${t}</h2>${zu ? X : ''}</div>`;
 const FEST = ['weiter', 'papier', 'tabs']; // lassen sich nicht wegtippen
@@ -22,9 +23,11 @@ export function bogenZu() { const war = offen; cancelAnimationFrame(takt); offen
 export function bogenAuf(art, x) {
   cancelAnimationFrame(takt); const neu = offen !== art, warZu = !offen; offen = art; const b = $('bogen'), oben = b.scrollTop; b.className = 'b-' + art; $('decke').hidden = false; ARTEN[art](b, x);
   for (const z of b.querySelectorAll('.zu,[data-zu]')) z.onclick = () => bogenZu();
-  if (neu) { b.scrollTop = 0; b.focus({ preventScroll: true }); K.geraeusch('hoch', { v: .4 }); if (warZu) { b.classList.remove('auf'); void b.offsetWidth; b.classList.add('auf'); } } else b.scrollTop = oben;
+  rand(b); if (neu) { b.scrollTop = 0; b.focus({ preventScroll: true }); K.geraeusch('hoch', { v: .4 }); if (warZu) { b.classList.remove('auf'); void b.offsetWidth; b.classList.add('auf'); } } else b.scrollTop = oben;
 }
 const S = () => sp.S;
+// Geht unten noch etwas weiter, läuft der Bogen dort weich aus
+function rand(b) { const f = () => b.classList.toggle('mehr', b.scrollHeight - b.clientHeight - b.scrollTop > 6); b.onscroll = f; f(); requestAnimationFrame(f); }
 
 // ---------- Drei Bögen Papier zur Wahl ----------
 const NEIGT = [-1.6, .7, 1.5];
@@ -41,23 +44,28 @@ let wachsen = null; // läuft, während ein Kauf ins Bild wächst
 function ausbau(b) {
   const s = S(), zeile = k => {
     const a = R.AUSBAU[k], n = s.ausbau[k], voll = n >= a.max, p = R.kosten(s, k), jetzt = R.ausbauWert(s, k), dann = R.ausbauWert(s, k, n + 1), leer = k === 'wurzel' && R.eig(s, 'eile'), kann = !voll && !leer && p <= s.tau && !s.tag?.offen;
-    const wort = EINHEIT[k](s, voll ? jetzt : dann), z = kurz(k, voll ? jetzt : dann), i = wort.indexOf(z), satz = leer ? 'Wirkt in diesem Land nicht' : voll ? wort : `${wort.slice(0, i)}<s>${kurz(k, jetzt)}</s>${PFEIL}<strong>${z}</strong>${wort.slice(i + z.length)}`;
-    return `<button class="kauf${kann ? ' kann' : ''}" data-k="${k}" ${kann ? '' : 'disabled'}><b>${a.name}</b><small>${satz}</small><span class="preis" style="--voll:${voll ? 1 : Math.min(1, s.tau / p).toFixed(3)}">${voll ? 'fertig' : leer ? '–' : zahl(p)}</span></button>`;
+    const wort = EINHEIT[k](s, voll ? jetzt : dann), z = kurz(k, voll ? jetzt : dann), i = wort.indexOf(z), satz = leer ? 'Wirkt in diesem Land nicht' : voll ? wort : `${wort.slice(0, i)}<span class="nb"><s>${kurz(k, jetzt)}</s>${PFEIL}<strong>${z}</strong></span>${wort.slice(i + z.length)}`;
+    return `<button class="kauf${kann ? ' kann' : ''}" data-k="${k}"${kann ? '' : ' aria-disabled="true"'}${voll || leer ? '' : ` data-fehlt="${Math.max(0, p - s.tau)}"`}><b>${a.name}</b><small>${satz}</small><span class="preis" style="--voll:${voll ? 1 : Math.min(1, s.tau / p).toFixed(3)}">${voll ? 'fertig' : leer ? '–' : zahl(p)}</span></button>`;
   };
   b.innerHTML = kopf(`<span class="tropfen voll"></span><span id="a-tau">${zahl(s.tau)}</span> Tau`) + `<div class="ausbau quer"><canvas></canvas>${M.REIHE.map(zeile).join('')}</div><p class="klein">Ausbau bleibt in diesem Land. Das große Blatt nimmst du mit.</p>`;
   const c = b.querySelector('canvas'), l = [...b.querySelectorAll('.kauf')], p = Math.min(2, devicePixelRatio || 1), malen = stufe => {
     const k = c.parentNode; if (!k.offsetWidth) return; const w = Math.round(k.offsetWidth * p), h = Math.round(k.offsetHeight * p); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    M.querschnitt(c, s, l.map(q => ({ y: q.offsetTop + q.offsetHeight / 2, h: q.offsetHeight })), stufe, Object.fromEntries(l.map(q => [q.dataset.k, !q.disabled])), p);
+    M.querschnitt(c, s, l.map(q => ({ y: q.offsetTop + q.offsetHeight / 2, h: q.offsetHeight })), stufe, Object.fromEntries(l.map(q => [q.dataset.k, q.matches('.kann')])), p);
   };
   if (wachsen && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const w = wachsen; wachsen = null; const t0 = performance.now(), lauf = t => { if (offen !== 'ausbau') return; const e = Math.min(1, (t - t0) / 620), f = 1 - (1 - e) ** 3; malen({ ...s.ausbau, [w]: s.ausbau[w] - 1 + f }); if (e < 1) takt = requestAnimationFrame(lauf); }; takt = requestAnimationFrame(lauf); malen({ ...s.ausbau, [w]: s.ausbau[w] - 1 }); } else { wachsen = null; malen(s.ausbau); requestAnimationFrame(() => offen === 'ausbau' && c.isConnected && malen(s.ausbau)); }
   for (const q of l) q.onclick = () => kaufen(q);
 }
 function kaufen(q) {
-  const k = q.dataset.k; if (!R.kaufen(S(), k)) return;
+  const k = q.dataset.k; if (!q.matches('.kann')) return nichtDrin(q); const wuensche = R.kaufen(S(), k); if (!wuensche) return;
   K.geraeusch('ab', { v: .7 }); K.gekauft(); navigator.vibrate?.(12);
   // Das Preisschild wird abgeschnitten und fällt
   const r = q.querySelector('.preis').getBoundingClientRect(), z = q.querySelector('.preis').cloneNode(true); z.classList.add('faellt'); Object.assign(z.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); $('decke').append(z); setTimeout(() => z.remove(), 750);
   wachsen = k; sp.gekauft(k); if (offen === 'ausbau') bogenAuf('ausbau');
+  if (wuensche.length) setTimeout(() => { bogenZu(); sp.feiern(wuensche, () => bogenAuf(S().wahl ? 'weiter' : 'ausbau')); }, 800);
+}
+function nichtDrin(q) { // zu teuer oder fertig: sagt es, statt stumm zu bleiben
+  const s = q.querySelector('small'), p = q.querySelector('.preis'), alt = s.innerHTML; K.geraeusch('leg', { v: .3 }); p.getAnimations().forEach(a => a.cancel()); p.animate([0, -5, 5, -3, 0].map(x => ({ transform: `translateX(${x}px) rotate(${x * .5}deg)` })), { duration: 320 });
+  if (q.dataset.sagt) return; q.dataset.sagt = 1; s.textContent = S().tag?.offen ? 'Erst den Mond des Tages aufhängen' : +q.dataset.fehlt ? `Es ${+q.dataset.fehlt === 1 ? 'fehlt' : 'fehlen'} noch ${zahl(+q.dataset.fehlt)} Tau` : 'Mehr geht hier nicht'; setTimeout(() => { delete q.dataset.sagt; if (s.isConnected) s.innerHTML = alt; }, 1700);
 }
 
 const naechstes = f => { const n = R.VERGLEICHE.find(e => e[0] > f); return n ? `Falz ${n[0]}: ${n[0] === 42 || n[0] === 103 ? 'das Ziel' : n[1]}.` : ''; };
@@ -80,7 +88,7 @@ const ARTEN = {
   mond(b, o) { // hängt über dem Land von damals und spielt sein Lied
     const l = G.loecher(G.mondRaster(o, 160)), n = K.notenAus(l), BR = 700, HO = 875, r = BR * .27, my = BR * .31;
     b.innerHTML = kopf(`Nacht ${o.nacht}`) + `<div class="neuland"><canvas class="gross" width="${BR}" height="${HO}"></canvas><div><p class="mitte">Land ${o.land}, ${zahl(o.tau)} Tau, längste Kette ${o.kette}, ${l.length} ${l.length === 1 ? 'Loch' : 'Löcher'}.</p><div class="reihe"><button class="neben" id="lieb"></button><button class="neben" id="bildchen">Bild teilen</button><button class="haupt" id="alle">Alle Monde</button></div></div></div>`;
-    const c = b.querySelector('.gross').getContext('2d'), F = B.FARBEN[(o.land - 1) % 7], bild = sp.mondUeberLand(o, BR, HO), lieb = $('lieb'), zeig = () => { lieb.textContent = o.lieb ? 'Bleibt für immer' : 'Aufheben'; }; zeig();
+    const c = b.querySelector('.gross').getContext('2d'), F = B.FARBEN[(o.land - 1) % 7], bild = sp.mondUeberLand(o, BR, HO), lieb = $('lieb'), zeig = () => { lieb.textContent = o.lieb ? 'Bleibt für immer' : 'Für immer behalten'; }; zeig();
     lieb.onclick = () => { o.lieb = o.lieb ? 0 : 1; zeig(); sp.sichern(); }; $('bildchen').onclick = () => sp.teilen(o, `Mein Papiermond aus Nacht ${o.nacht}`); $('alle').onclick = () => bogenAuf('himmel');
     K.wecken(); K.plattenspieler(null); let t0 = 0, pos = 0; const klingt = [], hof = hofBild(); c.drawImage(bild, 0, 0);
     const lauf = t => {
@@ -103,12 +111,14 @@ const ARTEN = {
     }
   },
   neu(b, a) { const t = R.ARTEN[a]; b.innerHTML = kopf(t.name, false) + `<div class="vorstellung"></div><p class="mitte">${t.text}</p><div class="reihe"><button class="haupt" data-zu>Verstanden</button></div>`; b.querySelector('.vorstellung').append(M.artBild(S(), a, 320)); },
-  app(b) { b.innerHTML = kopf('Leg den Mond auf deinen Home-Bildschirm') + `<p>Safari löscht Spielstände von Seiten, die du länger nicht öffnest. Als App auf dem Home-Bildschirm bleibt er liegen.</p><p>Tipp in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Die App fängt mit leerem Speicher an: Kopier vorher deinen Sicherungscode und spiel ihn dort im Menü ein.</p><div class="reihe"><button class="neben" data-zu>Später</button><button class="haupt" id="code">Zum Sicherungscode</button></div>`; $('code').onclick = () => bogenAuf('sicherung'); },
+  app(b) {
+    if (!IOS) { b.innerHTML = kopf('Als App ablegen') + `<p>Im Menü deines Browsers steht „App installieren“ oder „Zum Startbildschirm hinzufügen“. Dann hat das Spiel ein eigenes Symbol, füllt den Bildschirm und läuft auch ohne Netz.</p><p>Dein Spielstand liegt in diesem Browser. Leer dessen Daten nicht, oder heb dir vorher einen Sicherungscode auf.</p><div class="reihe"><button class="neben" id="code">Zum Sicherungscode</button><button class="haupt" data-zu>Gut</button></div>`; $('code').onclick = () => bogenAuf('sicherung'); return; }
+    b.innerHTML = kopf('Leg den Mond auf deinen Home-Bildschirm') + `<p>Safari löscht Spielstände von Seiten, die du länger nicht öffnest. Als App auf dem Home-Bildschirm bleibt er liegen.</p><p>Tipp in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Die App fängt mit leerem Speicher an: Kopier vorher deinen Sicherungscode und spiel ihn dort im Menü ein.</p><div class="reihe"><button class="neben" data-zu>Später</button><button class="haupt" id="code">Zum Sicherungscode</button></div>`; $('code').onclick = () => bogenAuf('sicherung'); },
   wieder(b, w) { b.innerHTML = kopf('Dein Mond hing noch', false) + `${w.tau ? `<p class="riesig"><span class="tropfen voll"></span>${zahl(w.tau)}</p>` : ''}<p class="mitte">${w.stunden < 1.5 ? 'Eine Stunde' : Math.round(w.stunden) + ' Stunden'} hat dein letzter Mond weiter geschienen${w.stunden > R.WEG_STUNDEN ? `, ${R.WEG_STUNDEN} davon zählen` : ''}. ${w.tau ? 'So viel Tau liegt im Gras.' : ''}${w.wach ? ' Alle Blüten sind ausgeruht.' : ''}</p><div class="reihe"><button class="haupt" data-zu>Weiter</button></div>`; },
   tabs(b) { b.innerHTML = kopf('Dein Mond hängt in einem anderen Fenster', false) + '<p>Dort wird gerade gespielt. Hier geht es mit dem Stand von dort weiter.</p><div class="reihe"><button class="haupt" id="hier">Hier weiterspielen</button></div>'; $('hier').onclick = () => location.reload(); },
   menue(b) {
     const s = S(), t = s.opt.ton, ton = t === 0 ? 'aus' : t < 1 ? 'leise' : 'an';
-    b.innerHTML = kopf('Papiermond') + `<button class="schalter" id="ton"><span>Ton</span><i>${ton}</i></button><button class="schalter" id="fibel"><span>Was hier wächst</span><i>nachlesen</i></button><button class="schalter" id="sich"><span>Sicherungscode</span><i>kopieren oder einspielen</i></button><button class="schalter" id="app"><span>Auf den Home-Bildschirm</span><i>so geht es</i></button><button class="schalter" id="weg"><span>Von vorn anfangen</span><i></i></button><p class="klein">Nacht ${s.nacht}, Land ${s.land.nr}. Längste Kette ${s.best.kette}, bester Mond ${zahl(s.best.tau)} Tau.</p><p class="klein">Klänge: Aufnahmen der University of Iowa, von Alfredo Costa Monteiro und aus der Sammlung radio aporee. Schriften: Averia Serif Libre von Dan Sayers und Londrina Solid von Marcelo Magalhães (beide OFL).</p>`;
+    b.innerHTML = kopf('Papiermond') + `<button class="schalter" id="ton"><span>Ton</span><i>${ton}</i></button><button class="schalter" id="fibel"><span>Was hier wächst</span><i>nachlesen</i></button><button class="schalter" id="sich"><span>Sicherungscode</span><i>kopieren oder einspielen</i></button><button class="schalter" id="app"><span>${IOS ? 'Auf den Home-Bildschirm' : 'Als App ablegen'}</span><i>so geht es</i></button><button class="schalter" id="weg"><span>Von vorn anfangen</span><i></i></button><p class="klein">Nacht ${s.nacht}, Land ${s.land.nr}. Längste Kette ${s.best.kette}, bester Mond ${zahl(s.best.tau)} Tau.</p><p class="klein">Klänge: Aufnahmen der University of Iowa, von Alfredo Costa Monteiro und aus der Sammlung radio aporee. Schriften: Averia Serif Libre von Dan Sayers und Londrina Solid von Marcelo Magalhães (beide OFL).</p>`;
     $('ton').onclick = () => { K.wecken(); sp.ton(t === 1 ? .4 : t > 0 ? 0 : 1); bogenAuf('menue'); }; $('fibel').onclick = () => bogenAuf('fibel'); $('sich').onclick = () => bogenAuf('sicherung'); $('app').onclick = () => bogenAuf('app');
     let sicher = false; $('weg').onclick = e => { const i = e.currentTarget.querySelector('i'); if (!sicher) { sicher = true; i.innerHTML = '<span class="schlecht">Alles löschen? Noch einmal tippen</span>'; return; } bogenZu(); sp.uebernehmen(R.neuesSpiel((Math.random() * 2 ** 31) | 0, sp.jetzt())); };
   },
@@ -116,7 +126,7 @@ const ARTEN = {
     const s = S(); b.innerHTML = kopf('Was hier wächst'); const d = (a, n, t) => { const z = document.createElement('div'); z.className = a ? 'art' : 'art regel'; const p = document.createElement('p'); p.innerHTML = `<b>${n}</b>${t}`; if (a) z.append(M.artBild(s, a)); z.append(p); b.append(z); };
     for (const [k, a] of Object.entries(R.ARTEN)) if (k === 'b' || s.gesehen[k]) d(k, a.name, a.text);
     b.append(Object.assign(document.createElement('h3'), { textContent: 'So zählt der Mond' }));
-    d(null, 'Kette', 'Tau eines Schnitts ist der Wert aller getroffenen Blüten mal ihre Anzahl. Acht Blüten auf einen Schnitt sind viel mehr als acht einzelne.'); d(null, 'Leuchtkraft', 'Das Licht verteilt sich auf alle Löcher. Halb so viel Loch, doppelt so hell, bis ×3.'); d(null, 'Genau schneiden', 'Mit zwei Fingern (oder dem Mausrad) holst du das Papier näher heran. Während der Nacht spult ein Tipp vor.'); d(null, 'Herausfallen', 'Hängt ein Stück nicht mehr am größten Teil des Papiers, fällt es ganz heraus.'); d(null, 'Säen', 'Unter jedem Abbild eines Schnitts keimt es. So wächst dein Land im Muster deiner Falze.');
+    d(null, 'Kette', 'Tau eines Schnitts ist der Wert aller getroffenen Blüten mal ihre Anzahl. Acht Blüten auf einen Schnitt sind viel mehr als acht einzelne.'); d(null, 'Leuchtkraft', 'Das Licht verteilt sich auf alle Löcher. Halb so viel Loch, doppelt so hell, bis ×3.'); d(null, 'Genau schneiden', `${GROB ? 'Mit zwei Fingern' : 'Mit dem Mausrad'} holst du das Papier näher heran. Eine Blüte zählt, wenn sie fast ganz im Loch liegt.`); d(null, 'Vorspulen', 'Während der Nacht spult ein Tipp vor.'); d(null, 'Herausfallen', 'Hängt ein Stück nicht mehr am größten Teil des Papiers, fällt es ganz heraus.'); d(null, 'Säen', 'Unter jedem Abbild eines Schnitts keimt es. So wächst dein Land im Muster deiner Falze.');
   },
   sicherung(b) {
     b.innerHTML = kopf('Sicherungscode') + '<p>In diesem Code steckt dein ganzes Spiel. Kopier ihn in eine Notiz oder schick ihn an dein anderes Gerät.</p><textarea id="aus" readonly aria-label="Dein Sicherungscode">…</textarea><div class="reihe"><button class="haupt" id="kopier">Code kopieren</button></div><h3>Einspielen</h3><textarea id="ein" aria-label="Sicherungscode einfügen" placeholder="Code hier einfügen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p id="meldung" class="klein"></p><div class="reihe"><button class="neben" id="los">Diesen Stand laden</button></div>';
