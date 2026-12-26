@@ -84,8 +84,8 @@ test("Startseite verlinkt alle Spiele unter spiele/; alte Adressen leiten über 
     const fehler = [];
     page.on("pageerror", (e) => fehler.push(String(e)));
     await page.goto(url + "/");
-    const hrefs = await page.$$eval("a.card", (as) => as.map((a) => a.getAttribute("href")));
-    for (const g of ["woyzeck", "carreau", "rungholt", "moorlicht", "johannisnacht", "deichgraf", "brueckenwaerter"]) {
+    const hrefs = await page.$$eval("a.karte", (as) => as.map((a) => a.getAttribute("href")));
+    for (const g of ["hauch", "englisch-sprachspiel", "inferno", "woyzeck", "carreau", "rungholt", "moorlicht", "johannisnacht", "deichgraf", "brueckenwaerter"]) {
       assert.ok(hrefs.includes(`spiele/${g}/`), `${g} fehlt auf der Startseite: ` + hrefs.join(" "));
     }
     assert.ok(hrefs.every((h) => h.startsWith("spiele/") || h === "vergleich/"), "Startseite zeigt auf alte Adressen: " + hrefs.join(" "));
@@ -94,7 +94,7 @@ test("Startseite verlinkt alle Spiele unter spiele/; alte Adressen leiten über 
       const antwort = await page.request.get(url + "/" + href);
       assert.equal(antwort.status(), 200, href);
     }
-    await page.tap("a.card[href='spiele/deichgraf/']");
+    await page.tap("a.karte[href='spiele/deichgraf/']");
     await page.waitForSelector("#btn-build");
     assert.equal(page.url(), url + "/spiele/deichgraf/");
     assert.equal(await page.title(), "Deichgraf");

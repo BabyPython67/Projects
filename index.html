@@ -27,8 +27,8 @@
   .sub { color: var(--leise); margin: 0; font-size: 18px; }
 
   .raster { display: grid; grid-template-columns: 1fr; gap: 18px; }
-  @media (min-width: 700px) { .raster { grid-template-columns: 1fr 1fr; gap: 22px; } .gross, .breit { grid-column: 1 / -1; }  }
-  @media (min-width: 1000px) { .raster { grid-template-columns: repeat(3, 1fr); } .gross { grid-column: span 2; grid-row: span 2; } .gross .bild { aspect-ratio: auto; flex: 1 1 0; min-height: 260px; } .gross .text { flex: 0 0 auto; } .breit { grid-column: 1 / -1; } }
+  @media (min-width: 700px) { .raster { grid-template-columns: 1fr 1fr; gap: 22px; } .gross { grid-column: 1 / -1; } }
+  @media (min-width: 1000px) { .raster { grid-template-columns: repeat(3, 1fr); } .gross { grid-column: span 2; grid-row: span 2; } .gross .bild { aspect-ratio: auto; flex: 1 1 0; min-height: 260px; } .gross .text { flex: 0 0 auto; } .breit { grid-column: span 2; } }
   @media (max-width: 699px) { .bild { aspect-ratio: 16 / 8; } a.gross .bild { aspect-ratio: 4 / 3; } }
 
   a.karte { position: relative; display: flex; flex-direction: column; text-decoration: none; color: inherit;
@@ -49,7 +49,7 @@
   a.breit { background: transparent; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
   a.breit::after { display: none; }
   .zeile h2 { font-size: 21px; }
-  @media (min-width: 700px) { .zeile { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; align-items: center; }
+  @media (min-width: 1000px) { .zeile { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; align-content: center; align-items: center; }
     .zeile .art, .zeile h2, .zeile p { grid-column: 1; } .zeile .los { grid-column: 2; grid-row: 1 / 4; padding-top: 0; } }
   .text p { margin: 0; color: var(--leise); }
   .los { margin-top: auto; padding-top: 16px; font-weight: 600; color: var(--licht); display: flex; align-items: center; gap: 10px; }
@@ -74,13 +74,50 @@
   <header>
     <p class="marke">Eine kleine Sammlung</p>
     <h1>Spiele für lange Abende</h1>
-    <p class="sub">Neun Welten zwischen Dämmerung und Mitternacht. Tipp eine an und bleib, solange du magst.</p>
+    <p class="sub">Zehn Welten zwischen Dämmerung und Mitternacht. Tipp eine an und bleib, solange du magst.</p>
   </header>
 
   <div class="raster">
 
-  <a class="karte gross" href="spiele/englisch-sprachspiel/" style="--licht:#e8806f; --schein:rgba(232,128,111,.45)">
-    <svg class="bild" viewBox="84 12 196 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="background:#1a1510">
+  <a class="karte gross" href="spiele/hauch/" style="--licht:#f0b765; --schein:rgba(240,183,101,.45)">
+    <svg class="bild" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="background:#120b08">
+      <defs>
+        <radialGradient id="h-raum" gradientUnits="userSpaceOnUse" cx="82" cy="104" r="190"><stop offset="0" stop-color="#8a4a1e"/><stop offset=".28" stop-color="#4a2614"/><stop offset=".62" stop-color="#22130d"/><stop offset="1" stop-color="#120b08"/></radialGradient>
+        <linearGradient id="h-nacht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16233c"/><stop offset="1" stop-color="#3a4f70"/></linearGradient>
+        <radialGradient id="h-hof" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb14e" stop-opacity=".6"/><stop offset=".45" stop-color="#f08a34" stop-opacity=".2"/><stop offset="1" stop-color="#f08a34" stop-opacity="0"/></radialGradient>
+        <radialGradient id="h-glas" cx=".5" cy="1" r="1.02"><stop offset="0" stop-color="#fff0b8"/><stop offset=".22" stop-color="#ffb347" stop-opacity=".95"/><stop offset=".55" stop-color="#d9692a" stop-opacity=".5"/><stop offset=".85" stop-color="#e9c9a0" stop-opacity=".16"/><stop offset="1" stop-color="#fff2dc" stop-opacity=".34"/></radialGradient>
+        <linearGradient id="h-rohr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4df" stop-opacity=".75"/><stop offset=".4" stop-color="#c9a27a" stop-opacity=".25"/><stop offset="1" stop-color="#ffb35c" stop-opacity=".8"/></linearGradient>
+        <linearGradient id="h-flamme" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6fa4ff" stop-opacity=".9"/><stop offset=".3" stop-color="#ffd98a"/><stop offset=".7" stop-color="#ff9a36" stop-opacity=".85"/><stop offset="1" stop-color="#ff7a22" stop-opacity="0"/></linearGradient>
+        <linearGradient id="h-messing" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a3015"/><stop offset=".35" stop-color="#e2b264"/><stop offset="1" stop-color="#3a240f"/></linearGradient>
+        <radialGradient id="h-rot" cx=".2" cy=".72" r=".95"><stop offset="0" stop-color="#ffc58a"/><stop offset=".16" stop-color="#d8452f"/><stop offset=".6" stop-color="#7d1712"/><stop offset="1" stop-color="#2c0808"/></radialGradient>
+        <radialGradient id="h-silber" cx=".2" cy=".75" r=".95"><stop offset="0" stop-color="#ffe6bd"/><stop offset=".3" stop-color="#b9a58d"/><stop offset=".7" stop-color="#5b5a62"/><stop offset="1" stop-color="#23222a"/></radialGradient>
+        <path id="h-zweig" d="M0 0 C-18 3 -36 9 -54 20 M-8 1 l-9 -8 M-8 1 l-5 12 M-15 3 l-10 -8 M-15 3 l-5 13 M-22 5 l-11 -7 M-22 5 l-5 13 M-29 8 l-11 -6 M-29 8 l-5 12 M-36 11 l-11 -5 M-36 11 l-5 11 M-43 14 l-10 -3 M-43 14 l-5 9 M-49 17 l-8 -1 M-49 17 l-5 6"/>
+      </defs>
+      <rect x="-300" y="-150" width="800" height="450" fill="url(#h-raum)"/>
+      <g transform="translate(128 14)"><rect width="50" height="66" fill="url(#h-nacht)"/><g fill="#dfe8f5"><circle class="glimm" cx="10" cy="14" r=".9"/><circle class="glimm" cx="33" cy="30" r="1.1"/><circle class="glimm" cx="17" cy="42" r=".8"/><circle class="glimm" cx="41" cy="52" r=".9"/></g><path d="M0 66 v-5 q12 -5 25 -2 t25 -1 v8 z" fill="#b9c8de" opacity=".75"/><path d="M0 0 h50 v66 h-50 z M25 0 v66 M0 31 h50" fill="none" stroke="#2a170d" stroke-width="3.4"/></g>
+      <g fill="none" stroke-linecap="round"><g stroke="#0f1a12" stroke-width="2.6"><use href="#h-zweig" transform="translate(214 -8) scale(1.25)"/><use href="#h-zweig" transform="translate(262 22) scale(1.3)"/><use href="#h-zweig" transform="translate(330 0) scale(1.7)"/></g><g stroke="#3d4a2a" stroke-width="1"><use href="#h-zweig" transform="translate(213 -9) scale(1.25)"/><use href="#h-zweig" transform="translate(261 21) scale(1.3)"/></g></g>
+      <path d="M161 15 V41 M190 47 V66" stroke="#d9b679" stroke-width=".7"/>
+      <rect x="158.6" y="40" width="4.8" height="4" rx="1" fill="#caa05a"/><circle cx="161" cy="55" r="11.5" fill="url(#h-rot)"/><path d="M152 50 q3 -5 8 -5.500" stroke="#c9d8ef" stroke-opacity=".55" stroke-width="1.300" fill="none" stroke-linecap="round"/>
+      <rect x="188" y="65" width="4" height="3.400" rx=".8" fill="#caa05a"/><path d="M190 68 c7 4 8 13 0 25 c-8 -12 -7 -21 0 -25 z" fill="url(#h-silber)"/>
+      <rect x="-300" y="126" width="800" height="100" fill="#1c0f09"/><path d="M-300 126 H500" stroke="#b06a30" stroke-opacity=".5"/>
+      <circle cx="82" cy="84" r="74" fill="url(#h-hof)"/>
+      <path d="M-300 51.500 H36 C46 51.500 47 45 53 39 A35 35 0 0 1 112 42 C117 50 121 53 134 54 C121 55.500 117 60 112 67 A35 35 0 0 1 53 70 C47 64 46 57.500 36 57.500 H-300 Z" fill="url(#h-glas)"/>
+      <rect x="-300" y="51.500" width="337" height="6" fill="url(#h-rohr)"/>
+      <path d="M36 51.500 C46 51.500 47 45 53 39 A35 35 0 0 1 112 42 C117 50 121 53 134 54 C121 55.500 117 60 112 67 A35 35 0 0 1 53 70 C47 64 46 57.500 36 57.500" fill="none" stroke="#ffe9c4" stroke-opacity=".75" stroke-width=".9"/>
+      <path d="M59 40 Q67 29 80 27" stroke="#fffaf0" stroke-opacity=".85" stroke-width="2.400" fill="none" stroke-linecap="round"/><path d="M104 66 Q97 77 86 79" stroke="#fff0c4" stroke-opacity=".7" stroke-width="1.400" fill="none" stroke-linecap="round"/>
+      <path d="M74 119 C70 104 78 98 82 80 C87 98 94 104 90 119 Z" fill="url(#h-flamme)"/><path d="M79 119 C78 111 81 108 82 101 C84 108 86 111 85 119 Z" fill="#fff6da" opacity=".85"/>
+      <path d="M74 118 h16 l-2 6 h-12 z M77 124 h10 v14 h-10 z" fill="url(#h-messing)"/><path d="M62 138 h40 v4 h-40 z" fill="url(#h-messing)"/>
+    </svg>
+    <div class="text">
+      <p class="art">Weihnachtsspiel</p>
+      <h2>Hauch <span class="neu">neu</span></h2>
+      <p>Blas Christbaumschmuck über der offenen Flamme, häng ihn der Familie an den Baum und heb jedes Jahr ein Stück auf. Lauscha, ab 1847.</p>
+      <span class="los">Flamme anzünden</span>
+    </div>
+  </a>
+
+  <a class="karte" href="spiele/englisch-sprachspiel/" style="--licht:#e8806f; --schein:rgba(232,128,111,.45)">
+    <svg class="bild" viewBox="84 12 196 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:#1a1510">
       <defs>
         <radialGradient id="u-lampe" cx=".4" cy=".25" r=".7"><stop offset="0" stop-color="#6b5236"/><stop offset=".55" stop-color="#2a2119"/><stop offset="1" stop-color="#14110d"/></radialGradient>
         <linearGradient id="u-blatt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6efe0"/><stop offset="1" stop-color="#d9ccb2"/></linearGradient>
@@ -96,7 +133,7 @@
     </svg>
     <div class="text">
       <p class="art">Lernspiel · Englisch</p>
-      <h2>Unredacted <span class="neu">neu</span></h2>
+      <h2>Unredacted</h2>
       <p>Die Akten eines Überwachungsstaats sind geschwärzt. Stell sie wieder her, Wort für Wort, und hör abgefangene Sendungen ab. Was sitzt, bleibt lesbar.</p>
       <span class="los">Akten öffnen</span>
     </div>
@@ -291,6 +328,7 @@
     <details>
       <summary>Direkte Links zum Teilen</summary>
       <ul>
+        <li><a class="link" href="spiele/hauch/">…/spiele/hauch/</a></li>
         <li><a class="link" href="spiele/englisch-sprachspiel/">…/spiele/englisch-sprachspiel/</a></li>
         <li><a class="link" href="spiele/inferno/">…/spiele/inferno/</a></li>
         <li><a class="link" href="spiele/woyzeck/">…/spiele/woyzeck/</a></li>

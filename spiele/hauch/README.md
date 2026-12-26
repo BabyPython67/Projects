@@ -2,7 +2,7 @@
 
 **Ein Weihnachtsspiel aus Glas und Atem.** Du bläst Christbaumschmuck über einer offenen Flamme, hängst ihn an den Baum einer Familie in Lauscha und legst jedes Jahr ein Stück davon in eine Kiste. Das Spiel beginnt Weihnachten 1847.
 
-- **Spielen (live erst, wenn der Ordner auf `main` übernommen ist):** <https://babypython67.github.io/Projects/spiele/hauch/>
+- **Spielen:** <https://babypython67.github.io/Projects/spiele/hauch/>
 - **Lokal starten:** `cd spiele/hauch && python3 -m http.server 8123`, dann <http://localhost:8123/> öffnen
 - **Tests:** `npm test` (braucht Node ab 22 und Playwright mit Chromium), **Messung:** `npm run messung` (etwa drei Minuten)
 
