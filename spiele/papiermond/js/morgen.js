@@ -41,7 +41,7 @@ export function morgen() {
   const bluete = k => k.treffer.length ? `${k.treffer.length} ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}` : 'nur Boden';
   h.innerHTML = `<div class="lauf">
     <p class="ertrag"><b id="m-zahl">0</b><span>${tag ? 'im Mond des Tages' : 'Tau'}</span></p>${rekord ? '<p class="rekord">So viel wie noch nie</p>' : ''}
-    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i].poly)}<span>${bluete(k)}${k.geweckt.length ? '<em class="schlecht">Kette gerissen</em>' : ''}</span><b>${k.treffer.length ? `${zahl(k.summe)} × ${String(k.kette).replace('.', ',')}` : ''}</b></div>`).join('')}
+    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i].poly)}<span>${bluete(k)}${k.geweckt.length ? '<em class="schlecht">${viele ? 'gerissen' : 'Kette gerissen'}</em>' : ''}</span><b>${k.treffer.length ? `${zahl(k.summe)} × ${String(k.kette).replace('.', ',')}` : ''}</b></div>`).join('')}
       <div class="zeile mal"><i class="mondlein" style="--hell:${Math.min(1, e.hell / 3).toFixed(2)}"></i><span>Leuchtkraft${e.neu?.length ? `<em>${e.neu.length} ${e.neu.length === 1 ? 'neuer Keim' : 'neue Keime'}</em>` : ''}</span><b>× ${faktor(e.hell)}</b></div>
       ${tag || Math.abs(rest - 1) < .005 ? '' : `<div class="zeile mal"><i class="blaettlein"></i><span>${malText(e, S)}</span><b>× ${faktor(rest)}</b></div>`}</div>
     <div class="rat">${tipps.length ? tipps.map(t => `<p>${t}</p>`).join('') : '<p class="gut">Sauber geschnitten.</p>'}${tag ? '<p id="meister" class="klein">Ich rechne nach, was möglich war …</p>' : ''}${tag && e.gab ? `<p class="gut">Dafür kommen ${zahl(e.gab)} Tau in dein Land.</p>` : ''}</div></div>
@@ -59,9 +59,10 @@ export function morgen() {
   } else knopf('Nächster Mond', () => feiern(e.erfuellt, tischAuf), 'haupt');
   h.hidden = false; passend(h.firstChild); begruessen(); platzSuchen(); erzaehlen(h, e);
 }
-// Lieber ein Rat weniger als ein angeschnittener; was dann noch übersteht, läuft weich aus
+// Passt nicht alles hinein: erst ein Rat weniger, dann dichter gesetzt, dann eine höhere Karte. Nur was dann noch übersteht, läuft weich aus
 function passend(l) {
-  const zuviel = () => l.scrollHeight - l.clientHeight - l.scrollTop > 3, p = [...l.querySelectorAll('.rat p')]; l.scrollTop = 0; if (p.length > 1 && zuviel() && !p[1].id) p[1].remove();
+  const h = l.parentElement, zuviel = () => l.scrollHeight - l.clientHeight - l.scrollTop > 3, p = [...l.querySelectorAll('.rat p')]; l.scrollTop = 0; h.classList.remove('eng', 'hoch');
+  if (p.length > 1 && zuviel() && !p[1].id) p[1].remove(); for (const k of ['eng', 'hoch']) if (zuviel()) h.classList.add(k);
   const rand = () => l.classList.toggle('mehr', zuviel()); l.onscroll = rand; rand();
 }
 // Die Szene macht der Karte Platz: hochkant nach oben, quer zur Seite

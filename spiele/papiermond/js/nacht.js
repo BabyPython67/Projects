@@ -57,7 +57,7 @@ export function nachtMasse() {
   Z.zwischenbildWeg(N.strahl); Z.zwischenbildWeg(N.unten); N.strahl = N.unten = null;
 }
 // Die Szene rückt zur Seite oder nach oben, wenn die Morgenkarte kommt
-export function platzMachen(x, y) { if (A.N) { A.N.ziel = [x, y]; if (A.ruhe) [A.N.ox, A.N.oy] = A.N.ziel; } }
+export function platzMachen(x, y) { if (A.N) { A.N.ziel = [x, y]; A.dreck = true; if (A.ruhe) [A.N.ox, A.N.oy] = A.N.ziel; } }
 
 export function nachtZeichnen(dt, echt = dt) {
   const { N, S, W, H, ruhe } = A, { m, e, F } = N; N.t += dt * N.eile * (ruhe ? 2 : 1); const t = N.t, uhr = performance.now();
@@ -121,7 +121,8 @@ export function nachtZeichnen(dt, echt = dt) {
   while (N.naechster < N.auf.length && N.auf[N.naechster].w <= st) {
     const o = N.auf[N.naechster++], sch = e.schnitte[o.k], riss = sch.geweckt.length, ton = K.tonFuer(Math.hypot(o.p.x, o.p.y)), [x, y] = oben(o.p); N.kette = Math.max(N.kette, riss ? 0 : o.n);
     K.zunge(ton, { v: .5, x: o.p.x }); if (!riss && o.n > 3) K.zunge(ton + 12, { v: Math.min(.3, o.n * .03), x: o.p.x, lang: 1.2 });
-    N.pops.push({ x, y: y - 16, t: 0, text: riss ? '1' : '×' + o.n, g: riss ? 22 : Math.min(46, 24 + o.n * 1.6) }); funkeln(N, x, y, riss ? 3 : Math.min(12, 6 + o.n)); N.tropfen.push({ x, y, t: -60, s: (Math.random() - .5) * 120, wert: sch.tau / sch.treffer.length });
+    { const text = riss ? '1' : '×' + o.n, g = riss ? 22 : Math.min(46, 24 + o.n * 1.6), nah = N.pops.find(q => q.t < 850 && Math.hypot(q.x - x, q.y - y + 16) < 54); if (nah) Object.assign(nah, { t: 100, text, g }); else N.pops.push({ x, y: y - 16, t: 0, text, g }); } // dicht beieinander: eine Zahl statt zweier übereinander
+    funkeln(N, x, y, riss ? 3 : Math.min(12, 6 + o.n)); N.tropfen.push({ x, y, t: -60, s: (Math.random() - .5) * 120, wert: sch.tau / sch.treffer.length });
   }
   for (const w of N.wach) if (!w.ok && st > w.w) { w.ok = 1; K.wehe(); const [x, y] = oben(w.p); N.pops.push({ x, y: y - 20, t: 0, text: 'geweckt', g: 22, f: '#ff9b80' }); }
   while (N.stummNr < N.stumm.length && N.stumm[N.stummNr].w <= st) { const n = N.stumm[N.stummNr++]; K.zunge(n.m, { v: .13 * n.v, x: n.x, weich: .6, lang: 2.8 }); }
