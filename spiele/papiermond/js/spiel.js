@@ -40,7 +40,7 @@ let guete = PRUEF && +arg.get('guete') || 1; // sinkt von selbst, wenn das Gerä
 function messen() {
   A.W = innerWidth; A.H = innerHeight; A.P = Math.min(2, devicePixelRatio || 1); A.quer = A.W > A.H * 1.05; schaerfeSetzen(); O.groesse();
   const r = $('feld').getBoundingClientRect(); A.feld = { x: r.left, y: r.top, w: r.width, h: r.height };
-  szenenWechsel(); if (A.modus === 'start') return startBauen(); if (A.N) { nachtMasse(); platzSuchen(); } Ti.einpassen(true); Ti.neuMalen();
+  szenenWechsel(); if (A.modus === 'start') return startBauen(); if (A.N) { nachtMasse(); platzSuchen(true); } Ti.einpassen(true); Ti.neuMalen();
 }
 function schaerfeSetzen() { Z.groesse(A.W, A.H, Math.max(PRUEF ? .2 : .6, A.P * guete)); A.dreck = true; }
 export function szenenWechsel() { M.faerben(A.S); Y.vorbereiten(A.S, A.W, A.H, A.P); }
@@ -50,7 +50,7 @@ function gueteWaechter(ms) { // im Mittel zu langsam: weniger Punkte rechnen, ni
   if (probe && mittel > probe.mittel * .88) { faellig = probe.guete; probe = 'fest'; return; } // hat nichts gebracht (etwa Stromsparmodus mit 30 Bildern): zurück
   if (mittel > 24 && guete > .45) { probe = { mittel, guete }; faellig = guete * .78; } else probe = null;
 }
-function gueteSetzen() { guete = faellig; faellig = 0; schaerfeSetzen(); if (A.N) nachtMasse(); } // immer vor dem Zeichnen, sonst blitzt ein leeres Bild auf
+function gueteSetzen() { guete = faellig; faellig = 0; schaerfeSetzen(); } // immer vor dem Zeichnen, sonst blitzt ein leeres Bild auf
 
 // ---------- Ablauf ----------
 export function tischAuf() {
@@ -69,7 +69,7 @@ export function weiterziehen(nr, e) { if (!R.weiterziehen(A.S, nr, e)) return; s
 
 // ---------- Standbilder ----------
 // Die große Bühne malt kurz etwas anderes und steht danach wieder da wie vorher
-function standbild(malen) { const c = malen(); schaerfeSetzen(); szenenWechsel(); if (A.modus === 'start') startBauen(); if (A.N) nachtMasse(); return c; }
+function standbild(malen) { const c = malen(); schaerfeSetzen(); szenenWechsel(); if (A.modus === 'start') startBauen(); return c; }
 export const mondUeberLand = (o, b, h, p = 1) => standbild(() => landschaft(cv, landZu(A.S, o), o, b, h, { p, r: b * .27, my: b * .31, R: b * .5, gy: h * .755 }));
 export const neuesLand = (s, o, b, h, p = 1) => standbild(() => landschaft(cv, s, o, b, h, { p, r: b * .19, my: b * .215, R: b * .45, gy: h * .7, kipp: .62, hell: .55 }));
 export async function teilen(mond, text) {

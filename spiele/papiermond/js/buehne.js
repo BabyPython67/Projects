@@ -54,7 +54,7 @@ const QUELLEN = {
     void main(){
       vec4 ganz=vec4(0.); // von der obersten Lage nach unten, bis nichts mehr durchscheint
       for(float l=uBis;l>=uVon;l-=1.){ float z=(l-uLagen)*uDicke;
-        for(int e=0;e<3;e++){ if(e>0&&(l<.5||uKipp<.02)) break; vec2 g=grund(z-uDicke*.36*float(e)); if(uKipp>.5&&(abs(g.x)>3.38||abs(g.y)>3.38)) continue; float roh=hoehe(g),d=deckung(g,roh,l); if(d<.01) continue;
+        for(int e=0;e<3;e++){ if(e>0&&(l<.5||uKipp<.02)) break; vec2 g=grund(z-uDicke*.36*float(e)); if(uKipp>.5&&g.y<-3.38) continue; float roh=hoehe(g),d=deckung(g,roh,l); if(d<.01) continue;
           d*=mix(1.,smoothstep(3.3,2.35,-g.y),uKipp); vec3 c=e==0?flaeche(g,roh,l):licht(mix(uTief,uGrund,l/uLagen)*.4,g,length(g),true); ganz+=(1.-ganz.a)*d*vec4(c,1.); if(ganz.a>.985) break; }
         if(ganz.a>.985) break; }
       if(ganz.a<.01) discard; ganz.rgb+=(hash(gl_FragCoord.xy)-.5)/200.*ganz.a; o=ganz; }`],
@@ -147,7 +147,7 @@ function daten(b, h, d, halb) {
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   return t;
 }
-export const feld = (n, f) => ohne ? E.feld(n, f) : daten(n, n, f, true); // zwei Gleitkommawerte je Punkt
+export function feld(n, f) { if (ohne) return E.feld(n, f); const t = daten(n, n, f, true); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.MIRRORED_REPEAT); return t; } // zwei Gleitkommawerte je Punkt; am Rand gespiegelt, damit die Welt nicht aufhört
 export function tex(c, { kachel = false, klein = true } = {}) { if (ohne) return E.tex(...arguments); // Leinwand -> Textur, gemerkt
   let t = texturen.get(c); if (t) return t;
   t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);

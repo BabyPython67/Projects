@@ -31,7 +31,7 @@ export function rat(e) { // woran es lag, das Teuerste zuerst
   l.sort((a, b) => b[0] - a[0]); return l.slice(0, 2).map(x => x[1]);
 }
 const faktor = x => x < 10 ? komma(x, 2) : zahl(x);
-const malText = (e, S) => { const l = ['Papier', S.falze ? 'Blatt' : '', e.ausbauVorher.licht ? 'Mondlicht' : '', ['wind', 'wald'].some(x => R.eig(S, x)) ? 'Land' : ''].filter(Boolean); return l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0]; };
+const malText = (e, S) => { const l = ['Papier', S.falze ? 'Blatt' : '', e.ausbauVorher.licht ? 'Mondlicht' : '', ['wind', 'wald'].some(x => R.eig(S, x)) ? 'Land' : ''].filter(Boolean); return l.join(', '); };
 
 let letzter = null, uhren = [], fertigMachen = null;
 export const letzterMorgen = () => letzter;
@@ -41,10 +41,11 @@ export function morgen() {
   const { S, N } = A, e = N.e, tag = e.tag, h = $('morgen'), tipps = rat(e); letzter = e; uhren.forEach(clearTimeout); uhren = [];
   const rekord = !tag && S.nacht > 4 && e.tau >= S.best.tau && e.tau, viele = e.schnitte.length > 3, rest = e.mal / e.hell;
   const bluete = k => k.treffer.length ? `${k.treffer.length} ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}` : 'nur Boden';
+  const keime = e.neu?.length || 0, dazu = [rekord ? '<span class="rekord">So viel wie noch nie</span>' : '', keime ? `<span>${keime} ${keime === 1 ? 'neuer Keim' : 'neue Keime'}</span>` : ''].filter(Boolean), erster = e.schnitte.findIndex(k => k.treffer.length);
   h.innerHTML = `<div class="lauf">
-    <p class="ertrag"><b id="m-zahl">0</b><span>${tag ? 'im Mond des Tages' : 'Tau'}</span></p>${rekord ? '<p class="rekord">So viel wie noch nie</p>' : ''}
-    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i].poly)}<span>${bluete(k)}${k.geweckt.length ? `<em class="schlecht">${viele ? 'gerissen' : 'Kette gerissen'}</em>` : ''}</span><b>${k.treffer.length ? `${zahl(k.summe)} × ${String(k.kette).replace('.', ',')}` : ''}</b></div>`).join('')}
-      <div class="zeile mal"><i class="mondlein" style="--hell:${Math.min(1, e.hell / 3).toFixed(2)}"></i><span>Leuchtkraft${e.neu?.length ? `<em>${e.neu.length} ${e.neu.length === 1 ? 'neuer Keim' : 'neue Keime'}</em>` : ''}</span><b>× ${faktor(e.hell)}</b></div>
+    <p class="ertrag"><b id="m-zahl">0</b><span>${tag ? 'im Mond des Tages' : 'Tau'}</span></p>${dazu.length ? `<p class="dazu">${dazu.join('')}</p>` : ''}
+    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i].poly)}<span>${bluete(k)}${k.geweckt.length ? `<em class="schlecht">${viele ? 'gerissen' : 'Kette gerissen'}</em>` : ''}</span><b>${k.treffer.length ? `${zahl(k.summe)} × ${String(k.kette).replace('.', ',')}${i === erster ? '<small>Wert × Kette</small>' : ''}` : ''}</b></div>`).join('')}
+      <div class="zeile mal"><i class="mondlein" style="--hell:${Math.min(1, e.hell / 3).toFixed(2)}"></i><span>Leuchtkraft</span><b>× ${faktor(e.hell)}</b></div>
       ${tag || Math.abs(rest - 1) < .005 ? '' : `<div class="zeile mal"><i class="blaettlein"></i><span>${malText(e, S)}</span><b>× ${faktor(rest)}</b></div>`}</div>
     <div class="rat">${tipps.length ? tipps.map(t => `<p>${t}</p>`).join('') : '<p class="gut">Sauber geschnitten.</p>'}${tag ? '<p id="meister" class="klein">Ich rechne nach, was möglich war …</p>' : ''}${tag && e.gab ? `<p class="gut">Dafür kommen ${zahl(e.gab)} Tau in dein Land.</p>` : ''}</div></div>
     <div id="papierwahl"></div><div class="reihe" id="m-knoepfe"></div>`;
@@ -68,10 +69,7 @@ function passend(l) {
   const rand = () => l.classList.toggle('mehr', zuviel()); l.onscroll = rand; rand();
 }
 // Die Szene macht der Karte Platz: hochkant nach oben, quer zur Seite
-export function platzSuchen() {
-  const h = $('morgen'), N = A.N; if (!N || h.hidden) return; const k = h.getBoundingClientRect(), m = N.m;
-  if (m.quer) platzMachen(-(A.W - k.left) / 2, 0); else platzMachen(0, Math.min(0, k.top - 26 - (m.gy + m.R * .5)));
-}
+export function platzSuchen(sofort) { const h = $('morgen'), { N } = A; if (N && !h.hidden) platzMachen(N.quer ? { x: h.offsetLeft } : { y: h.offsetTop }, sofort); } // offset…: ohne die Drehung beim Aufklappen
 // Zeile um Zeile: Der Schnitt leuchtet auf, die Zahl wächst. Tippen zeigt sofort alles.
 function erzaehlen(h, e) {
   const z = $('m-zahl'), zeilen = [...h.querySelectorAll('.rechnung .zeile')], n = e.schnitte.length, summe = e.schnitte.map(k => k.summe * k.kette), stand = []; let s = 0;
@@ -82,7 +80,7 @@ function erzaehlen(h, e) {
   zeilen.forEach((q, i) => spaeter(() => { q.classList.add('da'); hoch(z, alt, stand[i], schritt * .8); alt = stand[i]; if (i < n) K.zunge(K.stufe(Math.min(11, i * 2)), { v: summe[i] ? .28 : .1, weich: .4 }); else K.zunge(K.stufe(7 + (i - n) * 3), { v: .3, lang: 1.3 }); }, 380 + i * schritt));
   spaeter(alles, 380 + zeilen.length * schritt + 120);
 }
-function hoch(z, von, nach, d) { const t0 = performance.now(), lauf = t => { if (z.closest('.fertig') || !z.isConnected) return; const q = Math.min(1, (t - t0) / d), e = 1 - (1 - q) ** 3; z.textContent = zahl(von + (nach - von) * e); if (q < 1) requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); }
+function hoch(z, von, nach, d) { const t0 = performance.now(), lauf = t => { if (z.closest('.fertig') || !z.isConnected) return; const q = Math.max(0, Math.min(1, (t - t0) / d)), e = 1 - (1 - q) ** 3; z.textContent = zahl(von + (nach - von) * e); if (q < 1) requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); }
 
 export function papierNehmen(p) { R.papierWaehlen(A.S, p); A.S.angebot = []; sichern(); K.geraeusch('auf', { v: .5 }); }
 const kaufbar = () => A.S.nacht >= 4 && Object.keys(R.AUSBAU).some(a => A.S.ausbau[a] < R.AUSBAU[a].max && R.kosten(A.S, a) <= A.S.tau);

@@ -71,6 +71,9 @@ export function boden(u) {
   const pfad = (linien, z) => { g.beginPath(); for (const p of linien) { for (let i = 0; i < p.length; i += 2) { const s = 1 / (1 - p[i + 1] * u.uPer * u.uKipp); g[i ? 'lineTo' : 'moveTo'](u.uO[0] + p[i] * u.uR * s, u.uO[1] + p[i + 1] * u.uR * ky * s - z * u.uR * u.uKipp * s); } g.closePath(); } };
   g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   if (!u.uVon) { g.fillStyle = farbig(u.uTief.map((c, i) => c * nacht[i] * .8)); if (u.uKipp < .5) g.fillRect(-1, -1, W + 2, H + 2); }
+  if (!u.uVon && u.uKipp >= .5) { // unter allem: Boden bis zum Bildrand, damit die Welt nirgends aufhört
+    const o = u.uO[1] - 3.3 * u.uR * ky / (1 + 3.3 * u.uPer * u.uKipp), v = g.createLinearGradient(0, o, 0, o + u.uR * ky * .5), f = u.uTief.map((c, i) => c * nacht[i]); v.addColorStop(0, farbig(f, 0)); v.addColorStop(1, farbig(f)); g.fillStyle = v; g.fillRect(-1, o, W + 2, H - o + 2);
+  }
   for (let i = max(1, u.uVon); i <= u.uBis; i++) {
     const k = i / u.uLagen, z = (i - u.uLagen) * u.uDicke, f = misch(misch(u.uTief, u.uGrund, k), u.uHell, klemme((k - .86) / .14) * .34).map((c, j) => c * (.9 + .2 * (i % 2)) * nacht[j] * (1 + u.uRund * .5 * u.uMond[j] * k + (u.uLampe || 0) * k));
     pfad(l[i - 1], z - u.uDicke * .7); g.fillStyle = farbig(f.map(c => c * .45)); g.fill('evenodd');

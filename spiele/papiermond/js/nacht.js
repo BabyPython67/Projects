@@ -33,7 +33,7 @@ function nachtBeginn() {
   A.verlauf = []; e.ausbauVorher = { ...S.ausbau };
   const gr = Math.min(1300, Math.round(Math.max(vonBlick.s, 200) * A.P * 2.08)), mond = B.mondBild({ ...e.mond, papier }, gr, e.raster), insel = B.inselBild(e.raster, gr);
   const zu = i => e.schnitte.findIndex(k => k.treffer.includes(i)), nr = e.schnitte.map(() => 0);
-  const N = A.N = { e, F, mal: F.l, rp, wasser, t: 0, eile: 1, vonBlick, mond, licht: Y.lichtTextur(e.raster), warTag, naechster: 0, tau: 0, pops: [], tropfen: [], funken: [], kette: 0, ox: 0, oy: 0, ziel: [0, 0], flaeche: e.raster.wem.reduce((a, x) => a + (x >= 0), 0) / (e.raster.wem.length * .785) };
+  const N = A.N = { e, F, mal: F.l, rp, wasser, t: 0, eile: 1, vonBlick, mond, licht: Y.lichtTextur(e.raster), warTag, naechster: 0, tau: 0, pops: [], tropfen: [], funken: [], kette: 0, von: null, nach: null, weg: 1, flaeche: e.raster.wem.reduce((a, x) => a + (x >= 0), 0) / (e.raster.wem.length * .785) };
   N.auf = e.vorher.filter(p => ['auf', 'mit'].includes(e.status[p.id])).map(p => ({ p, w: K.winkel(p.x, p.y), k: zu(p.id) })).sort((a, b) => a.w - b.w);
   for (const a of N.auf) a.n = ++nr[a.k];
   N.offen = new Map(N.auf.map(a => [a.p.id, a]));
@@ -52,24 +52,34 @@ export function nachtEnde() { const N = A.N; if (!N) return; Z.weg(N.mond, N.ins
 // Wo Mond und Land hängen: hochkant übereinander, quer mit mehr Land
 export function nachtMasse() {
   const N = A.N, { W, H } = A, quer = W > H * 1.05; if (!N) return;
-  const Rl = quer ? Math.min(W * .33, H * .6) : Math.min(W * .47, H * .33), r = quer ? H * .192 : Math.min(W * .34, H * .175);
-  N.m = { R: Rl, gx: W / 2, gy: quer ? H * .755 : H * .7, r, mx: W / 2, my: quer ? H * .24 : H * .29, quer };
-  Z.zwischenbildWeg(N.strahl); Z.zwischenbildWeg(N.unten); N.strahl = N.unten = null;
+  const R = quer ? Math.min(W * .33, H * .6) : Math.min(W * .47, H * .33), r = quer ? H * .192 : Math.min(W * .34, H * .175);
+  N.m = { R, gx: W / 2, gy: quer ? H * .755 : H * .7, r, mx: W / 2, my: quer ? H * .24 : H * .29 }; N.quer = quer; N.von = N.nach = null; N.weg = 1; festWeg(N);
 }
-// Die Szene rückt zur Seite oder nach oben, wenn die Morgenkarte kommt
-export function platzMachen(x, y) { if (A.N) { A.N.ziel = [x, y]; A.dreck = true; if (A.ruhe) [A.N.ox, A.N.oy] = A.N.ziel; } }
+const festWeg = N => { Z.zwischenbildWeg(N.strahl); Z.zwischenbildWeg(N.unten); N.strahl = N.unten = null; };
+// Kommt die Morgenkarte, fährt die Kamera so weit zurück, dass Mond und Land im freien Teil ganz zu sehen sind
+export function platzMachen({ x = A.W, y = A.H }, sofort) {
+  const { N } = A; if (!N) return; const { m, quer } = N, oben = 8, neu = { ...m };
+  if (quer) { neu.R = Math.min(m.R, x * .48); neu.r = Math.min(m.r, x * .27); neu.gx = neu.mx = x / 2; }
+  else {
+    neu.r = Math.min(m.r, Math.max((y - oben) * .3, Math.min(36, (y - oben - 6) / 2))); neu.R = Math.min(m.R, Math.max(y * .5, m.R * .55));
+    neu.gy = Math.min(m.gy, Math.max(y - 26 - neu.R * .5, oben + neu.r * 2.16 + neu.R * .37)); neu.my = Math.max(oben + neu.r, Math.min(m.my, neu.gy - neu.R * .37 - neu.r * 1.16));
+  }
+  if (N.nach && Object.keys(neu).every(k => Math.abs(N.nach[k] - neu[k]) < 1)) return;
+  N.von = lageJetzt(N); N.nach = neu; N.weg = sofort || A.ruhe ? 1 : 0; A.dreck = true;
+}
+const lageJetzt = N => { if (!N.nach) return N.m; if (N.weg >= 1) return N.nach; const q = weich(0, 1, N.weg), l = {}; for (const k in N.nach) l[k] = lerp(N.von[k], N.nach[k], q); return l; };
 
 export function nachtZeichnen(dt, echt = dt) {
-  const { N, S, W, H, ruhe } = A, { m, e, F } = N; N.t += dt * N.eile * (ruhe ? 2 : 1); const t = N.t, uhr = performance.now();
-  for (const [i, k] of [[0, 'ox'], [1, 'oy']]) { const d = N.ziel[i] - N[k]; N[k] = Math.abs(d) < .4 ? N.ziel[i] : N[k] + d * (1 - Math.exp(-echt / 190)); }
-  const a = weich(N.t1, N.t2, t), hell = weich(N.t25, N.t25 + 900, t), st = klemme((t - N.t3) / N.dauer), leucht = Math.min(1.12, .62 + e.hell * .2), an = hell * leucht, { ox, oy } = N, b = N.vonBlick;
+  const { N, S, W, H, ruhe } = A, { e, F } = N; if (N.weg < 1) N.weg = Math.min(1, N.weg + echt / 720); const m = lageJetzt(N), steht = N.weg >= 1; N.t += dt * N.eile * (ruhe ? 2 : 1); const t = N.t, uhr = performance.now();
+  const a = weich(N.t1, N.t2, t), hell = weich(N.t25, N.t25 + 900, t), st = klemme((t - N.t3) / N.dauer), leucht = Math.min(1.12, .62 + e.hell * .2), an = hell * leucht, ox = m.gx - N.m.gx, oy = m.gy - N.m.gy, b = N.vonBlick;
   // Kamera: vom Blick senkrecht auf den Tisch zum Blick ins Land
   const steigt = a - Math.sin(a * Math.PI) * .08, pendel = ruhe ? 0 : Math.sin((t - N.t2) / 520) * Math.exp(-Math.max(0, t - N.t2) / 900) * (t > N.t2 ? .013 : 0);
-  const mx = lerp(b.x, m.mx, a) + ox + pendel * m.my, my = lerp(b.y, m.my, a) - Math.sin(a * Math.PI) * m.r * .35 + oy, r = lerp(b.s, m.r, a);
-  const v = { gx: lerp(b.x, m.gx, steigt) + ox, gy: lerp(b.y, m.gy, steigt) + oy, R: lerp(b.s, m.R, steigt), kipp: a, leucht: an, rund: hell, zeiger: st > 0 && st < 1 ? st : -1, dunkel: lerp(.62, 1, a), zeit: uhr, licht: N.licht, mx, my, r, ox, oy, schein: .42 / Math.sqrt(1 + N.auf.length / 6) };
+  const mx = lerp(b.x, m.mx, a) + pendel * m.my, my = lerp(b.y, m.my, a) - Math.sin(a * Math.PI) * m.r * .35, r = lerp(b.s, m.r, a);
+  const v = { gx: lerp(b.x, m.gx, steigt), gy: lerp(b.y, m.gy, steigt), R: lerp(b.s, m.R, steigt), kipp: a, leucht: an, rund: hell, zeiger: st > 0 && st < 1 ? st : -1, dunkel: lerp(.62, 1, a), zeit: uhr, licht: N.licht, mx, my, r, ox, oy, schein: .42 / Math.sqrt(1 + N.auf.length / 6) };
   Z.leeren(0, 0, 0); Y.hintergrund(v);
   // Das Umland ändert sich nicht mehr, sobald alles steht: einmal malen, dann nur noch zeigen
-  const fest = a === 1 && hell === 1; if (fest) { const s = Z.schaerfe(); if (!N.unten || N.unten.b !== Math.round(W * s)) { Z.zwischenbildWeg(N.unten); N.unten = Z.zwischenbild(Math.round(W * s), Math.round(H * s)); Z.hinein(N.unten, () => Y.boden({ ...v, gx: m.gx, gy: m.gy }, 'unten')); } Z.bild(N.unten.t, ox, oy, W, H, { teil: Z.KOPFUEBER }); Y.boden(v, 'oben'); } else Y.boden(v);
+  const wo = `${m.gx}|${m.gy}|${m.R}|${m.r}|${Z.schaerfe()}`; if (N.wo !== wo) { N.wo = wo; festWeg(N); }
+  if (a === 1 && hell === 1 && steht) { const s = Z.schaerfe(); if (!N.unten) { N.unten = Z.zwischenbild(Math.round(W * s), Math.round(H * s)); Z.hinein(N.unten, () => Y.boden(v, 'unten')); } Z.bild(N.unten.t, 0, 0, W, H, { teil: Z.KOPFUEBER }); Y.boden(v, 'oben'); } else Y.boden(v);
   Y.bueschel(v);
 
   // Pflanzen
@@ -95,26 +105,26 @@ export function nachtZeichnen(dt, echt = dt) {
   // Lichtbündel: einmal gerechnet, dann eingeblendet
   const M = rgb1(F.l), bahn = { uLicht: N.licht, uVon: [m.mx, m.my], uNach: [m.gx, m.gy], uK: m.r, uR: m.R, uQ: Y.FLACH, uPer: Y.PER, uMond: M };
   if (hell > 0) {
-    if (!N.strahl) { N.strahl = Z.zwischenbild(Math.ceil(W * A.P / 3), Math.ceil(H * A.P / 3)); Z.hinein(N.strahl, () => Z.strahl(bahn)); }
-    const stark = 1.35 / (1 + N.flaeche * 3.4) * an * (1 + .5 * Math.exp(-Math.max(0, t - N.t25 - 700) / 600)); Z.bild(N.strahl.t, ox, oy, W, H, { a: stark, plus: 1, teil: Z.KOPFUEBER });
-    if (!ruhe) Z.wolkeZeichnen('staub', N.stern, { ...bahn, uVon: [m.mx + ox, m.my + oy], uNach: [m.gx + ox, m.gy + oy], uZeit: uhr / 1000, uStark: an });
+    if (!N.strahl) { N.strahl = Z.zwischenbild(Math.ceil(W * A.P / (steht ? 3 : 6)), Math.ceil(H * A.P / (steht ? 3 : 6))); Z.hinein(N.strahl, () => Z.strahl(bahn)); }
+    const stark = 1.35 / (1 + N.flaeche * 3.4) * an * (1 + .5 * Math.exp(-Math.max(0, t - N.t25 - 700) / 600)); Z.bild(N.strahl.t, 0, 0, W, H, { a: stark, plus: 1, teil: Z.KOPFUEBER });
+    if (!ruhe) Z.wolkeZeichnen('staub', N.stern, { ...bahn, uZeit: uhr / 1000, uStark: an });
   }
   // Der Mond am Faden
   if (a < .5) { const g = b.s * 2 * bogenJetzt().weit, h = Math.min(1, a * 3); if (a < .3) Pa.unterlage(bogenJetzt(), { x: mx, y: my, s: r }, { a: 1 - h, hoch: a * 4 }); void g; }
-  Z.mond({ uB: Z.tex(N.mond), uLicht: N.licht, uMond: M, uHell: Math.max(hell, a * .0), uZeiger: v.zeiger, uKraft: 1, uO: [mx, my], uG: r * 2.08, uDreh: pendel * 1.6, uNacht: a });
+  Z.mond({ uB: Z.tex(N.mond), uLicht: N.licht, uMond: M, uHell: hell, uZeiger: v.zeiger, uKraft: 1, uO: [mx, my], uG: r * 2.08, uDreh: pendel * 1.6, uNacht: a });
   if (a < .35) Pa.liegend(bogenJetzt(), { x: mx, y: my, s: r }, 1, 1 - a / .35);
   if (N.insel && t < N.t1 + 700) { const z = Math.max(0, (t - 180) / (N.t1 + 350)); if (z < 1) { if (!N.fallton) { N.fallton = 1; K.geraeusch('auf', { v: .6, h: .3 }); } const g = r * 2.08; Z.bild(N.insel, mx - g / 2 + Math.sin(z * 6) * 14, my - g / 2 + z * z * H * .5, g, g, { a: 1 - z * z, dreh: z * .5 }); } }
   Y.vorn(v);
 
   // Tautropfen steigen aus den Blüten zum Zähler
-  const zx = W / 2 + ox * 0, zy = zielHoehe();
+  const zx = W / 2, zy = zielHoehe();
   N.tropfen = N.tropfen.filter(d => { d.t += dt * N.eile; const z = klemme(d.t / 900), q = z * z * (3 - 2 * z), x = lerp(d.x, zx, q) + Math.sin(z * Math.PI) * d.s, y = lerp(d.y, zy, q ** 1.3), g = 34 * (1 - .4 * z) * Math.min(1, d.t / 120); Z.bild(Y.hofBild(), x - g / 2, y - g / 2, g, g, { farbe: M, plus: 1 }); Z.bild(Y.hofBild(), x - g * .15, y - g * .15, g * .3, g * .3, { plus: .2 }); if (z >= 1) { N.tau += d.wert; stupsen(); return false; } return true; });
 
   // Wo eine Blüte aufgeht, stieben Lichtpunkte heraus
   N.funken = N.funken.filter(f => { f.t += dt * N.eile / 1000; const z = f.t / f.d; if (z >= 1) return false; const x = f.x + f.vx * f.t, y = f.y + f.vy * f.t + 46 * f.t * f.t, g = f.g * (1 - z * z); Z.bild(Y.hofBild(), x - g / 2, y - g / 2, g, g, { farbe: f.f, plus: 1 }); return true; });
 
   // ---------- Überlage ----------
-  O.leeren(); if (a > .5) O.faden(m.mx + ox + pendel * 0, -4, mx - Math.sin(pendel * 1.6) * r, my - r * .99, `rgba(255,240,214,${.35 * weich(.5, 1, a)})`);
+  O.leeren(); if (a > .5) O.faden(m.mx, -4, mx - Math.sin(pendel * 1.6) * r, my - r * .99, `rgba(255,240,214,${.35 * weich(.5, 1, a)})`);
   if (t > N.t3 && t < N.t4 && S.nacht < 5 && N.eile === 1) O.text('Tippen spult vor', W / 2, H - 42, 19, '#cfd8e2', .9);
   // Töne und Blüten, wenn der Zeiger sie trifft
   const oben = p => { const [x, y, k] = Y.punkt(v, p.x, p.y); return [x, y - Y.pflanzenGroesse(S, { ...v, rp: N.rp }, p) * k * .72]; };
