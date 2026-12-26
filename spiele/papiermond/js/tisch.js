@@ -177,13 +177,13 @@ function schnittFertig(s) {
 }
 export function zugSchneiden(poly) {
   const { S } = A; merken(); const vorher = bogen; R.schneiden(S, poly);
-  const e = R.scheinen(S, { falze: T().falze, schnitte: T().schnitte, papier: S.papier }), nr = T().schnitte.length - 1, k = e.schnitte[nr];
+  const e = R.scheinen(S, { falze: T().falze, schnitte: T().schnitte, papier: S.papier }), nr = T().schnitte.length - 1, k = e.schnitte[nr], heiss = marken.some(m => m.art === 'p' && m.alle.some(p => e.status[p.id] === 'verbrannt') && imLoch(m, [poly]));
   if (!A.zeig && !e.raster.wem.includes(nr)) { Object.assign(T(), JSON.parse(A.verlauf.pop())); return sage('Hier ist schon ein Loch. Der Schnitt zählt nicht.'); }
   const n = k.treffer.length, wach = k.geweckt.length, knapp = !n && marken.some(m => !m.zu && m.alle.some(p => e.status[p.id] === 'knapp') && imLoch(m, [poly])), s = stueckAusschneiden(vorher, poly); if (s) stuecke.push(s);
   K.geraeusch('ab', { v: .8 }); navigator.vibrate?.(10);
   for (let i = 0; i < Math.min(n, 14); i++) K.zunge(K.stufe(i % 12), { v: .3, in: .12 + i * .055, x: s?.x || 0, weich: .2 });
   if (wach) K.wehe();
-  neuMalen(); for (const w of worte) w.t = Math.max(w.t, 1520); if (s) worte.push({ ...s.kasten, y0: Math.min(s.kasten.y0, ...marken.filter(m => imLoch(m, [poly])).map(m => m.y - R.radius(S) * .85 - 11 / A.ziel.s)), t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (n === 1 ? 'Blüte' : 'Blüten') : knapp ? 'Nur gestreift' : 'Neue Saat', schlecht: !!wach });
+  neuMalen(); for (const w of worte) w.t = Math.max(w.t, 1520); if (s) worte.push({ ...s.kasten, y0: Math.min(s.kasten.y0, ...marken.filter(m => imLoch(m, [poly])).map(m => m.y - R.radius(S) * .85 - 11 / A.ziel.s)), t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (n === 1 ? 'Blüte' : 'Blüten') : heiss ? 'Zu hell für den Pilz' : knapp ? 'Nur gestreift' : 'Neue Saat', schlecht: !!wach || !n && heiss });
   leiste(); lehre(); if (!A.zeig) sichern();
 }
 function stueckAusschneiden(b, poly) { // das Stück samt Bemalung, so wie es eben noch im Blatt lag
