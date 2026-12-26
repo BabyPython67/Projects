@@ -94,7 +94,7 @@ h2{font-size:32px;line-height:1.05;text-wrap:balance}h3{font-size:23px;line-heig
 .pap{background:var(--faser),linear-gradient(200deg,#fff6 0,#fff0 40%),linear-gradient(var(--p1),var(--p2));color:var(--tinte);text-align:left;font-size:var(--t1);line-height:1.2;padding:12px 9px 11px;display:flex;flex-direction:column;gap:5px;min-width:0;min-height:112px;transform:rotate(var(--w));box-shadow:0 1px 0 #fff8 inset,2px 3px 0 -1px var(--p2),0 9px 18px #000a;transition:transform .22s var(--takt),box-shadow .22s;animation:legen .45s calc(var(--n)*70ms + .15s) var(--takt) backwards;position:relative;hyphens:auto}
 .pap::after{content:"";position:absolute;right:0;top:0;width:17px;height:17px;background:linear-gradient(225deg,var(--karte) 50%,var(--p2) 50%);box-shadow:-2px 2px 3px #0003}
 @keyframes legen{from{transform:translateY(46px) rotate(9deg);opacity:0}}
-.pap b{font-size:21px;line-height:1;hyphens:manual;padding-right:12px}.pap .minus{color:#8a2209}
+.pap b{font-size:21px;line-height:1;hyphens:manual;padding-right:12px}.pap .minus{color:#470b00}
 @media (hover:hover){.pap:hover{transform:rotate(0) translateY(-5px);box-shadow:0 1px 0 #fff8 inset,2px 3px 0 -1px var(--p2),0 18px 28px #000b}}
 .pap:active{transform:rotate(0) scale(.96)}
 

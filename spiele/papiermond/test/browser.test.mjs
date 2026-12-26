@@ -1,4 +1,5 @@
 import test, { before, after } from 'node:test'; import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module';
+import { lesbar } from './lesbar.mjs';
 import { starten } from '../werkzeug/server.mjs'; import { hand } from '../werkzeug/hand.mjs'; import { stand, standWahl } from '../werkzeug/staende.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'); let b, s, haken = null; const TOR = +(process.env.TOR || 8140), URL0 = `http://localhost:${TOR}/?pruefen&saat=5&tempo=4&guete=.4`; // TOR=8141 node --test --test-name-pattern=… : Teile gleichzeitig laufen lassen
 before(async () => { s = await starten(TOR, (p, d) => haken?.(p, d)); b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); }); after(async () => { await b.close(); s.close(); });
@@ -43,6 +44,13 @@ for (const [name, w, h, t] of [['kleines Handy', 360, 640, true], ['Handy quer',
   await H.nacht(); await H.warte(500); assert.deepEqual(await ueberlauf(p), [], `${w} Morgen ${n}`);
   if (n === 57) { await p.evaluate(async () => (await import('./js/morgen.js')).feiern(Object.keys(papiermond.R.WUNSCHTEXT).slice(0, 2).map(art => ({ art, ziel: 12 })), () => {})); await p.locator('#feier .haupt').waitFor(); assert.deepEqual(await ueberlauf(p), [], `${w} Feier`); }
   assert.deepEqual(o.fehler, []); await o.x.close();
+});
+// Kontrast mindestens 4,5 zu 1, Tippflächen mindestens 44 Pixel. „Bewegung reduzieren“ ist dabei an: Dann darf sich nichts von selbst bewegen.
+for (const [w, h] of [[390, 844], [844, 390], [1180, 820]]) for (const n of [7, 57, 187]) test(`Lesbar und gut zu treffen, ohne Eigenbewegung: ${w}×${h}, Nacht ${n}`, { timeout: 110000 }, async () => {
+  const o = await seite(w, h, true, { reducedMotion: 'reduce' }), { p, H } = o, gut = async wo => { const r = await lesbar(p); assert.deepEqual([r.schlecht, r.klein], [[], []], wo); assert.equal(await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity).length), 0, wo + ': bewegt sich'); };
+  if (n === 7) { await p.goto(URL0); await gut('Titel'); } await einlegen(o, stand(n)); if (n === 187) { await p.locator('#feier .haupt').waitFor({ timeout: 60000 }); await gut('Finale'); await H.tippen('#feier .haupt'); } await H.boegenZu(); await H.bereit(); await gut('Tisch');
+  for (const k of ['#k-tau', '#k-blatt', '#k-himmel', '#k-menue']) { await H.tippen(k); await gut(k); await H.tippen('.zu'); }
+  await H.nacht(); await H.warte(300); await gut('Morgen'); assert.deepEqual(o.fehler, []); await o.x.close();
 });
 test('Die gezeigte Rechnung am Morgen ergibt genau den Ertrag', { timeout: 120000 }, async () => {
   const o = await seite(390, 844, true), { p, H } = o; for (const n of [7, 57]) { await einlegen(o, stand(n)); await H.boegenZu(); for (let i = 0; i < 3; i++) { const vor = await p.evaluate(() => papiermond.stand.tau); await H.nacht();

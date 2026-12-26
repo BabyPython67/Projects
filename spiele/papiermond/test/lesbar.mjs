@@ -1,0 +1,23 @@
+// Misst Kontrast und Tippflächen auf der gerade offenen Ansicht: Farbe jedes Textes gegen das, was wirklich dahinter liegt (Bildschirmfoto ohne Schrift).
+export async function lesbar(p, { kontrast = 4.5, tipp = 44 } = {}) {
+  await p.evaluate(async () => { await Promise.all(document.getAnimations().filter(a => a.effect.getComputedTiming().endTime < 3000).map(a => a.finished.catch(() => {}))); });
+  const texte = await p.evaluate(() => {
+    const l = [], sicht = q => { for (let e = q, a = 1; ; e = e.parentElement) { if (!e) return a; const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none') return 0; a *= +s.opacity; if (a < .05) return 0; } };
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) {
+      const t = w.currentNode, e = t.parentElement; if (!t.data.trim() || !e || e.closest('script,style,.sr,svg')) continue; const a = sicht(e); if (!a) continue; const r = document.createRange(); r.selectNodeContents(t);
+      for (const k of r.getClientRects()) { const x = k.x + k.width / 2, y = k.y + k.height / 2; if (k.width < 2 || k.height < 6 || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue; const o = document.elementFromPoint(x, y); if (o && !(e.contains(o) || o.contains(e)) && (o.closest('#decke,#feier,#start') || !o.closest('canvas') && getComputedStyle(e).pointerEvents !== 'none')) continue;
+        let vis = 1; for (let v = e.parentElement; v && v !== document.body; v = v.parentElement) if (getComputedStyle(v).overflowY !== 'visible') { const c = v.getBoundingClientRect(); vis = Math.min(vis, (Math.min(c.bottom, k.bottom) - Math.max(c.top, k.top)) / k.height); } if (vis < .9) continue; // vom Rollrand angeschnitten
+        const s = getComputedStyle(e), b = e.closest('button'); l.push({ t: t.data.trim().slice(0, 30), x: k.x, y: k.y, w: k.width, h: k.height, f: s.webkitTextFillColor || s.color, a, gross: parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && +s.fontWeight >= 700), aus: !!b?.disabled, bild: s.backgroundClip === 'text' || s.webkitBackgroundClip === 'text' }); }
+    } return l; });
+  await p.addStyleTag({ content: '*,*::before,*::after{-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}' }).then(h => h.evaluate(e => { e.id = 'ohneschrift'; }));
+  const foto = await p.screenshot({ scale: 'css' }), bild = foto.toString('base64'); await p.evaluate(() => document.getElementById('ohneschrift').remove());
+  const schlecht = await p.evaluate(async ([texte, bild, soll]) => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + bild; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
+    const hell = ([r, gr, b]) => { const f = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(r) + .7152 * f(gr) + .0722 * f(b); }, aus = [];
+    for (const t of texte) { if (t.aus || t.bild) continue; const x = Math.max(0, Math.floor(t.x)), y = Math.max(0, Math.floor(t.y)), w = Math.min(c.width - x, Math.ceil(t.w)), h = Math.min(c.height - y, Math.ceil(t.h)); if (w < 1 || h < 1) continue;
+      const d = g.getImageData(x, y, w, h).data, m = t.f.match(/[\d.]+/g).map((z, n) => +z * (n < 3 && t.f.startsWith('color(') ? 255 : 1)), a = (m[3] ?? 1) * t.a, k = []; for (let j = 0; j < d.length; j += 4 * 7) { const v = [d[j], d[j + 1], d[j + 2]], q = hell(m.slice(0, 3).map((z, n) => z * a + v[n] * (1 - a))), b = hell(v); k.push((Math.max(q, b) + .05) / (Math.min(q, b) + .05)); }
+      k.sort((q, b) => q - b); const v = k[Math.floor(k.length * .1)], s = t.gross ? 3 : soll; if (v < s) aus.push(`„${t.t}“ ${v.toFixed(2)} statt ${s}`); } return aus; }, [texte, bild, kontrast]);
+  const klein = await p.evaluate(soll => [...document.querySelectorAll('button,[role=button],a[href],input,textarea,summary')].flatMap(q => { const r = q.getBoundingClientRect(), s = getComputedStyle(q), a = getComputedStyle(q, '::after'), hoch = Math.max(r.height, a.content !== 'none' && a.position === 'absolute' ? parseFloat(a.height) || 0 : 0), breit = Math.max(r.width, a.content !== 'none' && a.position === 'absolute' ? parseFloat(a.width) || 0 : 0);
+    if (!q.offsetParent && s.position !== 'fixed' || s.visibility === 'hidden' || !r.width || q.closest('.sr') || q.type === 'file') return []; return hoch < soll - .5 || breit < soll - .5 ? [`${q.id || q.className || q.textContent.trim().slice(0, 20)} ${breit.toFixed(0)}×${hoch.toFixed(0)}`] : []; }), tipp);
+  return { foto, schlecht: [...new Set(schlecht)], klein: [...new Set(klein)] };
+}
