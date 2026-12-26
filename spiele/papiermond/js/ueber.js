@@ -1,0 +1,52 @@
+// Die Überlage: feine Linien und Zahlen über dem Papier, auf einer zweiten Leinwand.
+import { A, $, klemme } from './kern.js';
+
+const cv = $('ueber'), c = cv.getContext('2d'), { PI, sin, cos, max, min } = Math; let leer = true;
+export const SCHRIFT = 'Schnitt,Averia,Georgia,serif';
+export function groesse() { cv.width = Math.round(A.W * A.P); cv.height = Math.round(A.H * A.P); leer = true; }
+export function leeren() { if (!leer) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); leer = true; } }
+const los = () => { leer = false; c.setTransform(A.P, 0, 0, A.P, 0, 0); c.globalAlpha = 1; c.setLineDash([]); c.shadowColor = 'transparent'; c.lineCap = c.lineJoin = 'round'; };
+
+export function ring(x, y, r, a = 1, stark) {
+  los(); c.globalAlpha = a; c.strokeStyle = 'rgba(255,246,224,.95)'; c.lineWidth = stark ? 5 : 3.4; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.strokeStyle = '#b8371c'; c.lineWidth = stark ? 2.4 : 1.6; c.stroke();
+}
+export function schild(x, y, n, f, auf = 1) { // Zahl auf rotem Papierpunkt
+  los(); const e = auf < 1 ? auf * (1 + sin(auf * PI) * .35) : 1, r = (A.W < 500 ? 9.5 : 12) * e; if (r < 1) return; c.shadowColor = 'rgba(30,8,4,.5)'; c.shadowBlur = 4 * A.P; c.shadowOffsetY = 1.5 * A.P;
+  c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = '#fff'; c.font = `400 ${r * 1.55}px ${SCHRIFT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + r * .06);
+}
+// Eine Hand aus Papier, die zeigt, wie es geht
+const HAND = new Path2D('M-5 0C-6-4 6-4 5 0L6 20C10 17 14 18 15 21C19 19 23 21 23 25C27 24 30 27 30 31L29 46C28 56 22 62 12 62L6 62C-1 62-5 58-9 52L-20 35C-23 30-17 26-13 30L-6 37Z');
+export function hand(x, y, druck) {
+  los(); c.save(); c.translate(x, y + (druck ? 0 : -8)); c.rotate(-.28); c.shadowColor = 'rgba(6,8,16,.55)'; c.shadowBlur = (druck ? 6 : 14) * A.P; c.shadowOffsetY = (druck ? 3 : 12) * A.P;
+  c.fillStyle = '#fff7e6'; c.fill(HAND); c.shadowColor = 'transparent'; c.strokeStyle = 'rgba(120,70,40,.35)'; c.lineWidth = 1.2; c.beginPath(); for (const [a, b] of [[6, 20], [15, 22], [23, 26]]) { c.moveTo(a, b); c.lineTo(a - 1, b + 13); } c.stroke(); c.restore();
+  if (druck) { c.strokeStyle = 'rgba(255,247,230,.8)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 15, 0, 7); c.stroke(); }
+}
+export function falzstrich(f, v, t) { // der Finger streicht den Falz glatt
+  los(); const h = Math.sqrt(max(.05, 1 - f.d * f.d)), e = t * 1.35, m = c, X = u => v.x + (f.nx * f.d - f.ny * u) * v.s, Y = u => v.y + (f.ny * f.d + f.nx * u) * v.s, a = -h + 2 * h * klemme(e - .35), b = -h + 2 * h * klemme(e);
+  const g = m.createLinearGradient(X(a), Y(a), X(b), Y(b)); g.addColorStop(0, 'rgba(255,250,235,0)'); g.addColorStop(1, 'rgba(255,250,235,.95)'); m.strokeStyle = g; m.lineWidth = 3.5; m.beginPath(); m.moveTo(X(a), Y(a)); m.lineTo(X(b), Y(b)); m.stroke();
+}
+export function schnittlinie(l, weg, schluss, a = 1) { // offener Schlitz mit heller Kante, vorn die Schere
+  los(); c.globalAlpha = a; const linie = (dx, dy) => { c.beginPath(); l.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0] + dx, p[1] + dy)); c.stroke(); };
+  c.strokeStyle = 'rgba(255,253,244,.9)'; c.lineWidth = 3.4; linie(.9, 1.1); c.strokeStyle = '#2a1710'; c.lineWidth = 2.2; linie(0, 0);
+  const s = l[0], e = l[l.length - 1]; if (schluss) { c.setLineDash([2, 7]); c.strokeStyle = 'rgba(110,50,24,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(...e); c.lineTo(...s); c.stroke(); c.setLineDash([]); }
+  let n = l.length - 2; while (n > 0 && Math.hypot(l[n][0] - e[0], l[n][1] - e[1]) < 12) n--; const q = l[max(0, n)], w = Math.atan2(e[1] - q[1], e[0] - q[0]), auf = .1 + .22 * Math.abs(sin(weg / 26));
+  c.save(); c.translate(...e); c.rotate(w); c.shadowColor = 'rgba(10,6,14,.45)'; c.shadowBlur = 6 * A.P; c.shadowOffsetY = 4 * A.P;
+  for (const v of [-1, 1]) { c.save(); c.translate(-8, 0); c.rotate(v * auf); c.fillStyle = v > 0 ? '#c9d2dc' : '#eef2f6'; c.beginPath(); c.moveTo(22, 0); c.quadraticCurveTo(8, v * -5.5, -7, v * -3); c.lineTo(-7, v * 1.4); c.closePath(); c.fill(); c.strokeStyle = '#b8371c'; c.lineWidth = 3.6; c.beginPath(); c.ellipse(-16, v * 4.6, 8, 5.2, v * .42, 0, 7); c.stroke(); c.restore(); }
+  c.shadowColor = 'transparent'; c.fillStyle = '#6b7683'; c.beginPath(); c.arc(-8, 0, 1.8, 0, 7); c.fill(); c.restore();
+}
+// Meldung neben dem Schnitt, nie darauf
+export function wort(w, v, s, F) {
+  los(); const auf = klemme(w.t / 180), ab = klemme((1700 - w.t) / 260), e = auf * (1 + sin(auf * PI) * .12), gz = A.W < 500 ? 30 : 38, gt = A.W < 500 ? 17 : 20; c.textBaseline = 'middle'; c.textAlign = 'left';
+  c.font = `400 ${gt}px ${SCHRIFT}`; const bt = c.measureText(w.text).width; c.font = `400 ${gz}px ${SCHRIFT}`; const bn = w.n ? c.measureText(w.n).width + 8 : 0, b = bn + bt + 26, h = gz + 14;
+  const x0 = v.x + w.x0 * s, x1 = v.x + w.x1 * s, y0 = v.y + w.y0 * s, y1 = v.y + w.y1 * s, mx = (x0 + x1) / 2; let y = y0 - h / 2 - 14; if (y - h / 2 < A.feld.y - 34) y = y1 + h / 2 + 14; if (y + h / 2 > A.feld.y + A.feld.h + 20) y = max(A.feld.y, min(y0 - h, A.feld.y + A.feld.h - h));
+  const x = klemme(mx, b / 2 + 10, A.W - b / 2 - 10); c.save(); c.globalAlpha = min(auf * 2, ab); c.translate(x, y - (1 - ab) * 14); c.scale(e, e); c.rotate(-.025);
+  c.shadowColor = 'rgba(4,6,14,.6)'; c.shadowBlur = 12 * A.P; c.shadowOffsetY = 5 * A.P; c.fillStyle = w.schlecht ? '#4a1a1c' : B0(F); c.beginPath(); c.moveTo(-b / 2, -h / 2 + 2); c.lineTo(b / 2 - 1, -h / 2); c.lineTo(b / 2, h / 2 - 2); c.lineTo(-b / 2 + 2, h / 2); c.closePath(); c.fill(); c.shadowColor = 'transparent';
+  c.fillStyle = w.schlecht ? '#ffb9a6' : F.l; if (w.n) c.fillText(w.n, -b / 2 + 13, 1); c.font = `400 ${gt}px ${SCHRIFT}`; c.fillText(w.text, -b / 2 + 13 + bn, 2); c.restore();
+}
+const B0 = F => F.h[0];
+export function text(t, x, y, g, f, a = 1) { // frei schwebend, mit dunklem Saum
+  if (a <= 0) return; los(); c.globalAlpha = min(1, a); c.font = `400 ${g}px ${SCHRIFT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const b = c.measureText(t).width / 2 + 8, X = max(b, min(A.W - b, x));
+  c.lineWidth = g * .22; c.strokeStyle = 'rgba(6,10,20,.75)'; c.strokeText(t, X, y); c.fillStyle = f; c.fillText(t, X, y);
+}
+export function faden(x0, y0, x1, y1, f) { los(); c.strokeStyle = f; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+void cos;

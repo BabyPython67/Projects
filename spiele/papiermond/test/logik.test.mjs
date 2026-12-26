@@ -92,4 +92,17 @@ test('Mond des Tages: für alle gleich, eigenes Land bleibt unberührt, höchste
 test('Können zählt: der kluge Bot kommt mindestens doppelt so weit wie wahlloses Spielen', () => {
   const lauf = a => { const s = R.neuesSpiel(31, 0), r = R.zufall({ rng: 6 }); while (s.nacht < 90) nachtSpielen(s, a, r); return s.falze; }; const k = lauf('klug'), w = lauf('wahllos'); assert.ok(k >= 2 * w, `${k} gegen ${w}`);
 });
+test('Ausbau: „danach“ auf der Karte ist genau das, was der Kauf bewirkt', () => {
+  const gemessen = { falz: s => R.falzeFrei(s), schnitt: s => R.schnitteFrei(s), land: s => R.platz(s), wurzel: s => R.maxStufe(s), licht: s => 1.3 ** s.ausbau.licht };
+  let geprueft = 0; for (const saat of [3, 8]) { const s = R.neuesSpiel(saat, 0), r = R.zufall({ rng: saat }); for (let i = 0; i < 45; i++) {
+    nachtSpielen(s, 'mittel', r); if (i % 4 || s.wahl) continue;
+    for (const a of Object.keys(R.AUSBAU)) { const t = D.entpacken(D.packen(s)); if (t.ausbau[a] >= R.AUSBAU[a].max) continue; t.papier = 'schreib'; t.tau = 1e30; const vorher = R.ausbauWert(t, a), dann = R.ausbauWert(t, a, t.ausbau[a] + 1); if (gemessen[a]) nah(gemessen[a](t), vorher); assert.ok(R.kaufen(t, a)); if (gemessen[a]) nah(gemessen[a](t), dann); nah(R.ausbauWert(t, a), dann); geprueft++; } } }
+  assert.ok(geprueft > 80);
+  // Mondlicht und Boden an einer echten Nacht nachgemessen
+  const nacht = (a, n) => { const s = leer(); s.ausbau[a] = n; s.ausbau.land = R.AUSBAU.land.max; s.falze = 40; s.pflanzen.push(R.pflanze(s, 'b', .4, .1)); s.pflanzen[0].lv = 5; R.schneiden(s, G.kreis(-.2, 0, .55, 30)); R.schneiden(s, G.kreis(.4, .1, .1, 20)); const e = R.scheinen(s, { ...s.tisch, papier: 'schreib' }), n2 = R.aufhaengen(s, 0).neu.length; return { tau: e.tau, neu: n2 }; };
+  for (const n of [0, 3]) { const a = nacht('licht', n), b = nacht('licht', n + 1); assert.ok(Math.abs(b.tau / a.tau - R.ausbauWert(leer(), 'licht', n + 1) / R.ausbauWert(leer(), 'licht', n)) < .08, `${a.tau} -> ${b.tau}`); assert.equal(nacht('boden', n).neu, R.ausbauWert(leer(), 'boden', n)); }
+});
+test('Spielstände der ersten Fassung laden unverändert', async () => {
+  for (const alt of JSON.parse(await readFile(new URL('./alte-staende.json', import.meta.url), 'utf8'))) { const s = D.entpacken(JSON.stringify(alt)), neu = JSON.parse(D.packen(s)); for (const k in alt) assert.deepEqual(neu[k], alt[k], k); const z = D.laden({ getItem: k => k === 'papiermond.stand' ? JSON.stringify(alt) : null, setItem() {} }); assert.equal(z.s.tau, alt.tau); nachtSpielen(s, 'mittel', R.zufall({ rng: 1 })); assert.equal(s.nacht, alt.nacht + 1); }
+});
 test('sw.js passt zu den ausgelieferten Dateien', async () => { assert.equal(await readFile(new URL('../sw.js', import.meta.url), 'utf8'), await bauen(), 'npm run fassung vergessen'); });

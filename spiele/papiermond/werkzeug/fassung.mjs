@@ -1,8 +1,8 @@
 // Schreibt sw.js mit einer Prüfsumme über alle Spieldateien. Nach jeder Änderung: npm run fassung
-import { readFile, readdir, writeFile } from 'node:fs/promises'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path';
+import { readFile, readdir, writeFile } from 'node:fs/promises'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path'; import { spawnSync } from 'node:child_process';
 const W = fileURLToPath(new URL('..', import.meta.url));
 export async function bauen() {
-  const l = ['index.html', 'stil.css', 'manifest.webmanifest']; for (const o of ['js', 'fonts', 'icons', 'klang']) for (const f of (await readdir(join(W, o))).sort()) if (!f.endsWith('.txt')) l.push(`${o}/${f}`);
+  const l = ['index.html', 'stil.css', 'manifest.webmanifest']; for (const o of ['js', 'fonts', 'icons', 'klang']) for (const f of (await readdir(join(W, o))).sort()) if (!/\.(txt|md)$/.test(f)) l.push(`${o}/${f}`);
   const h = createHash('sha256'); for (const f of l) h.update(f).update(await readFile(join(W, f)));
   return `// Erzeugt von werkzeug/fassung.mjs, nicht von Hand ändern
 const FASSUNG = 'papiermond-${h.digest('hex').slice(0, 12)}';
@@ -16,4 +16,6 @@ self.addEventListener('fetch', e => {
 });
 `;
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) { await writeFile(join(W, 'sw.js'), await bauen()); console.log('sw.js geschrieben'); }
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  for (const f of await readdir(join(W, 'js'))) { const r = spawnSync(process.execPath, ['--check', join(W, 'js', f)], { encoding: 'utf8' }); if (r.status) { console.error(r.stderr); process.exit(1); } } // nie eine kaputte Datei ausliefern
+  await writeFile(join(W, 'sw.js'), await bauen()); console.log('sw.js geschrieben'); }

@@ -2,7 +2,7 @@
 
 Du faltest den Mond, schneidest ihn mit dem Finger ein und hängst ihn auf. Beim Entfalten wird aus einem Schnitt ein ganzes Muster, sein Licht fällt durch die Löcher, und wo es hinfällt, wächst dein Land.
 
-- Adresse: https://babypython67.github.io/Projects/spiele/papiermond/
+- Spielen: https://babypython67.github.io/Projects/spiele/papiermond/
 - Lokal starten: im Ordner `spiele/papiermond` den Befehl `node werkzeug/server.mjs 8080` ausführen, dann http://localhost:8080/ öffnen. Es gibt keinen Bauschritt und keine Abhängigkeiten.
 - Tests: `npm test`. Die Browser-Tests brauchen Playwright mit Chromium.
 
@@ -99,7 +99,7 @@ Daran habe ich alles gemessen. Es gibt keine Prozentwolken über dem Bild, keine
 - **Umzug:** Der Sicherungscode enthält das ganze Spiel mit Prüfsumme. Nach vielen Wochen ist er rund 12.000 Zeichen lang.
 - **Neue Fassungen:** `sw.js` trägt eine Prüfsumme über alle Dateien. Eine neue Fassung wird als Ganzes geladen und übernimmt erst dann, nie mitten in einer Nacht. Alten Ständen fehlende Felder bekommen die heutigen Vorgaben. Nach jeder Änderung `npm run fassung`, ein Test passt darauf auf.
 - **Wer festhängt:** Wünsche werden bescheidener, wenn lange keiner aufgeht. Können verkürzt den Weg, Geduld reicht aber auch.
-- **Was hier nicht prüfbar war:** Es gab kein echtes iPad und kein Safari, nur Chromium in den passenden Bildschirmgrößen. Hören konnte ich nichts. Geprüft sind nur Töne, Lautstärken und Längen als Zahlen.
+- **Was hier nicht prüfbar war:** Es gab kein echtes iPad und kein Safari, nur Chromium in den passenden Bildschirmgrößen. Hören kann ich nicht. Die Klänge sind deshalb in einer Hörprobe von einem Menschen ausgesucht, geprüft habe ich nur, dass sie zur richtigen Zeit in der richtigen Lautstärke spielen.
 
 ## Messung
 
@@ -133,7 +133,7 @@ Klug, Mitte aus sechs Läufen: Schläfer 6, Land 2 und Glimmerpilz 20, Goldpapie
 
 ## Kritik
 
-Ein frisch gestarteter Kritiker hat den Stand vor dieser Überarbeitung gespielt, ohne README und ohne Begründungen von mir. Sein Urteil gilt für jenen Stand und bleibt so stehen, es gab keine zweite Runde.
+Ein frisch gestarteter Kritiker hat den Stand vor dieser Überarbeitung gespielt, ohne README und ohne Begründungen von mir. Sein Urteil gilt für jenen Stand und bleibt so stehen. Danach ist alles, was man sieht, hört und anfasst, neu gebaut worden. Die Regeln sind gleich geblieben.
 
 | Kriterium | Urteil | Was ich danach geändert habe |
 |---|---|---|
@@ -144,7 +144,7 @@ Ein frisch gestarteter Kritiker hat den Stand vor dieser Überarbeitung gespielt
 | Optik | nicht bestanden | Die Kopfleiste passt sich langen Zahlen an. Die Morgenkarte lässt den Garten frei. Wünsche liegen auf ruhigem Grund und sind auch quer auf dem Handy zu sehen. Mit zwei Fingern kann man vergrößern. |
 | Technik | nicht bestanden | Ertrag aus der Abwesenheit kommt in jeder Lage an und wird begrüßt. Zurücknehmen geht nach dem Neuladen. Zwei Fenster überschreiben sich nicht. Der Sicherungscode ist etwa halb so lang. Falten braucht bei vierfach gebremstem Prozessor in meiner Messung rund 19 ms je Bild, der Kritiker hatte 128 ms gemessen. |
 
-Noch offen aus der Liste: Auf stark gebremstem Prozessor ohne Grafikkarte braucht die Nacht weiter rund 70 ms je Bild.
+Nach dem Neubau rechnet eine Nacht bei vierfach gebremstem Prozessor im Mittel 2,5 ms je Bild, 95 % der Bilder bleiben unter 10 ms, das längste brauchte 78 ms (vorher 185 ms). Gemessen ist der Hauptprozessor, die Grafikkarte war hier nicht messbar.
 
 <details><summary>Zum vollständigen Bericht (verrät spätere Inhalte)</summary>
 
@@ -166,21 +166,31 @@ Noch offen aus der Liste: Auf stark gebremstem Prozessor ohne Grafikkarte brauch
 
 ## Ehrliche Einschätzung
 
-- **Gewisses Etwas:** Das Entfalten trägt, das würde ich mit gutem Gewissen herzeigen. Dass der Mond auch Spieluhr ist, merkt man ohne Hinweis vielleicht erst spät. Ob es schön klingt, weiß ich nicht.
+- **Gewisses Etwas:** Das Entfalten trägt, das würde ich mit gutem Gewissen herzeigen. Dass der Mond auch Spieluhr ist, merkt man ohne Hinweis vielleicht erst spät. Die Klänge sind nach Gehör gewählt, ob sie im Zusammenspiel vieler Löcher tragen, muss sich beim Spielen zeigen.
 - **Über Wochen fesselnd:** Die ersten rund 140 Nächte tragen, weil ständig etwas dazukommt. Danach leben die Nächte vom Können und vom Mond des Tages, und die Käufe wiederholen sich an jedem Ort. Das ist die schwächste Stelle. Ob Menschen wirklich Wochen bleiben, kann ein Bot nicht zeigen.
 - **Tiefe zum Meistern:** Falten auf Ketten, Säen gegen Ernten und die Papierwahl sind echte Abwägungen, und die Messung bestätigt den Abstand. Zwischen gut und sehr gut ist er kleiner, als ich es gern hätte.
 - **Andere würden es spielen:** Der Einstieg ist kurz und das Bild eigen. Auf einem kleinen Handy wird es spät eng, das Vergrößern hilft nur teilweise. Am besten sitzt es auf dem iPad.
 - **Ausbaufähig:** Neues lässt sich leicht einbauen. Ein gemeinsamer Himmel bräuchte einen Server, den es hier bewusst nicht gibt.
-- **Handschrift:** Der ruhige Ton zieht sich durch. Mehr Eigenes in den Orten selbst, etwa eigene Pflanzenformen statt anderer Farben, würde ihn stärken.
+- **Handschrift:** Der ruhige Ton zieht sich durch. Jeder Ort hat eigene Pflanzen, eigenes Gelände und eigenes Licht.
 
-Bis zur Veröffentlichung fehlt: eine Runde auf einem echten iPad mit Ohren, vier bis fünf Leute, die ohne Erklärung anfangen, und danach eine Nachjustierung der Preise mit ihren echten Spielständen.
+Bis zur Veröffentlichung fehlt: eine Runde auf einem echten iPad, vier bis fünf Leute, die ohne Erklärung anfangen, und danach eine Nachjustierung der Preise mit ihren echten Spielständen.
 
 ## Bilder, Klänge, Schrift
 
-- Alle Bilder und Icons malt das Spiel selbst (`js/bild.js`, `werkzeug/icons.mjs`).
-- Papiergeräusche: Kenney, [RPG Sounds](https://opengameart.org/content/50-rpg-sound-effects) und [Casino Audio](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips), Lizenz CC0. Nach MP3 gewandelt, siehe `klang/LIZENZ.txt`. Spieluhr, Wind und Grundton erzeugt `js/klang.js`.
-- Schrift: Averia Serif Libre von Dan Sayers, SIL Open Font License 1.1, siehe `fonts/OFL.txt`.
+- Alle Bilder und Icons malt das Spiel selbst (`js/ort.js`, `js/pflanzen.js`, `js/bild.js`, `werkzeug/icons.mjs`).
+- Alle Klänge sind Aufnahmen: Vibraphon, Buchseiten, Papier und drei echte Nächte. Alle sind gemeinfrei, CC0 oder ohne Einschränkung freigegeben. Jede Datei mit Aufnahme, Quelle und Lizenz steht in [klang/QUELLEN.md](klang/QUELLEN.md). Geschnitten werden sie mit `werkzeug/klang_schneiden.py`.
+- Schriften: Averia Serif Libre von Dan Sayers (`fonts/OFL-Averia.txt`) für Sätze und Londrina Solid von Marcelo Magalhães (`fonts/OFL-Londrina.txt`, [Quelle](https://github.com/marcelommp/Londrina-Typeface)) für Zahlen und Überschriften, beide SIL Open Font License 1.1, bezogen über Fontsource.
 
 ## Aufbau
 
-`js/geo.js` Falten und Schneiden, `js/regeln.js` alle Spielregeln, `js/bot.js` der Mitspieler, `js/stand.js` Speichern und Sicherungscode, `js/bild.js` Malen, `js/klang.js` Ton, `js/spiel.js` Ablauf, `js/boegen.js` Menüs. Mit `?pruefen&saat=5&tempo=4` läuft das Spiel mit festem Zufall und schneller, in der Konsole hilft dann `papiermond.vorspulen(10)`.
+| Datei in `js/` | Aufgabe |
+|---|---|
+| `geo.js`, `regeln.js`, `bot.js`, `stand.js` | Falten und Schneiden, alle Spielregeln, der Mitspieler, Speichern und Sicherungscode |
+| `buehne.js`, `einfach.js` | Zeichnen mit der Grafikkarte (WebGL 2, ohne Bibliothek) und der Ersatz für Geräte ohne |
+| `ort.js`, `szene.js`, `pflanzen.js`, `papier.js`, `bild.js`, `malen.js`, `ueber.js` | Land, Himmel, Pflanzen, gewölbtes Blatt, Mond, Malhilfen, Meldungen über dem Bild |
+| `titel.js`, `tisch.js`, `nacht.js`, `morgen.js` | die vier Szenen |
+| `feier.js`, `stapel.js`, `ansicht.js` | erfüllte Wünsche und das große Blatt, Standbilder der Szene für Karten und zum Teilen |
+| `leiste.js`, `boegen.js`, `schmuck.js`, `kern.js` | Kopfleiste und Werkzeuge, Karten, ihre Bilder, gemeinsamer Zustand |
+| `klang.js`, `spiel.js` | Ton, Ablauf |
+
+Mit `?pruefen&saat=5&tempo=4` läuft das Spiel mit festem Zufall und schneller, in der Konsole hilft dann `papiermond.vorspulen(10)`.

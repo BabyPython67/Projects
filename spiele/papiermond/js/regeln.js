@@ -96,6 +96,13 @@ export function schnitteFrei(s) {
   return Math.max(1, 2 + s.ausbau.schnitt - (p === 'seide') - (p === 'noten') + 2 * (p === 'pack') + 2 * eig(s, 'duenn'));
 }
 export const kosten = (s, a) => Math.round(AUSBAU[a].basis * AUSBAU[a].mal ** s.ausbau[a] * 3 ** (s.land.nr - 1) * (eig(s, 'weit') ? 1.3 : 1));
+// Für die Anzeige „jetzt, danach“: was eine Stufe bewirkt, gerechnet mit Schreibpapier. Liest nur.
+export function ausbauWert(s, a, stufe = s.ausbau[a]) {
+  const t = { ...s, tag: null, nacht: Math.max(2, s.nacht), papier: 'schreib', ausbau: { ...s.ausbau, [a]: stufe } };
+  if (a === 'schnitt') return schnitteFrei(t); if (a === 'falz') return falzeFrei(t); if (a === 'land') return platz(t);
+  if (a === 'licht') return 1.3 ** stufe; if (a === 'boden') return eig(s, 'karg') ? Math.ceil((3 + stufe) / 2) : 3 + stufe;
+  return maxStufe(t);
+}
 export const blattFaktor = s => 1.2 ** s.falze;
 export function kaufen(s, a) {
   const k = kosten(s, a);

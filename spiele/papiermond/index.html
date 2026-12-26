@@ -13,26 +13,28 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/londrina-solid-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/averia-serif-libre-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
 <canvas id="bild" aria-label="Dein Land und der Papiermond"></canvas>
+<canvas id="ueber" aria-hidden="true"></canvas>
 <div id="ui" hidden>
   <header>
-    <button id="k-tau" class="wert" aria-label="Ausbau öffnen"><svg viewBox="0 0 24 24"><path d="M12 3c4 5.4 6.4 8.7 6.4 11.8A6.4 6.4 0 0 1 5.6 14.8C5.6 11.7 8 8.4 12 3Z"/></svg><b id="tau">0</b><i id="tau-punkt" hidden></i></button>
-    <button id="k-blatt" class="wert" aria-label="Wünsche und großes Blatt öffnen"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 16.5l8 4 8-4" class="l"/></svg><b id="dicke"></b></button>
+    <button id="k-tau" class="wert" aria-label="Ausbau öffnen"><span class="tropfen"></span><b id="tau">0</b><i id="tau-punkt" hidden></i></button>
+    <button id="k-blatt" class="wert" aria-label="Wünsche und großes Blatt öffnen"><span class="stapel"></span><b id="dicke"></b></button>
     <span class="luft"></span>
-    <button id="k-himmel" class="rund" aria-label="Himmel: deine Monde"><svg viewBox="0 0 24 24"><path d="M15.5 3.8A8.7 8.7 0 1 0 20.2 15 7.6 7.6 0 0 1 15.5 3.8Z"/></svg></button>
-    <button id="k-menue" class="rund" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" class="l"/></svg></button>
+    <button id="k-himmel" class="rund" aria-label="Himmel: deine Monde"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19Zm0 3.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-4.6 6.1a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Zm8.6.6a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Z"/></svg></button>
+    <button id="k-menue" class="rund" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4.5 7.5l15-1M4.5 12.5l15-.6M4.5 17.5l15-.4" class="l"/></svg></button>
   </header>
   <p id="hinweis" aria-live="polite"></p>
   <div id="feld"></div>
   <footer>
     <div id="wuensche"></div>
     <div id="werkzeug">
-      <button id="w-falten" class="wz"><svg viewBox="0 0 24 24"><path d="M4 4h16L4 20zM20 4v16H4" class="l"/></svg><span>Falten</span><em id="n-falten"></em></button>
-      <button id="w-schneiden" class="wz"><svg viewBox="0 0 24 24"><path d="M6.5 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6.5 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.7 8.3L20 18M8.7 15.7L20 6" class="l"/></svg><span>Schneiden</span><em id="n-schneiden"></em></button>
+      <button id="w-falten" class="wz"><svg viewBox="0 0 32 32"><path d="M5 6h22L5 26z"/><path d="M27 6v18.5H8.4z" opacity=".45"/></svg><span>Falten</span><em id="n-falten" class="kerben"></em></button>
+      <button id="w-schneiden" class="wz"><svg viewBox="0 0 32 32"><path d="M29 7.5 13.6 17a5.6 5.6 0 1 1-1.7-2.9zM29 24.500 13.600 15a5.600 5.600 0 1 0-1.700 2.900zM8.500 6.200a2.600 2.600 0 1 0 0 5.200 2.600 2.600 0 0 0 0-5.200zm0 14.400a2.600 2.600 0 1 0 0 5.200 2.600 2.600 0 0 0 0-5.200z" fill-rule="evenodd"/></svg><span>Schneiden</span><em id="n-schneiden" class="kerben"></em></button>
     </div>
     <div id="zuege">
       <button id="k-zurueck" class="rund" aria-label="Letzten Zug zurücknehmen"><svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12" class="l"/></svg></button>

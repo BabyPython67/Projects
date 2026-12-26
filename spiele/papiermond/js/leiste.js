@@ -1,0 +1,69 @@
+// Kopfleiste, Werkzeuge und Hinweise am Tisch.
+import * as R from './regeln.js';
+import { A, $, T, zahl, esc, klemme } from './kern.js';
+import { darfZurueck, geistSetzen, markenJetzt } from './tisch.js';
+
+let fest = '', uhr = 0;
+export function sage(t, bleibt) {
+  const h = $('hinweis'); if (bleibt) fest = t;
+  h.textContent = t; h.classList.toggle('kurz', !bleibt); clearTimeout(uhr);
+  if (!bleibt) uhr = setTimeout(() => { h.textContent = fest; h.classList.remove('kurz'); }, 3600);
+}
+
+// Übrige Züge als Kerben: leuchtend heißt frei
+const kerben = (da, alle) => `<span class="sr">${alle - da} von ${alle} frei</span>${Array.from({ length: alle }, (_, i) => `<i${i < alle - da ? ' class="an"' : ''}></i>`).join('')}`;
+
+// Neuer Tau läuft sichtbar in den Tropfen
+let tauDa = null, tauLauf = 0;
+function tauZeigen(ziel) {
+  const b = $('tau'), von = tauDa; tauDa = ziel; cancelAnimationFrame(tauLauf); if (von === null || ziel <= von || A.ruhe || A.modus !== 'tisch' || A.S.nacht < 4) { b.textContent = zahl(ziel); return; }
+  const t0 = performance.now() + 260, d = 900; b.textContent = zahl(von); b.previousElementSibling.animate?.([{ transform: 'none' }, { transform: 'scale(1.35)', offset: .4 }, { transform: 'none' }], { duration: 620, delay: 200, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  const lauf = t => { const q = klemme((t - t0) / d), e = 1 - (1 - q) ** 3; b.textContent = zahl(von + (ziel - von) * e); if (q < 1 && tauDa === ziel) tauLauf = requestAnimationFrame(lauf); }; tauLauf = requestAnimationFrame(lauf);
+}
+
+export function leiste() {
+  const { S, zeig, werk } = A; if (!S) return;
+  const t = T(), F = R.falzeFrei(S), C = R.schnitteFrei(S), da = !!t.schnitte.length;
+  tauZeigen(S.tau); $('dicke').textContent = R.dickeText(S.falze);
+  $('k-tau').hidden = S.nacht < 4; $('k-blatt').hidden = S.nacht < 4; $('k-himmel').hidden = !S.album.length;
+  // Der Tropfen füllt sich bis zum nächsten Ausbau
+  const preise = Object.keys(R.AUSBAU).filter(a => S.ausbau[a] < R.AUSBAU[a].max).map(a => R.kosten(S, a)), billig = Math.min(...preise);
+  $('k-tau').style.setProperty('--voll', preise.length ? Math.min(1, S.tau / billig) : 1);
+  $('tau-punkt').hidden = !(preise.length && billig <= S.tau) || !!S.tag?.offen || !!zeig;
+  $('n-falten').innerHTML = kerben(t.falze.length, F); $('n-schneiden').innerHTML = kerben(t.schnitte.length, C);
+  $('w-falten').disabled = da || t.falze.length >= F; $('w-schneiden').disabled = t.schnitte.length >= C;
+  $('w-falten').classList.toggle('an', werk === 'falten'); $('w-schneiden').classList.toggle('an', werk === 'schneiden');
+  $('k-zurueck').disabled = !darfZurueck(); $('k-hoch').disabled = !da && !zeig;
+  $('k-lage').hidden = !(da && t.tiefe && t.schnitte.length < C) || S.nacht < 5;
+  $('k-hoch').classList.toggle('ruf', da && S.nacht < 3);
+  $('k-hoch').textContent = zeig ? 'Zurück zum Morgen' : S.tag?.offen ? 'Tagesmond aufhängen' : 'Mond aufhängen';
+  $('wuensche').innerHTML = S.nacht >= 4 && !S.tag?.offen && !zeig ? R.offeneWuensche(S).slice(0, 3).map(laterne).join('') : '';
+  const kopf = document.querySelector('header'); kopf.className = '';
+  for (const k of ['eng', 'enger']) if (kopf.scrollWidth > kopf.clientWidth + 1) kopf.className += ' ' + k;
+  const p = R.PAPIERE[S.papier];
+  $('papierzeile').innerHTML = S.tag?.offen ? `<b>Mond des Tages</b>, Versuch ${S.tag.versuche + 1} von 3` : S.nacht >= 6 ? `<b>${p.name}</b>: ${p.plus}${p.minus ? ', ' + p.minus : ''}` : '';
+}
+export const laterne = w => `<div class="laterne" style="--voll:${Math.min(1, w.ist / w.ziel).toFixed(3)}"><i></i><span>${esc(R.WUNSCHTEXT[w.art](w.ziel))}</span><b>${zahl(Math.min(w.ist, w.ziel))} von ${zahl(w.ziel)}</b></div>`;
+
+// Der Einstieg: eine Sache je Nacht
+export function lehre() {
+  const { S, zeig } = A; if (zeig || !S) return; geistSetzen(null);
+  const t = T(), marken = markenJetzt(), offen = S.pflanzen.filter(p => p.art === 'b' && !p.ruht);
+  if (S.tag?.offen) return sage('Überall auf der Welt heute dasselbe Land. Vier Falze, drei Schnitte.', 1);
+  if (S.nacht === 1) {
+    if (!t.falze.length) { geistSetzen({ art: 'falz', a: [offen[0].x, offen[0].y], b: [offen[1].x, offen[1].y] }); return sage('Der Mond ist ein Blatt Papier. Zieh die eine Blüte auf die andere.', 1); }
+    if (!t.schnitte.length) {
+      const m = marken.find(m => !m.zu);
+      if (m.alle.length < 2) return sage('Knapp daneben. Nimm den Falz zurück und zieh die eine Blüte genau auf die andere.', 1);
+      geistSetzen({ art: 'kreis', a: [m.x, m.y] }); return sage('Jetzt liegen sie aufeinander. Schneide im Kreis um sie herum.', 1);
+    }
+    return sage('Ein Schnitt, zwei Löcher. Häng deinen Mond auf.', 1);
+  }
+  if (S.nacht === 2) return sage(t.falze.length < 2 && !t.schnitte.length ? 'Heute zwei Falze. Leg möglichst viele offene Blüten aufeinander. Knospen ruhen.' : t.schnitte.length ? 'Du hast noch einen zweiten Schnitt, wenn du magst.' : 'Umkreise die Stelle, an der die meisten Blüten liegen.', 1);
+  if (S.nacht === 3) return sage('Licht auf leerem Boden lässt Neues keimen. Je größer die Löcher, desto schwächer leuchtet der Mond.', 1);
+  if (S.nacht === 4) return sage('Jeder erfüllte Wunsch faltet das große Blatt einmal mehr. Tau gibst du oben am Tropfen aus.', 1);
+  if (S.nacht === 5) return sage('Mit „Eine Lage auf“ klappst du zwischen zwei Schnitten auf.', 1);
+  if (S.nacht === 8) return sage('Zieh das Papier mit zwei Fingern größer, wenn du genau schneiden willst.', 1);
+  $('ui').classList.toggle('lang', S.land.nacht < 3);
+  sage(S.land.eig.map(e => R.EIGENHEITEN[e].name + (S.land.nacht < 3 ? ': ' + R.EIGENHEITEN[e].text : '')).join(S.land.nacht < 3 ? ' ' : ', '), 1);
+}

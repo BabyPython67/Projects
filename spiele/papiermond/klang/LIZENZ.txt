@@ -1,4 +1,0 @@
-Papiergeräusche aus zwei Paketen von Kenney (www.kenney.nl), Lizenz CC0 1.0 (gemeinfrei):
-RPG Sounds: https://opengameart.org/content/50-rpg-sound-effects
-Casino Audio 1.1: https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
-Mit ffmpeg nach MP3 gewandelt.
