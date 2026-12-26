@@ -140,8 +140,8 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
 /* ---------- Wunsch erfüllt, Ende ---------- */
 #feier{position:fixed;inset:0;z-index:4;background:var(--nacht);animation:blende .4s;overflow:hidden}#feier canvas{position:absolute;inset:0;width:100%;height:100%}
 .feiertext{position:absolute;left:0;right:0;top:61%;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:clamp(4px,1.2vh,12px);padding:6px calc(24px + var(--r)) calc(16px + var(--u)) calc(24px + var(--l));color:var(--hell);overflow:auto;isolation:isolate}
-#feier h2{font-size:clamp(32px,8.4vw,54px)}#feier p{font-size:var(--t3);max-width:26em;text-wrap:balance}#feier .dick{font:400 clamp(52px,min(15vw,11vh),110px)/1 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;text-shadow:0 0 40px color-mix(in srgb,var(--licht) 45%,#0000);animation:legen .5s 1.2s var(--takt) backwards}#feier .dick+p{animation:blende .5s 1.5s backwards}#feier .nacht{font:400 clamp(24px,3.4vw,40px) Schnitt,Averia,serif;color:#ffe9bd}#feier .nacht:empty{display:none}
-#feier .feiertext::before{content:"";position:absolute;inset:0;z-index:-1}#feier .haupt{flex:none;margin-top:clamp(4px,1.4vh,14px);min-width:180px}#feier.da .feiertext>*{animation:blende .9s backwards}#feier.ende .feiertext::before{background:linear-gradient(#0000,#040817e6 26%)}#feier.ende{background:#02040b}
+#feier h2{font-size:clamp(32px,8.4vw,54px)}#feier p{font-size:var(--t3);max-width:26em;text-wrap:balance}#feier .dick{font:400 clamp(52px,min(15vw,11vh),110px)/1 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;text-shadow:0 0 40px color-mix(in srgb,var(--licht) 45%,#0000);animation:legen .5s 1.2s var(--takt) backwards}#feier .dick+p{animation:blende .5s 1.5s backwards}#feier .nacht{position:absolute;left:50%;bottom:calc(5vh + var(--u));translate:-50%;padding:4px 26px 2px;font:400 clamp(30px,5vw,52px)/1.15 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;background:var(--faser),#0f1a33;clip-path:var(--kante);transition:opacity .6s;max-width:none}#feier .nacht.weg{opacity:0}#feier .nacht:empty{display:none}
+#feier .haupt{flex:none;margin-top:clamp(4px,1.4vh,14px);min-width:180px}#feier.da .feiertext>*{animation:blende .9s backwards}#feier.ende{background:#02040b}
 
 /* ---------- Titel ---------- */
 #start{position:fixed;inset:0;z-index:6;display:grid;place-items:end center;padding:calc(20px + var(--o)) 24px calc(5vh + var(--u));text-align:center;background:linear-gradient(#0000 40%,color-mix(in srgb,var(--nacht) 88%,#0000) 84%)}
@@ -151,7 +151,7 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
 
 /* ---------- Quer: links das Blatt, rechts die Bedienung ---------- */
 @media (min-aspect-ratio:1/1){
-  #feier .feiertext{left:48%;top:0;padding-left:7%}#feier .feiertext::before,#feier.ende .feiertext::before{background:linear-gradient(90deg,#0000,color-mix(in srgb,var(--nacht) 88%,#0000) 24%)}
+  .feiertext{left:auto;right:calc(3.5vw + var(--r));top:50%;bottom:auto;translate:0 -50%;width:min(39vw,480px);max-height:94%;padding:clamp(14px,3.4vh,34px) clamp(16px,2.6vw,34px) clamp(16px,3.6vh,34px)}#feier:not(.ende) .feiertext{background:var(--faser),linear-gradient(178deg,var(--karte2),var(--karte) 38%);clip-path:polygon(0 1.5%,34% 0,67% 1.2%,98.6% 0,100% 4%,99.2% 52%,100% 97%,61% 100%,30% 98.8%,1% 100%,0 60%)}
   #ui{grid-template:"k k" auto "f h" auto "f l" 1fr / 1fr clamp(236px,28vw,350px);column-gap:18px}
   #feld{grid-row:2/4}
   #hinweis{text-align:left;justify-self:stretch;text-wrap:pretty;align-self:start;min-height:84px;padding-top:18px}
