@@ -8,6 +8,7 @@
   --t1:15px;--t2:18px;--t3:20px;--z1:20px;--z2:28px;--z3:46px;--takt:cubic-bezier(.2,.85,.25,1);
   --o:env(safe-area-inset-top);--u:env(safe-area-inset-bottom);--l:env(safe-area-inset-left);--r:env(safe-area-inset-right);
   /* von Hand geschnittene Kanten */
+  --bluete:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='6.3' rx='3.5' ry='5.6' transform='rotate(0 12 12)'/%3E%3Cellipse cx='12' cy='6.3' rx='3.5' ry='5.6' transform='rotate(72 12 12)'/%3E%3Cellipse cx='12' cy='6.3' rx='3.5' ry='5.6' transform='rotate(144 12 12)'/%3E%3Cellipse cx='12' cy='6.3' rx='3.5' ry='5.6' transform='rotate(216 12 12)'/%3E%3Cellipse cx='12' cy='6.3' rx='3.5' ry='5.6' transform='rotate(288 12 12)'/%3E%3C/svg%3E");
   --kante:polygon(0 5%,1.5% 0,34% 2.5%,67% 0,98.6% 3%,100% 9%,99.2% 52%,100% 94%,98% 100%,61% 97.5%,30% 100%,2% 97%,0 91%,.8% 46%);
   --tropfen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.500c4.600 6 7.600 9.900 7.600 13.400a7.600 7.600 0 0 1-15.200 0C4.400 11.400 7.400 7.500 12 1.500Z'/%3E%3C/svg%3E");
   --laterne:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 30'%3E%3Cpath d='M8 0h8v3H8zM6 4h12c4 5 4 14 0 19H6C2 18 2 9 6 4zM8 24h8v2H8zM11 26h2v4h-2z'/%3E%3C/svg%3E")
@@ -77,10 +78,13 @@ h2{font-size:32px;line-height:1.05;text-wrap:balance}h3{font-size:23px;line-heig
 .lauf{overflow:auto;min-height:90px;margin:0 -16px;padding:0 16px;flex:0 1 auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.lauf.mehr{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0000);mask-image:linear-gradient(#000 calc(100% - 34px),#0000)}#papierwahl,#m-knoepfe{flex:none}#morgen h3{margin:12px 0 8px}
 .ertrag{display:flex;align-items:baseline;gap:10px}.ertrag b,.riesig{font-size:62px;line-height:.95;background:linear-gradient(#fffdf4,var(--licht) 55%,var(--warm));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--licht) 45%,#0000))}.ertrag span{font:400 26px Schnitt,Averia,serif;color:var(--licht)}
 .dazu{color:var(--gruen);line-height:1.3}.dazu .rekord{color:var(--warm)}.dazu span+span{margin-left:14px}
-.rechnung{display:grid;gap:2px 18px;margin:8px 0 0}.rechnung.viele{grid-template-columns:1fr 1fr}.rechnung.viele .mal{grid-column:1/-1}
+.rechnung{container-type:inline-size;display:grid;gap:2px 18px;margin:8px 0 0}.rechnung.viele{grid-template-columns:1fr 1fr}.rechnung.viele .mal{grid-column:1/-1}
 .zeile{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:11px;align-items:center;min-height:38px;opacity:.28;transition:opacity .3s}
 .zeile.da,.fertig .zeile{opacity:1}.zeile.leer.da,.fertig .zeile.leer{opacity:.7}
 .zeile>b{font-size:23px;white-space:nowrap}.zeile em{font-style:normal;display:block;font-size:var(--t1);color:var(--leise);line-height:1.2}.zeile em.schlecht{color:var(--rot)}.mal>b{color:var(--licht)}.zeile>b{text-align:right}.zeile>b small{display:block;font:400 13px/1 Averia,Georgia,serif;color:var(--leise);margin-top:1px}
+.zeile>b small.schlecht{color:var(--rot)}.zeile .bl{display:none;width:17px;height:17px;margin:0 0 -2px 4px;background:var(--warm);-webkit-mask:var(--bluete) center/contain no-repeat;mask:var(--bluete) center/contain no-repeat}
+/* Viele Schnitte auf schmalem Raum: eine Blüte statt des Worts, damit zwei Spalten nebeneinander passen */
+@container (max-width:430px){.viele .wort{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.viele .bl{display:inline-block}.viele small.hinweis{display:none}}
 .viele .zeile{grid-template-columns:26px minmax(0,1fr) auto;gap:8px;min-height:32px}.viele .zeile>b{font-size:19px}.viele .form{width:26px;height:26px}
 .form{width:34px;height:34px;overflow:visible}.form path{fill:color-mix(in srgb,var(--licht) 24%,var(--karte));stroke:color-mix(in srgb,var(--licht) 50%,var(--karte));stroke-width:3;stroke-linejoin:round;transition:fill .3s}.da .form path,.fertig .form path{fill:#fff6de;stroke:var(--licht);filter:drop-shadow(0 0 7px var(--licht))}.leer .form path{fill:color-mix(in srgb,var(--licht) 30%,var(--karte))!important;filter:none!important}
 .mondlein{width:28px;height:28px;margin:0 3px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fffaf0,var(--licht) calc(30% + var(--hell)*40%),var(--warm));box-shadow:0 0 calc(3px + var(--hell)*16px) var(--licht);--hell:.5}

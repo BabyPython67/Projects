@@ -19,7 +19,7 @@ import * as K2 from './kern.js';
 export function rat(e) { // woran es lag, das Teuerste zuerst
   const l = [], st = Object.values(e.status), n = x => st.filter(y => y === x).length;
   e.schnitte.forEach((k, i) => { if (k.geweckt.length && k.treffer.length > 1) l.push([k.summe * (k.treffer.length - 1) * e.mal, `Schnitt ${i + 1} hat einen Schläfer geweckt. Seine Kette riss, sonst hätte sie ×${k.treffer.length} gezählt.`]); });
-  if (e.hell < .75) l.push([e.tau * (1 / e.hell - 1) * .6, `Der Mond war weit offen, Leuchtkraft nur ×${komma(e.hell)}. ${e.neu?.length ? 'Gut zum Säen. Für viel Tau' : 'Für mehr Tau'} schneide enger um die Blüten.`]);
+  if (e.hell < .75) l.push([e.tau * (1 / e.hell - 1) * .6, `Der Mond war weit offen, Leuchtkraft nur ×${faktor(e.hell)}. ${e.neu?.length ? 'Gut zum Säen. Für viel Tau' : 'Für mehr Tau'} schneide enger um die Blüten.`]);
   if (n('knapp')) l.push([n('knapp') * e.tau / Math.max(2, e.blueten), n('knapp') === 1 ? 'Eine Blüte wurde nur gestreift. Sie zählt erst, wenn sie fast ganz im Loch liegt.' : `${n('knapp')} Blüten wurden nur gestreift. Sie zählen erst, wenn sie fast ganz im Loch liegen.`]);
   const dunkel = e.vorher.filter(p => p.art === 'b' && !p.ruht && e.status[p.id] === 'dunkel').length;
   if (dunkel > 1) l.push([dunkel * e.tau / Math.max(2, e.blueten) * .7, `${dunkel} offene Blüten blieben im Dunkeln. Such Falze, die mehr davon aufeinanderlegen.`]);
@@ -30,7 +30,7 @@ export function rat(e) { // woran es lag, das Teuerste zuerst
   if (n('verbrannt')) l.push([e.tau * .1, 'Ein Glimmerpilz stand im Licht und verging. Er will dicht daneben stehen.']);
   l.sort((a, b) => b[0] - a[0]); return l.slice(0, 2).map(x => x[1]);
 }
-const faktor = x => x < 10 ? komma(x, 2) : zahl(x);
+const kurz = (x, n) => komma(x, n).replace(/,?0+$/, ''), faktor = x => x < 1 ? kurz(x, 3) : x < 10 ? kurz(x, 2) : x < 100 ? kurz(x, 1) : zahl(x); // genau genug, dass man nachrechnen kann
 const malText = (e, S) => { const l = ['Papier', S.falze ? 'Blatt' : '', e.ausbauVorher.licht ? 'Mondlicht' : '', ['wind', 'wald'].some(x => R.eig(S, x)) ? 'Land' : ''].filter(Boolean); return l.join(', '); };
 
 let letzter = null, uhren = [], fertigMachen = null;
@@ -40,11 +40,11 @@ const spaeter = (f, ms) => uhren.push(setTimeout(f, ms));
 export function morgen() {
   const { S, N } = A, e = N.e, tag = e.tag, h = $('morgen'), tipps = rat(e); letzter = e; uhren.forEach(clearTimeout); uhren = [];
   const rekord = !tag && S.nacht > 4 && e.tau >= S.best.tau && e.tau, viele = e.schnitte.length > 3, rest = e.mal / e.hell;
-  const bluete = k => k.treffer.length ? `${k.treffer.length} ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}` : 'nur Boden';
+  const bluete = k => k.treffer.length ? `${k.treffer.length}<span class="wort"> ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}</span><i class="bl"></i>` : 'nur Boden';
   const keime = e.neu?.length || 0, dazu = [rekord ? '<span class="rekord">So viel wie noch nie</span>' : '', keime ? `<span>${keime} ${keime === 1 ? 'neuer Keim' : 'neue Keime'}</span>` : ''].filter(Boolean), erster = e.schnitte.findIndex(k => k.treffer.length);
   h.innerHTML = `<div class="lauf">
     <p class="ertrag"><b id="m-zahl">0</b><span>${tag ? 'im Mond des Tages' : 'Tau'}</span></p>${dazu.length ? `<p class="dazu">${dazu.join('')}</p>` : ''}
-    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i].poly)}<span>${bluete(k)}${k.geweckt.length ? `<em class="schlecht">${viele ? 'gerissen' : 'Kette gerissen'}</em>` : ''}</span><b>${k.treffer.length ? `${zahl(k.summe)} × ${String(k.kette).replace('.', ',')}${i === erster ? '<small>Wert × Kette</small>' : ''}` : ''}</b></div>`).join('')}
+    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i].poly)}<span>${bluete(k)}${k.geweckt.length && !viele ? '<em class="schlecht">Kette gerissen</em>' : ''}</span><b>${k.treffer.length ? `${k.summe < 1000 && k.summe % 1 ? komma(k.summe) : zahl(k.summe)} × ${String(k.kette).replace('.', ',')}${viele && k.geweckt.length ? '<small class="schlecht">gerissen</small>' : i === erster ? '<small class="hinweis">Wert × Kette</small>' : ''}` : ''}</b></div>`).join('')}
       <div class="zeile mal"><i class="mondlein" style="--hell:${Math.min(1, e.hell / 3).toFixed(2)}"></i><span>Leuchtkraft</span><b>× ${faktor(e.hell)}</b></div>
       ${tag || Math.abs(rest - 1) < .005 ? '' : `<div class="zeile mal"><i class="blaettlein"></i><span>${malText(e, S)}</span><b>× ${faktor(rest)}</b></div>`}</div>
     <div class="rat">${tipps.length ? tipps.map(t => `<p>${t}</p>`).join('') : '<p class="gut">Sauber geschnitten.</p>'}${tag ? '<p id="meister" class="klein">Ich rechne nach, was möglich war …</p>' : ''}${tag && e.gab ? `<p class="gut">Dafür kommen ${zahl(e.gab)} Tau in dein Land.</p>` : ''}</div></div>

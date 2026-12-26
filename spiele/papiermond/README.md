@@ -188,8 +188,9 @@ Bis zur Veröffentlichung fehlt: eine Runde auf einem echten iPad, vier bis fün
 | `geo.js`, `regeln.js`, `bot.js`, `stand.js` | Falten und Schneiden, alle Spielregeln, der Mitspieler, Speichern und Sicherungscode |
 | `buehne.js`, `einfach.js` | Zeichnen mit der Grafikkarte (WebGL 2, ohne Bibliothek) und der Ersatz für Geräte ohne |
 | `ort.js`, `szene.js`, `pflanzen.js`, `papier.js`, `bild.js`, `malen.js`, `ueber.js` | Land, Himmel, Pflanzen, gewölbtes Blatt, Mond, Malhilfen, Meldungen über dem Bild |
+| `gesicht.js` | welche Farben, Höhen, Pflanzen und Töne zu welchem Land gehören |
 | `titel.js`, `tisch.js`, `nacht.js`, `morgen.js` | die vier Szenen |
-| `feier.js`, `stapel.js`, `ansicht.js` | erfüllte Wünsche und das große Blatt, Standbilder der Szene für Karten und zum Teilen |
+| `feier.js`, `stapel.js`, `vergleich.js`, `umzug.js`, `ansicht.js` | erfüllte Wünsche und das große Blatt, die Dinge daneben, der Weg ins nächste Land, Standbilder der Szene für Karten und zum Teilen |
 | `leiste.js`, `boegen.js`, `schmuck.js`, `kern.js` | Kopfleiste und Werkzeuge, Karten, ihre Bilder, gemeinsamer Zustand |
 | `klang.js`, `spiel.js` | Ton, Ablauf |
 
