@@ -14,7 +14,8 @@ import { A, $, T, PRUEF, arg, jetzt, zahl } from './kern.js';
 import { bogenAuf, bogenZu, bogenOffen, einrichten as bogenEinrichten } from './boegen.js';
 import { sage, leiste, lehre } from './leiste.js';
 import * as Ti from './tisch.js';
-import { hochMitIhm, nachtZeichnen, nachtMasse, nachtEnde } from './nacht.js';
+import { hochMitIhm, nachtZeichnen, nachtMasse, nachtEnde, platzImBild } from './nacht.js';
+import { umziehen, umzugZeichnen } from './umzug.js';
 import { papierNehmen, feiern, finale, letzterMorgen, platzSuchen, tagesMeister } from './morgen.js';
 import { startBauen, startZeichnen } from './titel.js';
 import { landschaft, landZu } from './ansicht.js';
@@ -65,7 +66,12 @@ function neueArten() { // Neues stellt sich einmal vor
 }
 function weiterOderTisch() { tischAuf(); if (A.S.falze >= R.MOND_FALZE && !A.S.ende) { bogenZu(); finale(() => { $('feier').hidden = true; offenes(); }); } else offenes(); }
 function offenes() { const { S } = A; if (begruessen()) return; if (S.wahl) bogenAuf('weiter'); else if (S.angebot.length && !T().falze.length && !T().schnitte.length && !S.tag?.offen && !bogenOffen()) bogenAuf('papier'); }
-export function weiterziehen(nr, e) { if (!R.weiterziehen(A.S, nr, e)) return; sichern(); $('bogen').scrollTop = 0; bogenZu(); K.stimmung(A.S.land.nr); tischAuf(); offenes(); }
+export function weiterziehen(nr, e) {
+  const { S, W, H } = A; if (!S.wahl) return; const mond = S.album[nr] || S.album[S.album.length - 1], m = platzImBild(W, H);
+  const alt = A.ruhe ? null : standbild(() => landschaft(cv, { ...S, tag: null }, mond, W, H, { ...m, p: Math.min(1.5, A.P * guete), ohneMond: true }));
+  if (!R.weiterziehen(S, nr, e)) return; sichern(); $('bogen').scrollTop = 0; bogenZu(); nachtEnde(); $('morgen').hidden = true; $('ui').classList.add('weg'); K.stimmung(S.land.nr);
+  szenenWechsel(); Ti.einpassen(true); umziehen({ alt, mond, danach: () => { tischAuf(); offenes(); } });
+}
 
 // ---------- Standbilder ----------
 // Die große Bühne malt kurz etwas anderes und steht danach wieder da wie vorher
@@ -113,6 +119,7 @@ function bild(t) {
     if (A.modus === 'start') startZeichnen(t);
     else if (A.modus === 'nacht' && A.N) { nachtZeichnen(Math.min(260, echt) * tempo, Math.min(60, echt)); gueteWaechter(echt); }
     else if (A.modus === 'morgen') { if (A.N && !(A.ruhe && !A.dreck)) { A.dreck = false; nachtZeichnen(0, Math.min(60, echt)); gueteWaechter(echt); } }
+    else if (A.modus === 'umzug') umzugZeichnen(dt);
     else Ti.tischZeichnen(dt);
   } finally { requestAnimationFrame(bild); }
 }
@@ -146,6 +153,6 @@ if (PRUEF) window.papiermond = {
 anfang();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   let hatte = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hatte) { hatte = true; return; } const w = () => { if (A.modus === 'nacht' || A.modus === 'auf' || Ti.beschaeftigt() || A.zeig) return setTimeout(w, 800); sichern(); location.reload(); }; w(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hatte) { hatte = true; return; } const w = () => { if (['nacht', 'auf', 'umzug'].includes(A.modus) || Ti.beschaeftigt() || A.zeig) return setTimeout(w, 800); sichern(); location.reload(); }; w(); });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { if (!r) return; const p = () => r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) p(); }); setInterval(p, 18e5); }).catch(() => {});
 }

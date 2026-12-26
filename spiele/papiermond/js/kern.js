@@ -5,7 +5,7 @@ export const $ = i => document.getElementById(i);
 export const arg = new URLSearchParams(location.search), PRUEF = arg.has('pruefen');
 export const A = {
   S: null, W: 0, H: 0, P: 1, feld: { x: 0, y: 0, w: 1, h: 1 }, quer: false,
-  modus: 'start', // start, tisch, auf, nacht, morgen
+  modus: 'start', // start, tisch, auf, nacht, morgen, umzug
   werk: 'falten', verlauf: [], zeig: null, N: null, dreck: true, versatz: 0,
   blick: { x: 0, y: 0, s: 100 }, ziel: { x: 0, y: 0, s: 100 },
   ruhe: matchMedia('(prefers-reduced-motion:reduce)').matches

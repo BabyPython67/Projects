@@ -50,10 +50,12 @@ function nachtBeginn() {
 export function nachtEnde() { const N = A.N; if (!N) return; Z.weg(N.mond, N.insel); Z.wegT(N.licht); Z.wolkeWeg(N.stern); Z.zwischenbildWeg(N.strahl); Z.zwischenbildWeg(N.unten); A.N = null; O.leeren(); tischLeeren(); }
 
 // Wo Mond und Land hängen: hochkant übereinander, quer mit mehr Land
+export function platzImBild(W, H) {
+  const quer = W > H * 1.05; return { R: quer ? Math.min(W * .33, H * .6) : Math.min(W * .47, H * .33), gx: W / 2, gy: quer ? H * .755 : H * .7, r: quer ? H * .192 : Math.min(W * .34, H * .175), mx: W / 2, my: quer ? H * .24 : H * .29 };
+}
 export function nachtMasse() {
-  const N = A.N, { W, H } = A, quer = W > H * 1.05; if (!N) return;
-  const R = quer ? Math.min(W * .33, H * .6) : Math.min(W * .47, H * .33), r = quer ? H * .192 : Math.min(W * .34, H * .175);
-  N.m = { R, gx: W / 2, gy: quer ? H * .755 : H * .7, r, mx: W / 2, my: quer ? H * .24 : H * .29 }; N.quer = quer; N.von = N.nach = null; N.weg = 1; festWeg(N);
+  const N = A.N, { W, H } = A; if (!N) return;
+  N.m = platzImBild(W, H); N.quer = W > H * 1.05; N.von = N.nach = null; N.weg = 1; festWeg(N);
 }
 const festWeg = N => { Z.zwischenbildWeg(N.strahl); Z.zwischenbildWeg(N.unten); N.strahl = N.unten = null; };
 // Kommt die Morgenkarte, fährt die Kamera so weit zurück, dass Mond und Land im freien Teil ganz zu sehen sind
