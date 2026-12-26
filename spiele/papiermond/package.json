@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node werkzeug/server.mjs 8080",
     "fassung": "node werkzeug/fassung.mjs",
-    "test": "npm run test:logik && npm run test:browser",
+    "test": "node werkzeug/pruefen.mjs",
     "test:logik": "node --test test/logik.test.mjs",
     "test:browser": "node --test --test-concurrency=1 test/browser.test.mjs",
     "messen": "node werkzeug/messen.mjs"

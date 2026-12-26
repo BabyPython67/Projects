@@ -35,15 +35,15 @@ export function zurueck() { // war das Spiel zu, im Hintergrund oder lag es offe
 export function begruessen() { if (!rueckkehr || bogenOffen()) return false; const w = rueckkehr; rueckkehr = null; bogenAuf('wieder', w); return true; }
 
 // ---------- Maße und Schärfe ----------
-let guete = 1; // sinkt von selbst, wenn das Gerät nicht mitkommt
+let guete = PRUEF && +arg.get('guete') || 1; // sinkt von selbst, wenn das Gerät nicht mitkommt
 function messen() {
   A.W = innerWidth; A.H = innerHeight; A.P = Math.min(2, devicePixelRatio || 1); A.quer = A.W > A.H * 1.05; schaerfeSetzen(); O.groesse();
   const r = $('feld').getBoundingClientRect(); A.feld = { x: r.left, y: r.top, w: r.width, h: r.height };
   szenenWechsel(); if (A.modus === 'start') return startBauen(); if (A.N) { nachtMasse(); platzSuchen(); } Ti.einpassen(true); Ti.neuMalen();
 }
-function schaerfeSetzen() { Z.groesse(A.W, A.H, Math.max(.6, A.P * guete)); A.dreck = true; }
+function schaerfeSetzen() { Z.groesse(A.W, A.H, Math.max(PRUEF ? .2 : .6, A.P * guete)); A.dreck = true; }
 export function szenenWechsel() { M.faerben(A.S); Y.vorbereiten(A.S, A.W, A.H, A.P); }
-let traege = 0, bilder = 0, probe = null, faellig = 0;
+let traege = 0, bilder = 0, probe = PRUEF && arg.has('guete') ? 'fest' : null, faellig = 0;
 function gueteWaechter(ms) { // im Mittel zu langsam: weniger Punkte rechnen, nie weniger Spiel
   if (ms > 300 || faellig || probe === 'fest') return; traege += ms; if (++bilder < 24) return; const mittel = traege / bilder; traege = bilder = 0;
   if (probe && mittel > probe.mittel * .88) { faellig = probe.guete; probe = 'fest'; return; } // hat nichts gebracht (etwa Stromsparmodus mit 30 Bildern): zurück
