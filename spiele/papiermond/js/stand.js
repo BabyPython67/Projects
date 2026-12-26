@@ -2,8 +2,9 @@
 import { neuesSpiel, FASSUNG, leererAusbau, tischLeeren } from './regeln.js';
 
 const Q = 2000, FQ = 1e8;
-const polyRein = p => p.flatMap(q => [Math.round(q[0] * Q), Math.round(q[1] * Q)]);
-const polyRaus = a => { const p = []; for (let i = 0; i + 1 < a.length; i += 2) p.push([a[i] / Q, a[i + 1] / Q]); return p; };
+// Punkte als Schritte vom vorigen Punkt: kleine Zahlen, kürzerer Sicherungscode
+const polyRein = p => { let x = 0, y = 0; return p.flatMap(q => { const a = Math.round(q[0] * Q), b = Math.round(q[1] * Q), l = [a - x, b - y]; x = a; y = b; return l; }); };
+const polyRaus = a => { const p = []; let x = 0, y = 0; for (let i = 0; i + 1 < a.length; i += 2) p.push([(x += a[i]) / Q, (y += a[i + 1]) / Q]); return p; };
 const falzRein = f => [Math.round(f.nx * FQ), Math.round(f.ny * FQ), Math.round(f.d * FQ)];
 const falzRaus = a => ({ nx: a[0] / FQ, ny: a[1] / FQ, d: a[2] / FQ });
 const mondRein = m => m && { ...m, falze: m.falze.map(falzRein), schnitte: m.schnitte.map(s => [s.tiefe, ...polyRein(s.poly)]) };

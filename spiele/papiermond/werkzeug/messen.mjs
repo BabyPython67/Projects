@@ -1,22 +1,27 @@
-// Simulation: node werkzeug/messen.mjs [Nächte] [Läufe] [Art,Art]
-import * as R from '../js/regeln.js';
-import { nachtSpielen } from '../js/bot.js';
-const [, , N = '120', L = '2', A = 'klug,mittel,wahllos', V = ''] = process.argv;
-for (const art of A.split(',')) for (let l = 0; l < +L; l++) {
-  const s = R.neuesSpiel(100 + l), z = { rng: 7 + l }, r = R.zufall(z);
-  const t0 = Date.now(), landAb = [1], falzAb = [], neu = []; let letztNeu = 1, durst = 0, wo = 0;
-  const merke = (n, was) => { neu.push(n + ':' + was); if (n - letztNeu > durst) { durst = n - letztNeu; wo = letztNeu; } letztNeu = n; };
-  let arten = new Set(['b']), gr = 0, pap = new Set(), nr = 1, spur = [];
-  while (s.nacht <= +N) {
-    const n = s.nacht, vor = { ...s.ausbau };
-    const e = nachtSpielen(s, art, r);
-    for (const p of s.pflanzen) if (!arten.has(p.art)) { arten.add(p.art); merke(n, p.art); }
-    if (s.nebel.length && !arten.has('n')) { arten.add('n'); merke(n, 'nebel'); }
-    for (const a in vor) if (s.ausbau[a] > vor[a]) merke(n, a + s.ausbau[a]);
-    for (const w of e.erfuellt) { falzAb.push(n); merke(n, 'Wunsch-' + w.art); }
-    if (s.land.nr !== nr) { nr = s.land.nr; landAb.push(n); merke(n, 'LAND' + nr); }
-    if (V) spur.push(`${n} L${s.land.nr} g${s.ausbau.land} pfl${s.pflanzen.length} kette${e.kette} hell${e.hell.toFixed(1)} tau${e.tau} ${e.mond.papier} [${R.offeneWuensche(s).map(w => w.art + w.ziel + '/' + w.ist)}]`);
+// Simulation über die geplante Spieldauer: node werkzeug/messen.mjs [Nächte] [Läufe] [Art,Art]
+// Ausgabe je Spielweise: erreichte Falze, wann Neues zum ersten Mal kommt, längste Strecke ohne Neues.
+import * as R from '../js/regeln.js'; import { nachtSpielen } from '../js/bot.js';
+const [, , N = '330', L = '6', A = 'klug,mittel,wahllos'] = process.argv, mitte = l => l.slice().sort((a, b) => a - b)[l.length >> 1], NAME = { s: 'Schläfer', p: 'Glimmerpilz', z: 'Zwillinge', g: 'Glühwürmchen', k: 'Königin', n: 'Nebel' };
+for (const art of A.split(',')) {
+  const zeilen = [], erst = {}, wegs = {};
+  for (let l = 0; l < +L; l++) {
+    const s = R.neuesSpiel(100 + l), r = R.zufall({ rng: 7 + l }), da = new Set(), wann = [1]; let durst = 0, letzt = 1, echt = 1, echtDurst = 0;
+    const neu = (n, was) => { if (!da.has(was)) { da.add(was); (erst[was] ||= []).push(n); } };
+    while (s.nacht <= +N) {
+      const n = s.nacht, vor = { ...s.ausbau }, nr = s.land.nr, e = nachtSpielen(s, art, r); let was = 0, gross = 0;
+      for (const p of s.pflanzen) if (NAME[p.art] && !da.has(NAME[p.art])) { neu(n, NAME[p.art]); was = gross = 1; } if (s.nebel.length && !da.has('Nebel')) { neu(n, 'Nebel'); was = gross = 1; }
+      for (const p of s.angebot) if (!da.has('Papier ' + p)) { neu(n, 'Papier ' + p); was = gross = 1; }
+      for (const a in vor) if (s.ausbau[a] > vor[a]) was = 1; if (e.erfuellt.length) was = gross = 1; if (s.land.nr !== nr) { was = gross = 1; wann.push(n); neu(n, 'Land ' + s.land.nr); }
+      if (s.falze >= 42) neu(n, 'Falz 42');
+      if (was) { durst = Math.max(durst, n - letzt); letzt = n; } if (gross) { echtDurst = Math.max(echtDurst, n - echt); echt = n; }
+      if ([10, 30, 60, 120, 170, 240, 330].includes(n)) (wegs[n] ||= []).push(s.falze);
+    }
+    durst = Math.max(durst, +N - letzt); echtDurst = Math.max(echtDurst, +N - echt); zeilen.push({ f: s.falze, durst, echtDurst, k: s.best.kette, t: s.best.tau, wann });
   }
-  console.log(`${art} #${l}: Falze ${s.falze}, Land ${s.land.nr} ab ${landAb}, beste Kette ${s.best.kette}, bester Tau ${R.zahl(s.best.tau)}, Durststrecke ${durst} (ab ${wo}), ${((Date.now() - t0) / +N).toFixed(0)} ms/Nacht`);
-  if (V) { console.log(spur.join('\n')); console.log(neu.join(' ')); }
+  console.log(`\n${art}: Falze nach ${N} Nächten ${zeilen.map(z => z.f).join(', ')} (Mitte ${mitte(zeilen.map(z => z.f))})`);
+  console.log(`  Falze unterwegs (Mitte): ${Object.entries(wegs).map(([n, l]) => `Nacht ${n}: ${mitte(l)}`).join(', ')}`);
+  console.log(`  längste Kette (Mitte) ${mitte(zeilen.map(z => z.k))}, beste Nacht (Mitte) ${R.zahl(mitte(zeilen.map(z => z.t)))} Tau`);
+  console.log(`  längste Strecke ohne Kauf, Wunsch oder Neues: ${zeilen.map(z => z.durst).join(', ')} Nächte`);
+  console.log(`  längste Strecke ohne Wunsch, Land oder neue Art: ${zeilen.map(z => z.echtDurst).join(', ')} Nächte`);
+  console.log(`  zum ersten Mal (Mitte, Läufe): ${Object.entries(erst).map(([w, l]) => [w, mitte(l), l.length]).sort((a, b) => a[1] - b[1]).map(([w, n, z]) => `${w} ${n}${z < +L ? ` (${z}/${L})` : ''}`).join(' · ')}`);
 }

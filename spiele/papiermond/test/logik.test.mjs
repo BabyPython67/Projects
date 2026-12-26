@@ -36,6 +36,16 @@ test('Je mehr offen, desto schwächer; Wasser zählt nicht', () => {
   const s = leer(), klein = R.scheinen(s, mond([], [G.kreis(0, 0, .3)])), gross = R.scheinen(s, mond([], [G.kreis(0, 0, .7)])); assert.ok(klein.hell > gross.hell * 3);
   s.land.wasser = mond([], [G.kreis(0, 0, .5)]); assert.ok(R.scheinen(s, mond([], [G.kreis(0, 0, .3)])).hell === 3);
 });
+test('Nachtfalter: Treffer in Folge verdoppeln, eine dunkle Nacht setzt zurück, er folgt der letzten Blüte', () => {
+  const s = leer(); s.land.nr = 7; s.ausbau.land = 1; s.pflanzen.push(R.pflanze(s, 'f', .5, .4, { lv: 2 }), R.pflanze(s, 'b', .3, .4)); const h = (x, y, r) => { s.tisch = { falze: [], schnitte: [{ poly: G.kreis(x, y, r), tiefe: 0 }], tiefe: 0, frei: 0 }; return R.aufhaengen(s, 0); }; const f = s.pflanzen[0], w = R.wert(s, f);
+  h(.4, .4, .3); assert.equal(f.lv, 3); assert.equal(R.wert(s, f), 2 * w); assert.ok(Math.hypot(f.x - .3, f.y - .4) < .4); h(f.x > 0 ? -.8 : .8, 0, .05); assert.equal(f.lv, 0);
+});
+test('Zählblume geht nur beim richtigen Schnitt auf', () => {
+  const s = leer(); s.pflanzen.push(R.pflanze(s, 'u', .4, 0, { nr: 2 })); const a = G.kreis(.4, 0, .15), b = G.kreis(-.4, 0, .15); assert.equal(R.scheinen(s, mond([], [a, b])).status[s.pflanzen[0].id], 'falsch'); assert.equal(R.scheinen(s, mond([], [b, a])).status[s.pflanzen[0].id], 'auf');
+});
+test('Wer an der Großen Nacht hängt, dem kommt sie entgegen', () => {
+  const s = leer(); R.neueWuensche(s); s.wunsch.slice(0, 5).forEach(w => { w.ok = 1; }); const w = s.wunsch.at(-1), z = w.ziel, e = { tau: 10, schnitte: [], status: {}, kette: 0 }; for (let i = 0; i < 3; i++) R.wuenschePruefen(s, e); assert.equal(w.ziel, z); for (let i = 0; i < 10; i++) R.wuenschePruefen(s, e); assert.ok(w.ziel < z * .6);
+});
 test('Pilz, Zwillinge, Glühwürmchen, Königin und Nebel halten ihre Regel', () => {
   let s = leer(); s.pflanzen.push(R.pflanze(s, 'p', .28, 0)); assert.equal(R.scheinen(s, mond([], [G.kreis(0, 0, .15)])).status[s.pflanzen[0].id], 'auf'); assert.equal(R.scheinen(s, mond([], [G.kreis(.28, 0, .15)])).status[s.pflanzen[0].id], 'verbrannt');
   s = leer(); s.pflanzen.push(R.pflanze(s, 'z', -.5, 0, { paar: 1 }), R.pflanze(s, 'z', .5, 0, { paar: 1 })); assert.equal(R.scheinen(s, mond([], [G.kreis(.5, 0, .15), G.kreis(-.5, 0, .15)])).blueten, 0); assert.equal(R.scheinen(s, mond([G.falzVon([-.5, 0], [.5, 0])], [G.kreis(.5, 0, .15)])).blueten, 2);

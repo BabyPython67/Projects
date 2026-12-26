@@ -16,7 +16,7 @@ test('Handy, per Touch: vom Start mit der gezeigten Geste bis Nacht 6, neu laden
   await H.tippen('#k-hoch'); await p.waitForSelector('#morgen:not([hidden])', { timeout: 60000 }); assert.match(await p.textContent('#morgen'), /2 Blüten/); await H.weiter();
   while ((await kern(p)).nacht < 6) { await H.nacht(); assert.deepEqual(await ueberlauf(p), []); await H.weiter(); }
   await H.nacht('tisch'); const vor = await kern(p); assert.ok(vor.tau > 0 && vor.album >= 4 && !vor.tisch.startsWith('0'));
-  await p.reload(); await H.tippen('#k-start'); await H.bereit(); assert.deepEqual(await kern(p), vor); assert.deepEqual(o.fehler, []); await o.x.close();
+  await p.reload(); await H.tippen('#k-start'); await H.bereit(); assert.deepEqual(await kern(p), vor); await H.tippen('#k-zurueck'); assert.notEqual((await kern(p)).tisch, vor.tisch, 'Zurücknehmen geht auch nach dem Neuladen'); assert.deepEqual(o.fehler, []); await o.x.close();
 });
 test('Handy: Safari beendet die Seite mitten in der Nacht, der Ertrag ist trotzdem da', { timeout: 120000 }, async () => {
   const o = await seite(390, 844, true), { p, H } = o; await start(o); await H.nacht('tisch'); await H.tippen('#k-hoch'); await p.waitForFunction(() => papiermond.modus === 'nacht', null, { timeout: 30000 }); const tau = await p.evaluate(() => papiermond.stand.tau); assert.ok(tau > 0);
@@ -30,10 +30,11 @@ test('Computer, mit der Maus: spielen, kaufen, zurücknehmen, Alternative ansehe
   if (await p.evaluate(() => document.querySelector('#morgen').hidden)) { assert.match(await p.textContent('#hinweis'), /statt/); await H.warte(800); await p.click('#k-hoch'); await p.waitForSelector('#morgen:not([hidden])'); }
   assert.deepEqual(await ueberlauf(p), []); if (!await p.evaluate(() => papiermond.stand.wahl)) { await H.weiter(); await p.click('#k-himmel'); await p.locator('.monde button').first().click(); await H.warte(700); assert.match(await p.textContent('#bogen'), /Löcher/); } assert.deepEqual(o.fehler, []); await o.x.close();
 });
-test('Nichts läuft über Ränder: alle Bögen in fünf Formaten, früh und spät', { timeout: 400000 }, async () => {
+test('Nichts läuft über Ränder: alle Bögen in fünf Formaten, früh und spät', { timeout: 580000 }, async () => {
   for (const [w, h, t] of [[360, 640, true], [844, 390, true], [820, 1180, true], [1180, 820, true], [1440, 900, false]]) {
     const o = await seite(w, h, t), { p, H } = o; await start(o);
-    for (const n of [7, 50]) { await p.evaluate(n => { papiermond.vorspulen(n, 'klug'); papiermond.stand.tau *= 3; }, n); if (await p.evaluate(() => !!papiermond.stand.wahl)) { assert.deepEqual(await ueberlauf(p), [], `${w} Wahl`); await p.evaluate(() => papiermond.vorspulen(1, 'klug')); }
+    for (const n of [7, 50, 130]) { await p.evaluate(n => { papiermond.vorspulen(n, 'klug'); papiermond.stand.tau *= 3; }, n); if (await p.evaluate(() => !!papiermond.stand.wahl)) { assert.deepEqual(await ueberlauf(p), [], `${w} Wahl`); await p.evaluate(() => papiermond.vorspulen(1, 'klug')); }
+      if (await p.locator('#feier:not([hidden])').count()) { await p.locator('#feier .haupt').waitFor({ timeout: 60000 }); assert.deepEqual(await ueberlauf(p), [], `${w} Feier`); await H.tippen('#feier .haupt'); if (await p.evaluate(() => !!papiermond.stand.wahl)) await p.evaluate(() => papiermond.vorspulen(1, 'klug')); }
       await H.boegenZu(); await H.bereit(); assert.deepEqual(await ueberlauf(p), [], `${w} Tisch ${n}`);
       for (const k of ['#k-tau', '#k-blatt', '#k-himmel', '#k-menue']) { await H.tippen(k); assert.deepEqual(await ueberlauf(p), [], `${w} ${k} ${n}`); if (k === '#k-menue') { await H.tippen('#sich'); assert.deepEqual(await ueberlauf(p), []); } await H.tippen('.zu'); }
       await H.nacht(); await H.warte(500); assert.deepEqual(await ueberlauf(p), [], `${w} Morgen ${n}`); if (!await p.evaluate(() => papiermond.stand.wahl)) await H.weiter(); }
@@ -46,6 +47,18 @@ test('Sicherungscode zieht auf ein anderes Gerät um', { timeout: 120000 }, asyn
 });
 test('Acht Stunden weg: der letzte Mond hat weiter geschienen', { timeout: 90000 }, async () => {
   const o = await seite(390, 844, true), { p, H } = o; await start(o); await p.evaluate(() => papiermond.vorspulen(8, 'mittel')); await H.boegenZu(); const vor = await kern(p); await p.evaluate(() => { const s = JSON.parse(localStorage['papiermond.stand']); s.zeit -= 8 * 36e5; localStorage.probe = JSON.stringify(s); }); await p.addInitScript(() => { if (localStorage.probe) { localStorage['papiermond.stand'] = localStorage.probe; delete localStorage.probe; } }); await p.reload(); await H.tippen('#k-start'); const da = await p.waitForSelector('#decke:not([hidden])', { timeout: 5000 }).then(() => p.textContent('#bogen')).catch(() => ''); const k = await kern(p); assert.ok(k.tau > vor.tau, `${k.tau} > ${vor.tau}: ${da}`); assert.match(da, /8 Stunden/); await o.x.close();
+});
+test('Handy: mit zwei Fingern vergrößern, dabei wird nichts gefaltet', { timeout: 60000 }, async () => {
+  const o = await seite(390, 844, true), { p, H, x } = o; await start(o); const vor = await p.evaluate(() => papiermond.blick.s), c = await x.newCDPSession(p), t = (type, l) => c.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y], id) => ({ x, y, id })) });
+  await t('touchStart', [[180, 400]]); await t('touchStart', [[180, 400], [220, 400]]); for (let i = 1; i <= 8; i++) await t('touchMove', [[180 - i * 8, 400], [220 + i * 8, 400]]); await t('touchEnd', []); await H.bereit(); const nach = await p.evaluate(() => papiermond.blick.s);
+  assert.ok(nach > vor * 2, `${vor} -> ${nach}`); assert.equal(await p.evaluate(() => papiermond.stand.tisch.falze.length), 0); assert.deepEqual(o.fehler, []); await x.close();
+});
+test('Morgenkarte liegt acht Stunden offen: der Ertrag kommt und wird begrüßt', { timeout: 90000 }, async () => {
+  const o = await seite(390, 844, true), { p, H } = o; await start(o); await p.evaluate(() => papiermond.vorspulen(8, 'mittel')); await H.boegenZu(); await H.nacht(); const vor = (await kern(p)).tau; await p.evaluate(() => { papiermond.uhrVor(8); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForSelector('#decke:not([hidden])'); assert.match(await p.textContent('#bogen'), /8 Stunden/); assert.ok((await kern(p)).tau > vor); await H.boegenZu(); await H.weiter(); assert.deepEqual(o.fehler, []); await o.x.close();
+});
+test('Zwei Fenster: das ältere hält still und überschreibt nichts', { timeout: 60000 }, async () => {
+  const o = await seite(390, 844, true), { p, H, x } = o; await start(o); const q = await x.newPage(), Q = hand(q, true); await q.goto(URL0); await Q.tippen('#k-start'); await Q.bereit(); await q.evaluate(() => papiermond.vorspulen(3)); await p.waitForFunction(() => /anderen Fenster/.test(document.querySelector('#bogen').textContent)); await p.bringToFront(); await p.evaluate(() => dispatchEvent(new Event('pagehide')));
+  assert.equal(await q.evaluate(() => JSON.parse(localStorage['papiermond.stand']).nacht), 4); await H.tippen('#hier'); await H.tippen('#k-start'); assert.equal((await kern(p)).nacht, 4); await x.close();
 });
 test('Service Worker: läuft ohne Netz und liefert neue Fassungen aus, der Stand bleibt', { timeout: 120000 }, async () => {
   const o = await seite(390, 844, true, { serviceWorkers: 'allow' }), { p, H, x } = o; await p.goto(URL0); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 }); await H.tippen('#k-start'); await p.evaluate(() => papiermond.vorspulen(3)); const k = await kern(p);

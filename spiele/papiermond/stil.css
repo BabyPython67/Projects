@@ -14,13 +14,13 @@ b{font-weight:700}
 #ui{position:fixed;inset:0;display:grid;pointer-events:none;padding:calc(8px + var(--o)) calc(12px + var(--r)) calc(10px + var(--u)) calc(12px + var(--l));grid-template:"k" auto "h" auto "f" 1fr "l" auto / 100%;transition:opacity .35s}
 #ui.weg{opacity:0;visibility:hidden}
 #ui button{pointer-events:auto}
-header{grid-area:k;display:flex;gap:8px;align-items:center}
+header{grid-area:k;display:flex;gap:8px;align-items:center;min-width:0}header .wert,header .rund{flex:none}header.eng{gap:5px}header.eng .wert{font-size:16px;padding:0 9px 0 7px;gap:4px}header.eng .wert svg{width:19px;height:19px}header.enger .wert{font-size:14px;padding:0 9px}header.enger .wert svg{display:none}
 .luft{flex:1}
 .wert{display:flex;align-items:center;gap:7px;padding:0 14px 0 10px;border-radius:22px;background:#0009;position:relative;font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #k-tau svg{color:#8fd3e8}#k-blatt svg{color:var(--papier2)}
 #tau-punkt{position:absolute;top:2px;right:4px;width:11px;height:11px;border-radius:50%;background:var(--licht)}
 .rund{width:46px;height:46px;border-radius:50%;background:#0009;display:grid;place-items:center;flex:none}
-#hinweis{grid-area:h;text-align:center;font-size:19px;line-height:1.3;padding:10px 6px 4px;min-height:62px;text-wrap:balance;text-shadow:0 1px 8px #000a;max-width:34em;justify-self:center}
+#hinweis{grid-area:h;text-align:center;font-size:19px;line-height:1.3;padding:10px 6px 4px;min-height:62px;text-wrap:balance;text-shadow:0 1px 8px #000a;max-width:34em;justify-self:center}#hinweis:not(:empty){background:radial-gradient(closest-side,#07111fa8,#07111f70 75%,#07111f00)}
 #feld{grid-area:f;min-height:0}
 footer{grid-area:l;display:grid;gap:9px;justify-items:center;min-width:0;grid-template-columns:minmax(0,1fr)}
 #werkzeug{display:flex;background:#000a;border-radius:27px;padding:4px;width:min(100%,400px)}
@@ -35,17 +35,18 @@ footer{grid-area:l;display:grid;gap:9px;justify-items:center;min-width:0;grid-te
 .rund:disabled{opacity:.35}
 .ruf{animation:ruf 1.3s ease-in-out infinite alternate}
 @keyframes ruf{to{box-shadow:0 0 0 7px #ffd98f44,0 0 30px #ffd98f88}}
-#wuensche{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--matt);width:min(100%,400px)}
+#wuensche{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--matt);width:min(100%,400px);background:#07111fb8;border-radius:12px;padding:7px 12px}#wuensche:empty{display:none}
 #wuensche div{display:flex;justify-content:space-between;gap:12px}#wuensche b{color:var(--hell);white-space:nowrap}
 #papierzeile{font-size:15px;color:var(--matt);text-align:center;min-height:21px}#papierzeile b{color:var(--licht)}
 
 #zaehler{position:fixed;left:0;right:0;top:calc(14px + var(--o));text-align:center;pointer-events:none;text-shadow:0 2px 14px #000}
 #zaehler b{font-size:40px;line-height:1;display:block;font-variant-numeric:tabular-nums}#zaehler span{color:var(--licht);font-size:19px}
 
-#morgen{position:fixed;z-index:3;background:var(--papier);color:var(--tinte);left:calc(10px + var(--l));right:calc(10px + var(--r));bottom:calc(10px + var(--u));border-radius:6px;padding:18px;max-height:66%;overflow:auto;box-shadow:0 14px 50px #000b;animation:rein .4s cubic-bezier(.2,.9,.3,1)}
+#morgen{position:fixed;z-index:3;background:var(--papier);color:var(--tinte);left:calc(10px + var(--l));right:calc(10px + var(--r));bottom:calc(10px + var(--u));border-radius:6px;padding:18px;max-height:62%;display:flex;flex-direction:column;box-shadow:0 14px 50px #000b;animation:rein .4s cubic-bezier(.2,.9,.3,1)}
 @keyframes rein{from{transform:translateY(40px);opacity:0}}
 #morgen h2,#bogen h2{font-size:27px;line-height:1.1;font-weight:700;text-wrap:balance}
 #morgen h3,#bogen h3{font-size:18px;margin:18px 0 6px}
+.lauf{overflow:auto;min-height:90px;flex:0 1 auto;-webkit-overflow-scrolling:touch}#papierwahl,#m-knoepfe{flex:none}#morgen h3{margin-top:10px}
 .zeile{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #0002;font-variant-numeric:tabular-nums}
 .zeile b{white-space:nowrap}
 .rat{margin:12px 0;font-size:17px}.rat p+p{margin-top:6px}
@@ -105,10 +106,11 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
   #decke{place-items:center}
 }
 @media (min-aspect-ratio:1/1) and (max-height:500px){
-  #hinweis{font-size:16px;min-height:0;padding-top:6px;line-height:1.25}footer{gap:6px}#ui{padding-top:calc(4px + var(--o))}
+  #hinweis{font-size:14px;min-height:0;padding-top:4px;line-height:1.2}#ui.lang #wuensche{display:none}#start h1{font-size:min(9vw,64px)}#start>div{min-width:0;max-width:100%}footer{gap:6px}#ui{padding-top:calc(4px + var(--o))}
   .wz{min-height:44px;font-size:16px;gap:5px;padding:0 5px}.wz svg{width:20px;height:20px}
-  #wuensche{display:none}#papierzeile{font-size:14px}#morgen{padding:12px 14px}#morgen h2{font-size:22px}#zuege{gap:6px}#zuege .haupt{min-height:44px}#zuege .neben{min-height:44px}#zuege .rund{width:44px;height:44px}
-  #start{padding-bottom:16px}#start>div{gap:6px}#start p{font-size:17px}
+  #wuensche{font-size:13px;padding:4px 9px;gap:0;line-height:1.25}#papierzeile{font-size:14px}#morgen{padding:12px 14px;display:block;overflow:auto}.lauf{overflow:visible}#morgen h2{font-size:22px}#zuege{gap:6px}#zuege .haupt{min-height:44px}#zuege .neben{min-height:44px}#zuege .rund{width:44px;height:44px}
+  #feier{padding:10px 24px;gap:4px}#feier.ende{grid-template-columns:auto minmax(0,24em);column-gap:28px;align-content:center;align-items:center}#feier.ende canvas{grid-row:1/4;width:78vh}#feier h2{font-size:28px}#feier p{font-size:16px}#feier .dick{font-size:44px}.falzblatt{width:90px;height:60px;margin-bottom:4px}#feier .haupt{margin-top:6px}
+  #start{padding:16px 24px 16px 50%;place-items:center;background:linear-gradient(90deg,#0a142400 40%,#0a1424a0 60%)}#start>div{gap:6px}#start p{font-size:17px}
 }
 @media (max-width:380px){header{gap:5px}.wert{font-size:17px;gap:5px;padding:0 10px 0 7px}.wz{gap:4px;font-size:16px}.neben{padding:0 9px;font-size:15px}.haupt{padding:0 10px}.papiere{gap:5px}.pap{padding:8px 6px;font-size:14px}.pap b{font-size:14px}}
 @media (min-width:700px) and (min-height:600px){

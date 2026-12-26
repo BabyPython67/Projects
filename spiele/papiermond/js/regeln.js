@@ -17,7 +17,9 @@ export const PAPIERE = {
   gold: { name: 'Gold\u00adpapier', plus: 'Kette zählt doppelt', minus: 'nur 1 Schnitt', ab: 2 },
   perga: { name: 'Perga\u00adment', plus: 'Licht sickert über den Rand', minus: 'weckt auch leichter', ab: 3 },
   alt: { name: 'Alt\u00adpapier', plus: 'die Falze von gestern sind schon drin', minus: 'nur 1 neuer Falz', ab: 4 },
-  loesch: { name: 'Lösch\u00adpapier', plus: 'auch geschlossene Blüten gehen auf', minus: 'und verwelken danach', ab: 5 }
+  loesch: { name: 'Lösch\u00adpapier', plus: 'auch geschlossene Blüten gehen auf', minus: 'und verwelken danach', ab: 5 },
+  russ: { name: 'Ruß\u00adpapier', plus: 'doppelte Leuchtkraft', minus: 'keine neuen Keime', ab: 6 },
+  noten: { name: 'Noten\u00adpapier', plus: 'jede Kette zählt 3 mehr', minus: '−1 Schnitt', ab: 7 }
 };
 export const EIGENHEITEN = {
   wind: { name: 'Drehwind', text: 'Jeden Morgen hat sich das ganze Land um ein Zwölftel gedreht. Dafür 40 % mehr Tau.' },
@@ -26,7 +28,9 @@ export const EIGENHEITEN = {
   wald: { name: 'Tiefer Wald', text: 'Doppelt so viele Schläfer. Jeder, der durchschläft, gibt 8 % mehr Tau.' },
   klar: { name: 'Klare Luft', text: 'Feine Schnitte leuchten viel stärker, grobe viel schwächer.' },
   duenn: { name: 'Sprödes Papier', text: 'Ein Falz weniger, dafür zwei Schnitte mehr.' },
-  weit: { name: 'Weites Land', text: 'Platz für halb so viele Pflanzen mehr, aber alles kostet 30 % mehr.' }
+  weit: { name: 'Weites Land', text: 'Platz für halb so viele Pflanzen mehr, aber alles kostet 30 % mehr.' },
+  blank: { name: 'Blankes Wasser', ab: 4, text: 'Wasser wirft das Licht zurück: Je mehr davon aufs Wasser fällt, desto heller der Mond, bis doppelt.' },
+  echo: { name: 'Langes Echo', ab: 5, text: 'Jeder Schnitt erbt die halbe Kette des vorigen. Die Reihenfolge zählt.' }
 };
 export const ARTEN = {
   b: { name: 'Nachtkerze', text: 'Geht auf, wenn Licht auf sie fällt, und ruht dann eine Nacht. Jedes Mal ist sie doppelt so viel wert. Nach dem letzten Mal verwelkt sie.' },
@@ -35,6 +39,8 @@ export const ARTEN = {
   z: { name: 'Zwillinge', text: 'Gehen nur auf, wenn derselbe Schnitt beide trifft. Leg sie aufeinander.' },
   g: { name: 'Glühwürmchen', text: 'Wandern jede Nacht weiter. Trifft Licht sie, gehen alle Blüten in ihrer Nähe mit auf.' },
   k: { name: 'Königin der Nacht', text: 'Geht nur auf, wenn derselbe Schnitt genug andere Blüten trifft. Die Zahl steht an ihr.' },
+  f: { name: 'Nachtfalter', text: 'Sitzt morgens neben der Blüte, die zuletzt aufging. Triffst du ihn Nacht für Nacht, wird er jedes Mal doppelt so viel wert. Eine Nacht im Dunkeln, und er fängt von vorn an.' },
+  u: { name: 'Zählblume', text: 'Trägt eine Zahl und geht nur auf, wenn genau der sovielte Schnitt sie trifft.' },
   n: { name: 'Nebel', text: 'Hier kommt kein Licht durch. Die Bank zieht jede Nacht weiter.' }
 };
 export const AUSBAU = {
@@ -87,7 +93,7 @@ export function schnitteFrei(s) {
   if (s.nacht === 1) return 1;
   const p = s.papier;
   if (p === 'gold') return 1;
-  return Math.max(1, 2 + s.ausbau.schnitt - (p === 'seide') + 2 * (p === 'pack') + 2 * eig(s, 'duenn'));
+  return Math.max(1, 2 + s.ausbau.schnitt - (p === 'seide') - (p === 'noten') + 2 * (p === 'pack') + 2 * eig(s, 'duenn'));
 }
 export const kosten = (s, a) => Math.round(AUSBAU[a].basis * AUSBAU[a].mal ** s.ausbau[a] * 3 ** (s.land.nr - 1) * (eig(s, 'weit') ? 1.3 : 1));
 export const blattFaktor = s => 1.2 ** s.falze;
@@ -102,7 +108,8 @@ export function kaufen(s, a) {
 export function wert(s, p) {
   const k = eig(s, 'karg') ? 2 : 1;
   if (p.art === 'b') return k * 2 ** p.lv;
-  return k * ({ p: 3, z: 6, k: 40, g: 1 }[p.art] || 0) * (1 + s.ausbau.land * .5);
+  if (p.art === 'f') return k * 4 * 2 ** Math.min(p.lv, 6);
+  return k * ({ p: 3, z: 6, k: 40, g: 1, u: 12 }[p.art] || 0) * (1 + s.ausbau.land * .5);
 }
 
 // ---- Wasser: der gewählte alte Mond wird zur Landkarte ----
@@ -138,6 +145,8 @@ function bewohner(s, r) { // hält Schläfer, Glühwürmchen, Königin und Nebel
   while (zaehl(s, 's') < SCHLAEFER[g] * (eig(s, 'wald') ? 2 : 1)) if (!dazu(s, r, 's')) break;
   if (l >= 4 && g >= 1) while (zaehl(s, 'g') < Math.ceil(g / 2)) if (!dazu(s, r, 'g', { w: r() * 6.283 })) break;
   if (l >= 5 && g >= 2 && !zaehl(s, 'k') && r() < .5) dazu(s, r, 'k', { braucht: 4 + g * 2 });
+  if (l >= 7 && g >= 1) while (zaehl(s, 'f') < (g >= 3 ? 2 : 1)) if (!dazu(s, r, 'f')) break;
+  if (l >= 8 && g >= 1) while (zaehl(s, 'u') < 1 + Math.floor(g / 2)) if (!dazu(s, r, 'u', { nr: 1 + Math.floor(r() * 3) })) break;
   if (l >= 6 && g >= 1) while (s.nebel.length < Math.ceil(g / 2)) { const a = r() * 6.283; s.nebel.push({ x: Math.cos(a) * .5, y: Math.sin(a) * .5, r: .2, w: r() * 6.283 }); }
 }
 function landWaechst(s) {
@@ -151,19 +160,19 @@ const PROBEN = [[0, 0]]; for (let i = 0; i < 8; i++) PROBEN.push([.5 * Math.cos(
 const imNebel = (s, x, y) => s.nebel.some(n => Math.hypot(n.x - x, n.y - y) < n.r);
 export function scheinen(s, mond, N = 160) {
   const raster = mondRaster(mond, N), rp = radius(s), karte = wasser(s), papier = mond.papier || 'schreib';
-  let auf = 0, da = 0, leer = 0; const leere = [];
+  let auf = 0, da = 0, leer = 0, nass = 0; const leere = [];
   const nah = s.pflanzen.filter(p => p.art !== 's');
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const w = raster.wem[j * N + i]; if (w === -2) continue; da++;
     if (w < 0) continue;
     const x = -1 + (i + .5) * 2 / N, y = -1 + (j + .5) * 2 / N;
-    if (imWasser(karte, x, y)) continue;
+    if (imWasser(karte, x, y)) { nass++; continue; }
     auf++;
     if (x * x + y * y < (1 - rp) ** 2 && !imNebel(s, x, y) && nah.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 > (1.9 * rp) ** 2)) { leer++; if ((i * 7 + j * 13) % 5 === 0) leere.push([x, y, w]); }
   }
   const offen = auf / da, klar = eig(s, 'klar');
   // Das Mondlicht ist immer gleich viel: Je mehr offen ist, desto dünner verteilt es sich
-  const hell = Math.min(klar ? 5 : 3, (.1 / Math.max(offen, .002)) ** (klar ? 1.5 : 1));
+  const hell = Math.min(klar ? 5 : 3, (.1 / Math.max(offen, .002)) ** (klar ? 1.5 : 1)) * (papier === 'russ' ? 2 : 1) * (eig(s, 'blank') ? 1 + Math.min(1, nass / da * 8) : 1);
   const schnitte = mond.schnitte.map(() => ({ treffer: [], geweckt: [], summe: 0, kette: 0, tau: 0 }));
   const status = {}; // je Pflanze: wie es ihr erging
   const sicker = papier === 'perga' ? 1.55 : 1;
@@ -192,7 +201,8 @@ export function scheinen(s, mond, N = 160) {
     const [a, c] = licht.get(p);
     if (p.art === 's') { if (a >= .35) { schnitte[c].geweckt.push(p.id); status[p.id] = 'geweckt'; } else status[p.id] = 'schlaeft'; }
     else if (p.art === 'b') { if (a >= .5) { if (kann(p)) treffe(p, c, 'auf'); else status[p.id] = 'zu'; } else status[p.id] = a > .12 ? 'knapp' : 'dunkel'; }
-    else if (p.art === 'g') { if (a >= .5) treffe(p, c, 'auf'); }
+    else if (p.art === 'g' || p.art === 'f') { if (a >= .5) treffe(p, c, 'auf'); else status[p.id] = 'dunkel'; }
+    else if (p.art === 'u') { if (a < .5) status[p.id] = 'dunkel'; else if (!kann(p)) status[p.id] = 'zu'; else if (c + 1 === p.nr) treffe(p, c, 'auf'); else status[p.id] = 'falsch'; }
     else if (p.art === 'p') {
       if (a >= .5) { status[p.id] = 'verbrannt'; continue; }
       const z = {}; for (let i = 0; i < 16; i++) { const w = wemBei(raster, p.x + Math.cos(i * .3927) * rp * 2.1, p.y + Math.sin(i * .3927) * rp * 2.1); if (w >= 0) z[w] = (z[w] || 0) + 1; }
@@ -219,15 +229,17 @@ export function scheinen(s, mond, N = 160) {
   const mal = hell * (s.tag?.offen ? 1 : 1.3 ** s.ausbau.licht * blattFaktor(s))
     * ({ schreib: 1.25, samen: .5 }[papier] || 1) * (eig(s, 'wind') ? 1.4 : 1)
     * (eig(s, 'wald') ? 1.08 ** s.pflanzen.filter(p => status[p.id] === 'schlaeft').length : 1);
-  let tau = 0, blueten = 0, kette = 0;
+  let tau = 0, blueten = 0, kette = 0, erbe = 0;
   for (const c of schnitte) {
     c.summe = c.treffer.reduce((n, id) => n + wert(s, nachId.get(id)), 0);
-    c.kette = c.geweckt.length ? Math.min(1, c.treffer.length) : c.treffer.length * (papier === 'gold' ? 2 : 1);
+    c.kette = c.geweckt.length ? Math.min(1, c.treffer.length) : c.treffer.length * (papier === 'gold' ? 2 : 1) + (papier === 'noten' && c.treffer.length ? 3 : 0) + (c.treffer.length ? erbe : 0);
+    if (eig(s, 'echo')) erbe = Math.floor(c.kette / 2);
     c.tau = c.summe * c.kette * mal; tau += c.tau; blueten += c.treffer.length;
     if (!c.geweckt.length) kette = Math.max(kette, c.treffer.length);
   }
   const pilz = new Set(s.pflanzen.filter(p => p.art === "p").map(p => p.id)), koenigin = s.pflanzen.some(p => p.art === "k" && status[p.id] === "auf");
-  return { pilz, koenigin, raster, offen, hell, mal, schnitte, status, tau: Math.round(tau), blueten, kette, leer: leer / da, leere, geweckt: schnitte.reduce((n, c) => n + c.geweckt.length, 0) };
+  const zaehl = new Set(s.pflanzen.filter(p => p.art === 'u').map(p => p.id));
+  return { pilz, zaehl, koenigin, raster, offen, hell, mal, schnitte, status, tau: Math.round(tau), blueten, kette, leer: leer / da, leere, geweckt: schnitte.reduce((n, c) => n + c.geweckt.length, 0) };
 }
 
 // Wie viele Keime passen und wo: Jeder Keim geht unter allen Abbildern seines Schnitts auf
@@ -235,6 +247,7 @@ function saeen(s, mond, e, r) {
   let menge = 3 + s.ausbau.boden;
   if (eig(s, 'karg')) menge = Math.ceil(menge / 2);
   if (mond.papier === 'samen') menge *= 3;
+  if (mond.papier === 'russ') return [];
   menge = Math.round(menge * Math.min(1, e.leer / .035));
   const rp = radius(s), karte = wasser(s), neu = [];
   let versuche = 0;
@@ -267,11 +280,15 @@ export function aufhaengen(s, jetzt = s.zeit) {
       if (p.art === 'z') { p.lv++; p.ruht = 1; if (p.lv >= 3) weg.add(p.id); }
       if (p.art === 'p') { p.lv++; if (p.lv >= 4) weg.add(p.id); }
       if (p.art === 'k') weg.add(p.id);
+      if (p.art === 'f') p.lv++;
+      if (p.art === 'u') { p.lv++; p.ruht = 1; if (p.lv >= 3) weg.add(p.id); else p.nr = 1 + p.nr % 3; }
     }
     if (e.status[p.id] === 'verbrannt') weg.add(p.id);
   }
   s.pflanzen = s.pflanzen.filter(p => !weg.has(p.id));
   for (const p of s.pflanzen) if (e.status[p.id] === 'geweckt') { const q = platzFinden({ ...s, pflanzen: s.pflanzen.filter(o => o !== p) }, r); if (q) { p.x = q[0]; p.y = q[1]; } }
+  for (const p of s.pflanzen) if (p.art === 'f' && !traf.has(p.id)) p.lv = 0;
+  falterSetzen(s, vorher, e, r);
   const neu = saeen(s, mond, e, r);
   // Pilze kommen am Rand des Lichts
   if (s.land.nr >= 2) {
@@ -304,6 +321,12 @@ export function aufhaengen(s, jetzt = s.zeit) {
   s.papier = 'schreib'; s.angebot = papiereZiehen(s, r); tischLeeren(s);
   return { ...e, mond, vorher, nebelVorher, neu, verwelkt, erfuellt };
 }
+const umlauf = p => (Math.atan2(p.y, p.x) / (Math.PI * 2) + 1.25) % 1;
+function falterSetzen(s, vorher, e, r) { // Falter setzen sich neben die Blüten, die in der Runde der Spieluhr zuletzt aufgingen
+  const falter = s.pflanzen.filter(p => p.art === 'f'); if (!falter.length) return;
+  const auf = vorher.filter(p => p.art !== 'f' && ['auf', 'mit'].includes(e.status[p.id])).sort((a, b) => umlauf(b) - umlauf(a)), rp = radius(s), karte = wasser(s);
+  falter.forEach((f, i) => { const b = auf[i]; if (!b) return; for (let k = 0; k < 24; k++) { const a = r() * 6.283, d = rp * (2.1 + k * .06), x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d; if (x * x + y * y > (1 - rp) ** 2 || imWasser(karte, x, y) || s.pflanzen.some(p => p !== f && Math.hypot(p.x - x, p.y - y) < rp * 1.7)) continue; f.x = x; f.y = y; return; } });
+}
 function wandern(s, p, w, r) {
   p.w += (r() - .5) * .9; let x = p.x + Math.cos(p.w) * w, y = p.y + Math.sin(p.w) * w;
   if (Math.hypot(x, y) > .82) { p.w = Math.atan2(-p.y, -p.x) + (r() - .5); x = p.x + Math.cos(p.w) * w; y = p.y + Math.sin(p.w) * w; }
@@ -335,6 +358,8 @@ export function neueWuensche(s) {
   if (l >= 2) alle.push({ art: 'pilze', ziel: Math.min(6, 2 + Math.floor(l / 2)) });
   if (l >= 4) alle.push({ art: 'schwarm', ziel: Math.min(8, 1 + l - 3) });
   if (l >= 5) alle.push({ art: 'koenigin', ziel: 1 });
+  if (l >= 7) alle.push({ art: 'falter', ziel: 3 });
+  if (l >= 8) alle.push({ art: 'zaehl', ziel: 2 });
   // Kette und Garten führen in jedes Land ein, der Rest wird gemischt, sortiert wird nach Schwere
   s.wunsch = l === 1
     ? [{ art: 'kette', ziel: 4 }, { art: 'garten', ziel: 12 }, { art: 'nacht', ziel: 120 }, { art: 'ruhig', ziel: 3 }, { art: 'spitze', ziel: 10 }, { art: 'einer', ziel: 200 }]
@@ -348,10 +373,13 @@ export const WUNSCHTEXT = {
   einer: z => `${zahl(z)} Tau mit nur einem Schnitt im Mond`, fein: z => `${z} Blüten bei Leuchtkraft ×2 oder mehr`,
   spitze: z => `Ein Mond mit ${z} Löchern`, pilze: z => `${z} Glimmerpilze in einer Nacht`,
   schwarm: z => `${z} Blüten von Glühwürmchen mitgeweckt`, koenigin: () => 'Die Königin der Nacht blüht',
+  falter: z => `Einen Nachtfalter ${z} Nächte in Folge treffen`, zaehl: z => `${z} Zählblumen in einer Nacht`,
   land: z => `Große Nacht: ${zahl(z)} Tau auf einmal`
 };
 // Fünf Wünsche reichen, dann kommt die Große Nacht. Wer an einem hängt, nimmt einen anderen.
 export const WUENSCHE_JE_LAND = 5;
+// Wer an der Großen Nacht hängt, dem kommt sie ab der vierten Nacht entgegen
+export const NACHLASS = .94;
 export function offeneWuensche(s) {
   if (s.wunsch.filter(w => w.ok).length < WUENSCHE_JE_LAND) return s.wunsch.filter(w => !w.ok && w.art !== 'land').slice(0, 3);
   return s.wunsch.filter(w => !w.ok && w.art === 'land');
@@ -374,13 +402,18 @@ export function wuenschePruefen(s, e) {
     else if (w.art === 'pilze') v = e.schnitte.reduce((n, c) => n + c.treffer.filter(id => e.status[id] === 'auf' && e.pilz?.has(id)).length, 0);
     else if (w.art === 'schwarm') v = Object.values(e.status).filter(x => x === 'mit').length;
     else if (w.art === 'koenigin') v = e.koenigin ? 1 : 0;
+    else if (w.art === 'falter') v = Math.max(0, ...s.pflanzen.filter(p => p.art === 'f').map(p => p.lv));
+    else if (w.art === 'zaehl') v = e.schnitte.reduce((n, c) => n + c.treffer.filter(id => e.zaehl?.has(id)).length, 0);
+    if (w.art === 'land' && v < w.ziel) { w.nacht = (w.nacht || 0) + 1; if (w.nacht > 3) { w.ziel = rund(w.ziel * NACHLASS); v = Math.max(v, w.ist); } }
     w.ist = w.art === 'ruhig' || w.art === 'garten' ? v : Math.max(w.ist, v);
     if (v >= w.ziel) { w.ok = 1; s.falze++; fertig.push(w); }
   }
+  // Auch die kleinen Wünsche werden bescheidener, wenn lange keiner aufgeht
+  if (e) { s.land.warte = fertig.length ? 0 : (s.land.warte || 0) + 1; if (s.land.warte > 8 && s.land.warte % 3 === 0) for (const w of offeneWuensche(s)) if (w.art !== 'land') w.ziel = w.ziel >= 100 ? rund(w.ziel * .82) : Math.max(1, w.ziel - 1 - Math.floor(w.ziel / 12)); }
   if (s.wunsch.some(w => w.art === 'land' && w.ok)) s.wahl = wahlBauen(s);
   return fertig;
 }
-function wahlBauen(s) { const r = zufall(s); return { eig: mische(Object.keys(EIGENHEITEN), r).slice(0, 3) }; }
+function wahlBauen(s) { const r = zufall(s); return { eig: mische(Object.keys(EIGENHEITEN).filter(e => (EIGENHEITEN[e].ab || 1) <= s.land.nr), r).slice(0, 3) }; }
 export const ALBUM = 70;
 // Ist das Album voll, geht der schwächste Mond des Landes, von dem am meisten da sind. So bleibt jedes Land vertreten.
 function albumLichten(s) {
@@ -408,7 +441,7 @@ export function nachgeholt(s, jetzt) {
   if (h < .1) return null;
   const st = Math.min(WEG_STUNDEN, h), tau = Math.round(s.letzte.tau * WEG_ANTEIL * st);
   let wach = 0;
-  if (h >= 4) for (const p of s.pflanzen) if (p.ruht > 0) { p.ruht = 0; wach++; }
+  if (h >= 4) for (const p of s.tag?.offen ? s.tag.heim.pflanzen : s.pflanzen) if (p.ruht > 0) { p.ruht = 0; wach++; }
   s.tau += tau; s.zeit = jetzt;
   return { stunden: h, gezaehlt: st, tau, wach };
 }
@@ -462,5 +495,5 @@ export function dickeText(n) {
   if (km < 9.46e12) return zahl(km) + ' km';
   const lj = km / 9.46e12; return zahl(lj) + ' Lichtjahre';
 }
-export const VERGLEICHE = [[0, 'ein Blatt Papier'], [1, 'einmal gefaltet'], [3, 'eine Scheckkarte'], [4, 'eine kleine Münze'], [6, 'ein Bleistift'], [7, 'ein Taschenbuch'], [9, 'ein Lexikon'], [10, 'eine Handbreit'], [12, 'ein Stuhl'], [13, 'ein Tisch'], [14, 'fast so groß wie du'], [15, 'höher als ein Zimmer'], [17, 'ein Baum'], [18, 'ein Wohnblock'], [20, 'höher als die Freiheitsstatue'], [22, 'höher als der Berliner Fernsehturm'], [23, 'der höchste Turm der Welt'], [24, 'ein Berg mit Schnee'], [25, 'höher als die Zugspitze'], [26, 'höher als der Kilimandscharo'], [27, 'Flugzeuge fliegen darunter'], [28, 'mitten in der Ozonschicht'], [30, 'der Rand des Weltraums'], [32, 'höher als die Raumstation'], [34, 'zweimal Deutschland, der Länge nach'], [36, 'so weit wie zum Mittelpunkt der Erde'], [38, 'zweimal quer durch die Erde'], [39, 'weiter als die Wettersatelliten'], [40, 'über ein Viertel des Weges zum Mond'], [41, 'über die Hälfte des Weges'], [42, 'der Mond'], [51, 'weiter als die Sonne'], [57, 'hinter dem Neptun'], [69, 'weiter als der nächste Stern'], [73, 'hundert Lichtjahre'], [83, 'quer durch die Milchstraße'], [88, 'weiter als die Andromedagalaxie'], [103, 'der Rand des Sichtbaren']];
+export const VERGLEICHE = [[0, 'ein Blatt Papier'], [1, 'einmal gefaltet'], [3, 'eine Scheckkarte'], [4, 'eine kleine Münze'], [6, 'ein Bleistift'], [7, 'ein Taschenbuch'], [9, 'ein Lexikon'], [10, 'eine Handbreit'], [12, 'ein Stuhl'], [13, 'ein Tisch'], [14, 'fast so groß wie du'], [15, 'höher als ein Zimmer'], [17, 'ein Baum'], [18, 'ein Wohnblock'], [20, 'höher als die Freiheitsstatue'], [22, 'höher als der Berliner Fernsehturm'], [23, 'der höchste Turm der Welt'], [24, 'ein Berg mit Schnee'], [25, 'höher als die Zugspitze'], [26, 'höher als der Kilimandscharo'], [27, 'Flugzeuge fliegen darunter'], [28, 'mitten in der Ozonschicht'], [30, 'der Rand des Weltraums'], [32, 'höher als die Raumstation'], [34, 'zweimal Deutschland, der Länge nach'], [36, 'so weit wie zum Mittelpunkt der Erde'], [38, 'zweimal quer durch die Erde'], [39, 'weiter als die Wettersatelliten'], [40, 'über ein Viertel des Weges zum Mond'], [41, 'über die Hälfte des Weges'], [42, 'der Mond'], [43, 'doppelt so weit wie der Mond'], [45, 'neunmal so weit wie der Mond'], [49, 'weiter als zur Venus'], [50, 'drei Viertel des Wegs zur Sonne'], [51, 'weiter als die Sonne'], [54, 'weiter als der Saturn'], [55, 'am Uranus vorbei'], [57, 'hinter dem Neptun'], [64, 'zwei Lichtmonate'], [69, 'weiter als der nächste Stern'], [73, 'hundert Lichtjahre'], [78, 'dreitausend Lichtjahre'], [83, 'quer durch die Milchstraße'], [88, 'weiter als die Andromedagalaxie'], [95, 'vierhundert Millionen Lichtjahre'], [103, 'der Rand des Sichtbaren']];
 export const vergleich = n => { let t = ''; for (const [k, x] of VERGLEICHE) if (n >= k) t = x; return t; };

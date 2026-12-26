@@ -11,7 +11,7 @@ export const FARBEN = [ // je Land: Himmel oben/unten, Boden, Boden hell, Wasser
   { h: ['#111522', '#4b5470'], b: '#2b3244', bh: '#75809a', w: '#18263f', f: ['#c9a6ff', '#f3e6ff'], l: '#eef0ff' },
   { h: ['#0a0d1c', '#2b2f6b'], b: '#1a1d47', bh: '#4a4fa0', w: '#0c1a4a', f: ['#ff9ec7', '#fff1d6'], l: '#fff4d2' }];
 export const farben = s => FARBEN[(s.land.nr - 1) % FARBEN.length];
-export const PAPIER = { schreib: ['#efe5cf', '#dfd2b6'], seide: ['#f3dfdc', '#e5c7c5'], pack: ['#cfa474', '#b98d5f'], samen: ['#dfe0bd', '#cbcfa1'], gold: ['#e8c35d', '#cfa23b'], perga: ['#ead9ae', '#d8c38f'], alt: ['#d6d3ca', '#c2beb3'], loesch: ['#ecaaa0', '#db9087'] };
+export const PAPIER = { schreib: ['#efe5cf', '#dfd2b6'], seide: ['#f3dfdc', '#e5c7c5'], pack: ['#cfa474', '#b98d5f'], samen: ['#dfe0bd', '#cbcfa1'], gold: ['#e8c35d', '#cfa23b'], perga: ['#ead9ae', '#d8c38f'], alt: ['#d6d3ca', '#c2beb3'], loesch: ['#ecaaa0', '#db9087'], russ: ['#aaa39c', '#8f8880'], noten: ['#eef0e6', '#d5dacd'] };
 
 const TAU = Math.PI * 2;
 export const leinwand = (b, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -153,6 +153,8 @@ function oben(g, art, st, F) { // Zeichen auf dem Papier: kräftig, klar untersc
   if (art === 's') { fuchs(g, tinte, '#c9562b', '#fff4e2'); }
   if (art === 'p') { g.fillStyle = '#157f86'; g.beginPath(); g.arc(0, 0, .72, 0, TAU); g.fill(); g.fillStyle = '#bff5ea'; for (const [x, y, r] of [[-.25, -.2, .17], [.3, -.1, .13], [0, .32, .15], [-.38, .28, .08], [.18, -.45, .08]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } }
   if (art === 'g') { g.fillStyle = '#e9b91c'; for (const [x, y, r] of [[0, 0, .24], [-.5, -.25, .15], [.45, -.4, .16], [.38, .42, .14], [-.34, .5, .13]]) { g.globalAlpha = .3; g.beginPath(); g.arc(x, y, r * 1.8, 0, TAU); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } }
+  if (art === 'f') { for (const v of [-1, 1]) { g.save(); g.scale(v, 1); g.fillStyle = '#55688c'; g.beginPath(); g.moveTo(.04, -.1); g.quadraticCurveTo(.5, -.95, .95, -.6); g.quadraticCurveTo(.95, .05, .1, .15); g.fill(); g.fillStyle = '#7f93b8'; g.beginPath(); g.moveTo(.06, .1); g.quadraticCurveTo(.75, .05, .62, .62); g.quadraticCurveTo(.3, .85, .05, .3); g.fill(); g.fillStyle = '#fff3cf'; g.beginPath(); g.arc(.58, -.42, .15, 0, TAU); g.fill(); g.strokeStyle = tinte; g.lineWidth = .06; g.beginPath(); g.moveTo(.03, -.35); g.quadraticCurveTo(.08, -.7, .26, -.8); g.stroke(); g.restore(); } g.fillStyle = tinte; g.beginPath(); g.ellipse(0, .02, .1, .42, 0, 0, TAU); g.fill(); }
+  if (art === 'u') { g.globalAlpha = st & 1 ? .4 : 1; rosette(g, 8, .95, .26, '#2d6f9e', '#8cc4e6'); g.fillStyle = '#143a57'; g.beginPath(); g.arc(0, 0, .42, 0, TAU); g.fill(); }
   if (art === 'k') { rosette(g, 12, .98, .17, '#7d3f9e', '#f6e6ff'); g.fillStyle = '#3d1c52'; g.beginPath(); g.arc(0, 0, .36, 0, TAU); g.fill(); }
 }
 function fuchs(g, tinte, fell, hell) { // eingerollt schlafend, von oben
@@ -175,11 +177,13 @@ function seitlich(g, art, st, F) { // Fußpunkt bei (0,.9)
     g.scale(1, .82); rosette(g, n, r, .07 + .55 * r / n * 2, a, b, .3); g.fillStyle = '#fff7df'; g.beginPath(); g.arc(0, 0, r * .17, 0, TAU); g.fill();
   }
   if (art === 'z') { const zu = st & 1, f = ['#7fc4f5', '#c79bf2', '#7fe0bd', '#f58fb8', '#d3e36a'][(st >> 1) % 5]; for (const x of [-.3, .3]) { g.strokeStyle = gr; g.lineWidth = .06; g.beginPath(); g.moveTo(0, .92); g.quadraticCurveTo(x * .3, .5, x, .2); g.stroke(); g.save(); g.translate(x, .15); if (zu) blatt(g, 0, .1, .32, .1, -1.57, misch(f, F.b, .6)); else rosette(g, 4, .32, .12, f, '#fff', .785); g.restore(); } }
+  if (art === 'f') { g.translate(0, .1); const s = g.createRadialGradient(0, 0, 0, 0, 0, .9); s.addColorStop(0, '#c9d8ff66'); s.addColorStop(1, '#c9d8ff00'); g.fillStyle = s; g.fillRect(-.9, -.9, 1.8, 1.8); g.rotate(-.3); g.scale(.55, .5); oben(g, 'f', 0, F); }
+  if (art === 'u') { g.strokeStyle = gr; g.lineWidth = .07; g.beginPath(); g.moveTo(0, .92); g.lineTo(0, .2); g.stroke(); blatt(g, 0, .75, .4, .12, -.5, gr); g.translate(0, .15); g.scale(.46, .4); if (st & 1) g.scale(.6, .8); oben(g, 'u', 0, F); }
   if (art === 's') { g.translate(0, .5); g.scale(.72, .52); fuchs(g, '#20120c', misch('#c9562b', F.b, .25), '#f0dcc4'); }
   if (art === 'p') for (const [x, y, r] of [[-.26, .5, .24], [.2, .3, .34], [.46, .66, .15]]) { g.fillStyle = '#d9f3ea'; g.fillRect(x - r * .16, y, r * .32, .9 - y); const s = g.createRadialGradient(x, y, 0, x, y, r * 2); s.addColorStop(0, '#5ff0dc66'); s.addColorStop(1, '#5ff0dc00'); g.fillStyle = s; g.fillRect(x - r * 2, y - r * 2, r * 4, r * 4); g.fillStyle = '#35b9b0'; g.beginPath(); g.arc(x, y + .02, r, Math.PI, 0); g.closePath(); g.fill(); g.fillStyle = '#d4fff6'; g.beginPath(); g.arc(x - r * .35, y - r * .4, r * .16, 0, TAU); g.arc(x + r * .3, y - r * .3, r * .12, 0, TAU); g.fill(); }
   if (art === 'g') for (const [x, y, r] of [[0, 0, .11], [-.45, -.15, .08], [.42, -.3, .09], [.3, .25, .07], [-.28, .35, .07]]) { const s = g.createRadialGradient(x, y, 0, x, y, r * 3); s.addColorStop(0, '#fff6b8'); s.addColorStop(.25, '#ffdf5ccc'); s.addColorStop(1, '#ffdf5c00'); g.fillStyle = s; g.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
 }
-export const stufeVon = p => p.art === 'z' ? ((p.paar || 0) % 5) * 2 + (p.ruht > 0 ? 1 : 0) : p.art === 'b' ? Math.min(9, p.lv) * 2 + (p.ruht > 0 ? 1 : 0) : 0;
+export const stufeVon = p => p.art === 'u' ? (p.ruht > 0 ? 1 : 0) : p.art === 'z' ? ((p.paar || 0) % 5) * 2 + (p.ruht > 0 ? 1 : 0) : p.art === 'b' ? Math.min(9, p.lv) * 2 + (p.ruht > 0 ? 1 : 0) : 0;
 
 // ---- Himmel ----
 export function himmelBild(b, h, F, seed) {

@@ -3,7 +3,7 @@
 import { falzVon, falzGueltig, klappen, abbilden, kreis, lagen, aufPapier } from './geo.js';
 import * as R from './regeln.js';
 
-const zahlt = (s, p) => ({ b: 1, z: 1, k: 1, g: 1 })[p.art] && (p.ruht <= 0 || s.papier === 'loesch');
+const zahlt = (s, p) => ({ b: 1, z: 1, k: 1, g: 1, f: 1, u: 1 })[p.art] && (p.ruht <= 0 || s.papier === 'loesch');
 function haufen(orte, wach, rp, anzahl, lagenZahl) {
   // beste Kreise um übereinanderliegende Blüten, gierig nacheinander
   let frei = orte.slice(), aus = [], ges = 0;

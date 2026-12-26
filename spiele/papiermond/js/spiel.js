@@ -16,14 +16,21 @@ const speicher = (() => { try { return window.localStorage; } catch { return { g
 let S = null, W = 0, H = 0, P = 1, feld = { x: 0, y: 0, w: 1, h: 1 };
 let modus = 'start', werk = 'falten', verlauf = [], zeig = null, lernt = 0;
 let blick = { x: 0, y: 0, s: 100 }, ziel = { x: 0, y: 0, s: 100 };
-let papier = null, rueck = null, unterlage = null, land = null, himmel = null, marken = [];
+let papier = null, schatten = null, rueck = null, unterlage = null, land = null, himmel = null, marken = [];
 let griff = null, falzLauf = null, strich = null, schnipsel = [], worte = [], wecker = [], N = null, dreck = true, ruhe = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const zahl = R.zahl, esc = t => String(t).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
 
 // ---------- Speichern ----------
-let warnung = false;
+let warnung = false, veraltet = false;
+// Schreibt ein anderes Fenster, hält dieses still und überschreibt nichts
+addEventListener('storage', e => { if (e.key !== 'papiermond.stand' || modus === 'start') return void (e.key === 'papiermond.stand' && e.newValue && (veraltet = true)); veraltet = true; bogenAuf('tabs'); });
+let rueckkehr = null;
+function zurueck() { // war das Spiel zu, im Hintergrund oder lag es offen da: der letzte Mond hat weiter geschienen
+  const w = S && !zeig ? R.nachgeholt(S, jetzt()) : null; if (!w) return; sichern(); if (w.stunden > .5 && S.nacht > 3) rueckkehr = w;
+}
+function begruessen() { if (!rueckkehr || bogenOffen()) return false; const w = rueckkehr; rueckkehr = null; bogenAuf('wieder', w); return true; }
 export function sichern() {
-  if (zeig || !S) return;
+  if (zeig || !S || veraltet) return;
   if (!D.speichern(speicher, S) && !warnung) { warnung = true; sage('Achtung: Dieser Browser speichert gerade nicht. Hol dir im Menü einen Sicherungscode.'); }
 }
 // ---------- Maße ----------
@@ -46,6 +53,7 @@ function neuMalen() {
   papier = B.papierBild(t, S.papier, t.tiefe, gr, weit); unterlage = unterlageBild(t.tiefe, gr);
   if (unterlage) { const g = papier.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop'; g.drawImage(unterlage, 0, 0); }
   rueck = B.leinwand(gr, gr); const g = rueck.getContext('2d'); g.drawImage(papier, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(110,75,40,.2)'; g.fillRect(0, 0, gr, gr);
+  const sg = Math.round(gr * .3), k = Math.round(sg * 1.2), r = (k - sg) / 2; schatten = B.leinwand(k, k); const h = schatten.getContext('2d'); h.shadowColor = 'rgba(0,0,0,.6)'; h.shadowBlur = 26 * sg / (blickGroesse() * 2 * weit); h.shadowOffsetX = k * 2; h.drawImage(papier, r - k * 2, r, sg, sg);
   ecken = eckenFinden(lagenJetzt); markenLegen(); dreck = true;
 }
 const blickGroesse = () => ziel.s;
@@ -55,7 +63,7 @@ function markenLegen() {
     const [x, y] = G.abbilden(f, [p.x, p.y]), nah = l.find(m => Math.hypot(m.x - x, m.y - y) < rp * .42 && m.art === p.art && (m.zu === (p.ruht > 0)));
     if (nah) { nah.alle.push(p); if (p.lv > nah.p.lv) nah.p = p; } else l.push({ x, y, art: p.art, zu: p.ruht > 0, p, alle: [p] });
   }
-  const rang = { p: 0, g: 1, b: 2, z: 3, k: 4, s: 5 };
+  const rang = { p: 0, g: 1, b: 2, z: 3, u: 4, f: 5, k: 6, s: 7 };
   marken = l.sort((a, b) => (a.zu ? 0 : 1) - (b.zu ? 0 : 1) || rang[a.art] - rang[b.art]);
 }
 function unterlageBild(k, gr) { // Wasser und Nebel scheinen durchs Papier, mitgefaltet
@@ -96,7 +104,7 @@ const zuPapier = e => [(e.clientX - blick.x) / blick.s, (e.clientY - blick.y) / 
 // ---------- Finger ----------
 let finger = null;
 cv.addEventListener('pointerdown', e => {
-  K.wecken(); if (finger !== null) return;
+  K.wecken(); if (finger !== null || zange) return;
   if (modus === 'nacht') { if (N) N.eile = 5; return; }
   if (modus !== 'tisch' || falzLauf || zeig) return;
   finger = e.pointerId; try { cv.setPointerCapture(finger); } catch { /* egal */ }
@@ -105,10 +113,20 @@ cv.addEventListener('pointerdown', e => {
   dreck = true;
 });
 // Ohne das hält der Browser einen schnellen Strich für Schwung und verschluckt den nächsten Tipp
+let zange = null;
+const naeher = (s, mx, my, v) => { // Papierpunkt unter den Fingern bleibt unter den Fingern
+  const k = Math.max(zange?.fit || 0, Math.min(1200, s)) / v.s; ziel = { s: v.s * k, x: mx - (v.mx - v.x) * k, y: my - (v.my - v.y) * k }; blick = { ...ziel }; dreck = true;
+};
+const passend = () => { const z = { ...ziel }, b = { ...blick }; einpassen(); const s = ziel.s; ziel = z; blick = b; return s; };
+cv.addEventListener('touchstart', e => { if (e.touches.length !== 2 || modus !== 'tisch' || falzLauf || zeig) return; const [a, b] = e.touches; griff = null; strich = null; finger = null; zange = { fit: passend(), d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), ...blick, mx: (a.clientX + b.clientX) / 2, my: (a.clientY + b.clientY) / 2 }; dreck = true; }, { passive: false });
+cv.addEventListener('touchmove', e => { if (!zange || e.touches.length !== 2) return; const [a, b] = e.touches; naeher(zange.s * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / zange.d, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, zange); }, { passive: false });
+for (const a of ['touchend', 'touchcancel']) cv.addEventListener(a, e => { if (!zange || e.touches.length > 1) return; const fit = zange.fit; zange = null; if (blick.s <= fit * 1.04) einpassen(); neuMalen(); });
+let radUhr = 0;
+cv.addEventListener('wheel', e => { if (modus !== 'tisch' || falzLauf || zeig || griff || strich) return; zange = { fit: passend() }; naeher(blick.s * Math.exp(-e.deltaY * .0016), e.clientX, e.clientY, { ...blick, mx: e.clientX, my: e.clientY }); const fit = zange.fit; zange = null; clearTimeout(radUhr); radUhr = setTimeout(() => { if (modus !== 'tisch') return; if (blick.s <= fit * 1.04) einpassen(); neuMalen(); }, 180); }, { passive: true });
 for (const a of ['touchstart', 'touchmove', 'touchend']) cv.addEventListener(a, e => e.cancelable && e.preventDefault(), { passive: false });
 let letzterTon = [0, 0];
 cv.addEventListener('pointermove', e => {
-  if (e.pointerId !== finger) return;
+  if (e.pointerId !== finger || zange) return;
   for (const q of e.getCoalescedEvents?.() || [e]) {
     const p = zuPapier(q);
     if (griff) ziehen(p);
@@ -144,6 +162,7 @@ function falzFertig(abbruch) {
   if (abbruch || !G.falzGueltig(falzeJetzt(), f)) { K.geraeusch('leg2', { v: .3 }); if (!abbruch) sage('Dafür liegt zu wenig Papier auf einer Seite.'); falzLauf = { f, von: -1, nach: 1, t: 0, d: 220, fertig() {} }; return; }
   zugFalten(f);
 }
+const verlaufAus = t => [...t.falze.slice(t.frei).map((_, i) => ({ ...t, falze: t.falze.slice(0, t.frei + i), schnitte: [], tiefe: t.frei + i })), ...t.schnitte.map((k, i) => ({ ...t, schnitte: t.schnitte.slice(0, i), tiefe: k.tiefe }))].map(o => JSON.stringify(o)); // nach dem Neuladen
 function merken() { verlauf.push(JSON.stringify(T())); }
 function zugFalten(f) {
   merken(); R.falten(S, f); K.geraeusch(K.eins(['falz1', 'falz2']), { v: .9, h: .25 }); K.geraeusch('leg1', { v: .5, in: .12 });
@@ -159,9 +178,11 @@ function schnittFertig(s) {
   zugSchneiden(poly);
 }
 function zugSchneiden(poly) {
-  const alt = papier, f = falzeJetzt(); merken(); R.schneiden(S, poly);
-  let n = 0, wach = 0, mx = 0, my = 0;
-  for (const p of S.pflanzen) { const q = G.abbilden(f, [p.x, p.y]); if (!G.inPoly(poly, q[0], q[1])) continue; if (p.art === 's') wach++; else if (!(p.ruht > 0 && S.papier !== 'loesch')) n++; }
+  const alt = papier; merken(); R.schneiden(S, poly);
+  let mx = 0, my = 0;
+  const e = R.scheinen(S, { falze: T().falze, schnitte: T().schnitte, papier: S.papier }), nr = T().schnitte.length - 1, k = e.schnitte[nr];
+  if (!zeig && !e.raster.wem.includes(nr)) { Object.assign(T(), JSON.parse(verlauf.pop())); return sage('Hier ist schon ein Loch. Der Schnitt zählt nicht.'); }
+  const n = k.treffer.length, wach = k.geweckt.length;
   for (const p of poly) { mx += Math.max(-1, Math.min(1, p[0])) / poly.length; my += Math.max(-1, Math.min(1, p[1])) / poly.length; }
   schnipsel.push({ poly, bild: alt, w: weit, t: 0, x: mx, y: my, dreh: (Math.random() - .5) * 2 });
   K.geraeusch('schnitt1', { v: .5 }); K.geraeusch('auf1', { v: .35, in: .15, h: .3 });
@@ -194,6 +215,7 @@ export function leiste() {
   $('k-zurueck').disabled = !verlauf.length; $('k-hoch').disabled = !da && !zeig; $('k-lage').hidden = !(da && t.tiefe && t.schnitte.length < C) || S.nacht < 5;
   $('k-hoch').classList.toggle('ruf', da && S.nacht < 3); $('k-hoch').textContent = zeig ? 'Zurück zum Morgen' : S.tag?.offen ? 'Tagesmond aufhängen' : 'Mond aufhängen';
   $('wuensche').innerHTML = S.nacht >= 4 && !S.tag?.offen && !zeig ? R.offeneWuensche(S).slice(0, 3).map(w => `<div><span>${esc(R.WUNSCHTEXT[w.art](w.ziel))}</span><b>${zahl(Math.min(w.ist, w.ziel))}</b></div>`).join('') : '';
+  const kopf = document.querySelector('header'); kopf.className = ''; for (const k of ['eng', 'enger']) if (kopf.scrollWidth > kopf.clientWidth + 1) kopf.className += ' ' + k;
   const p = R.PAPIERE[S.papier]; $('papierzeile').innerHTML = S.tag?.offen ? `<b>Mond des Tages</b>, Versuch ${S.tag.versuche + 1} von 3` : S.nacht >= 6 ? `<b>${p.name}</b>: ${p.plus}${p.minus ? ', ' + p.minus : ''}` : '';
 }
 let geist = null; // die gezeigte Hand im Einstieg
@@ -202,14 +224,16 @@ function lehre() {
   if (S.tag?.offen) return sage('Überall auf der Welt heute dasselbe Land. Vier Falze, drei Schnitte.', 1);
   if (S.nacht === 1) {
     if (!t.falze.length) { geist = { art: 'falz', a: [offen[0].x, offen[0].y], b: [offen[1].x, offen[1].y] }; return sage('Der Mond ist ein Blatt Papier. Zieh die eine Blüte auf die andere.', 1); }
-    if (!t.schnitte.length) { const m = marken.find(m => !m.zu); geist = { art: 'kreis', a: [m.x, m.y] }; return sage('Jetzt liegen sie aufeinander. Schneide im Kreis um sie herum.', 1); }
+    if (!t.schnitte.length) { const m = marken.find(m => !m.zu); if (m.alle.length < 2) return sage('Knapp daneben. Tipp unten auf den Pfeil zurück und zieh die eine Blüte genau auf die andere.', 1); geist = { art: 'kreis', a: [m.x, m.y] }; return sage('Jetzt liegen sie aufeinander. Schneide im Kreis um sie herum.', 1); }
     return sage('Ein Schnitt, zwei Löcher. Häng deinen Mond auf.', 1);
   }
   if (S.nacht === 2) return sage(t.falze.length < 2 && !t.schnitte.length ? 'Heute zwei Falze. Je mehr offene Blüten aufeinander liegen, desto mehr trifft ein Schnitt. Knospen ruhen.' : t.schnitte.length ? 'Du hast noch einen zweiten Schnitt, wenn du magst.' : 'Umkreise die Stelle, an der die meisten Blüten liegen.', 1);
   if (S.nacht === 3) return sage('Fällt Licht auf leeren Boden, keimt dort Neues. Aber je größer die Löcher, desto schwächer leuchtet der Mond.', 1);
   if (S.nacht === 4) return sage('Unten stehen Wünsche. Jeder erfüllte faltet das große Blatt oben einmal mehr. Den Tau gibst du am Tropfen aus.', 1);
   if (S.nacht === 5) return sage('Mit „Eine Lage auf“ kannst du zwischen zwei Schnitten aufklappen und den nächsten einfacher setzen.', 1);
-  sage(S.land.eig.map(e => R.EIGENHEITEN[e].name + ': ' + R.EIGENHEITEN[e].text).join(' '), 1);
+  if (S.nacht === 8) return sage('Zum genauen Schneiden kannst du das Papier mit zwei Fingern größer ziehen.', 1);
+  $('ui').classList.toggle('lang', S.land.nacht < 3);
+  sage(S.land.eig.map(e => R.EIGENHEITEN[e].name + (S.land.nacht < 3 ? ': ' + R.EIGENHEITEN[e].text : '')).join(S.land.nacht < 3 ? ' ' : ' · '), 1);
 }
 
 // ---------- Zeichnen: Tisch ----------
@@ -231,7 +255,8 @@ function tischZeichnen(dt) {
   let f = null, q = 1;
   if (griff?.f) { f = griff.f; q = -1; }
   if (falzLauf) { f = falzLauf.f; const t = Math.min(1, falzLauf.t / falzLauf.d), w = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2; q = falzLauf.von + (falzLauf.nach - falzLauf.von) * w; }
-  c.save(); c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 26 * P; c.shadowOffsetY = 9 * P;
+  const sw = gr * 1.2; // der Schatten ist vorab gemalt, das spart auf schwachen Geräten
+  c.save(); if (!f) c.drawImage(schatten, -sw / 2, 9 - sw / 2, sw, sw); else { c.save(); c.translate(0, 9); halbe(c, f, s, 1); c.drawImage(schatten, -sw / 2, -sw / 2, sw, sw); c.restore(); if (q < 0) { c.save(); c.translate(0, 9); klappMatrix(c, f, s, q); halbe(c, f, s, -1); c.drawImage(schatten, -sw / 2, -sw / 2, sw, sw); c.restore(); } }
   if (!f) { c.drawImage(papier, -gr / 2, -gr / 2, gr, gr); c.restore(); }
   else {
     c.save(); halbe(c, f, s, 1); c.drawImage(papier, -gr / 2, -gr / 2, gr, gr); c.restore();
@@ -243,8 +268,8 @@ function tischZeichnen(dt) {
     let mx = m.x, my = m.y; if (f) { const e = G.seite(f, [mx, my]); if (e > 0) { mx += (q - 1) * e * f.nx; my += (q - 1) * e * f.ny; } }
     zeichen(m.p, mx * s, my * s, mg, F);
   }
-  for (const m of marken) if (m.alle.length > 1 && m.art !== 's') { let mx = m.x, my = m.y; if (f) { const e = G.seite(f, [mx, my]); if (e > 0) { mx += (q - 1) * e * f.nx; my += (q - 1) * e * f.ny; } } schild(mx * s + mg * .42, my * s - mg * .42, m.alle.length, m.zu); }
-  for (const m of marken) if (m.art === 'k') schild(m.x * s, m.y * s, m.p.braucht, false, '#3d1c52');
+  for (const m of marken) if (m.alle.length > 1 && m.art !== 's' && !m.zu) { let mx = m.x, my = m.y; if (f) { const e = G.seite(f, [mx, my]); if (e > 0) { mx += (q - 1) * e * f.nx; my += (q - 1) * e * f.ny; } } schild(mx * s + mg * .42, my * s - mg * .42, m.alle.length, m.zu); }
+  for (const m of marken) if (m.art === 'k') schild(m.x * s, m.y * s, m.p.braucht, false, '#3d1c52'); else if (m.art === 'u') schild(m.x * s, m.y * s, m.p.nr, false, '#143a57');
   if (griff) { ring(griff.a[0] * s, griff.a[1] * s, mg * .62, 'rgba(60,35,20,.5)'); if (griff.auf) ring(griff.b[0] * s, griff.b[1] * s, mg * .74, '#c4492a', 3.5); else if (griff.f) { const g = G.klappen(griff.f, griff.a); ring(g[0] * s, g[1] * s, mg * .6, 'rgba(196,73,42,.6)'); } }
   for (const t of schnipsel) { // herausgeschnittenes Stück fällt
     t.t += dt; const e = t.t / 900; if (e >= 1) continue; c.save(); c.globalAlpha = 1 - e * e; c.translate(t.x * s, t.y * s + e * e * 240); c.rotate(t.dreh * e * 1.6); c.scale(1 - e * .25, (1 - e * .25) * Math.cos(e * 5 * t.dreh)); c.translate(-t.x * s, -t.y * s); c.beginPath(); B.weg(c, t.poly, s); c.clip(); c.drawImage(t.bild, -t.w * s, -t.w * s, t.w * 2 * s, t.w * 2 * s); c.restore();
@@ -257,7 +282,7 @@ function tischZeichnen(dt) {
 }
 function zeichen(p, x, y, g, F) { const st = B.stufeVon(p), b = B.bildchen(p.art, st, F, g * P, 'oben'); c.drawImage(b, x - g / 2, y - g / 2, g, g); }
 function ring(x, y, r, f, b = 2) { c.strokeStyle = f; c.lineWidth = b; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); }
-function schild(x, y, n, zu, f) { const r = 10; c.fillStyle = f || (zu ? '#8d7b69' : '#c4492a'); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = '700 14px Averia,Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); }
+function schild(x, y, n, zu, f) { const r = W < 500 ? 8.5 : 10; c.fillStyle = f || (zu ? '#8d7b69' : '#c4492a'); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = (W < 500 ? '700 12px' : '700 14px') + ' Averia,Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + .5); }
 function schrift(t, x, y, g, f, a = 1) { c.globalAlpha = Math.max(0, a); c.font = `700 ${g}px Averia,Georgia,serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const m = c.getTransform(), b = c.measureText(t).width / 2 + 8, xa = Math.max(b - m.e / P, Math.min(W - b - m.e / P, x)); c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(8,14,24,.85)'; c.strokeText(t, xa, y); c.fillStyle = f; c.fillText(t, xa, y); c.globalAlpha = 1; }
 let geistZeit = 0;
 function geistZeichnen(s, mg) {
@@ -272,6 +297,7 @@ function geistZeichnen(s, mg) {
 function hochMitIhm() {
   if (zeig) return zeigenEnde();
   if (modus !== 'tisch' || !T().schnitte.length || falzLauf) return;
+  zurueck();
   modus = 'auf'; geist = null; $('ui').classList.add('weg'); K.plattenspieler(null);
   const naechste = () => T().tiefe > 0 ? lageAuf(ruhe ? 60 : Math.max(200, 400 - T().falze.length * 22), naechste) : setTimeout(nachtBeginn, ruhe ? 30 : 160);
   naechste();
@@ -306,8 +332,10 @@ const weich = (a, b, t) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a)
 function nachtZeichnen(dt) {
   const { m, e, F } = N; N.t += dt * N.eile * (ruhe ? 2 : 1); const t = N.t;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(himmel, 0, 0, cv.width, cv.height); c.scale(P, P);
+  if (N.ziel) { const d = N.ziel - (N.hub || 0); N.hub = Math.abs(d) < .5 || ruhe ? N.ziel : (N.hub || 0) + d * .16; if (N.hub !== N.ziel) requestAnimationFrame(() => { dreck = true; }); c.translate(0, N.hub); }
   const auf = weich(N.t1, N.t2, t), hell = weich(N.t2 - 150, N.t3, t), st = Math.max(0, Math.min(1, (t - N.t3) / N.dauer)), leucht = Math.min(1.25, .55 + e.hell * .24);
   if (auf < 1) { c.fillStyle = `rgba(4,9,18,${.42 * (1 - auf)})`; c.fillRect(0, 0, W, H); }
+  if (t > N.t3 && t < N.t4 && S.nacht < 5 && N.eile === 1) schrift('Tippen spult vor', W / 2, H - 46, 18, '#b9c3cf');
   // Land als schwebende Scheibe aus Papierlagen
   c.save(); c.globalAlpha = auf; c.translate(m.gx, m.gy + (1 - auf) * 60);
   for (let i = 5; i >= 1; i--) { c.fillStyle = B.misch(F.b, '#04070f', .3 + i * .11); c.beginPath(); c.ellipse(0, i * m.R * .022, m.R * (1 - i * .035), m.R * m.q * (1 - i * .02), 0, 0, 7); c.fill(); }
@@ -355,18 +383,21 @@ function rat(e) { // woran es lag, das Teuerste zuerst
   if (n('zu') > 1) l.push([n('zu') * e.tau / Math.max(2, e.blueten) * .4, `${n('zu')} getroffene Knospen ruhten noch.`]);
   if (n('allein')) l.push([e.tau * .3, 'Ein Zwilling stand allein im Licht. Leg die beiden aufeinander, dann trifft sie derselbe Schnitt.']);
   if (n('wenig')) l.push([e.tau, 'Die Königin stand im Licht, aber der Schnitt traf zu wenige andere Blüten.']);
+  if (n('falsch')) l.push([e.tau * .25, 'Eine Zählblume wurde vom falschen Schnitt getroffen. Ihre Zahl sagt, der wievielte es sein muss.']);
   if (n('verbrannt')) l.push([e.tau * .1, 'Ein Glimmerpilz stand im Licht und verging. Er will dicht daneben stehen.']);
   l.sort((a, b) => b[0] - a[0]); return l.slice(0, 2).map(x => x[1]);
 }
+const malText = e => ['Papier', S.falze ? 'großes Blatt' : '', N.e.ausbauVorher.licht ? 'Mondlicht' : '', ['wind', 'wald'].some(x => R.eig(S, x)) ? 'Land' : ''].filter(Boolean).join(', ');
 let letzterMorgen = null;
 function morgen() {
   const e = N.e, tag = e.tag, h = $('morgen'); letzterMorgen = e; const tipps = rat(e);
   const rekord = !tag && S.nacht > 4 && e.tau >= S.best.tau && e.tau;
-  h.innerHTML = `<h2>${tag ? `${zahl(e.tau)} im Mond des Tages` : `${zahl(e.tau)} Tau${rekord ? ', so viel wie noch nie' : ''}`}</h2>
+  h.innerHTML = `<div class="lauf"><h2>${tag ? `${zahl(e.tau)} im Mond des Tages` : `${zahl(e.tau)} Tau${rekord ? ', so viel wie noch nie' : ''}`}</h2>
     ${e.schnitte.map((k, i) => `<div class="zeile"><span>Schnitt ${i + 1}: ${k.treffer.length ? `${k.treffer.length} ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}` : 'nur Boden'}${k.geweckt.length ? ', <span class="schlecht">Kette gerissen</span>' : ''}</span><b>${k.treffer.length ? `${zahl(k.summe)} × ${String(k.kette).replace('.', ',')}` : '–'}</b></div>`).join('')}
     <div class="zeile"><span>Leuchtkraft ${e.neu?.length ? `· ${e.neu.length} ${e.neu.length === 1 ? 'neuer Keim' : 'neue Keime'}` : ''}</span><b>×${e.hell.toFixed(1).replace('.', ',')}</b></div>
+    ${tag ? '' : `<div class="zeile"><span>${malText(e)}</span><b>×${e.mal / e.hell < 10 ? (e.mal / e.hell).toFixed(2).replace('.', ',') : zahl(e.mal / e.hell)}</b></div>`}
     <div class="rat">${tipps.length ? tipps.map(t => `<p>${t}</p>`).join('') : '<p class="gut">Sauber geschnitten.</p>'}${tag ? '<p id="meister" class="klein">Ich rechne nach, was möglich war …</p>' : ''}</div>
-    ${tag && e.gab ? `<p class="gut">Dafür kommen ${zahl(e.gab)} Tau in dein Land.</p>` : ''}<div id="papierwahl"></div><div class="reihe" id="m-knoepfe"></div>`;
+    ${tag && e.gab ? `<p class="gut">Dafür kommen ${zahl(e.gab)} Tau in dein Land.</p>` : ''}</div><div id="papierwahl"></div><div class="reihe" id="m-knoepfe"></div>`;
   const r = $('m-knoepfe'), knopf = (t, f, k = 'neben') => { const b = document.createElement('button'); b.className = k; b.textContent = t; b.onclick = f; r.append(b); return b; };
   if (!tag && S.nacht > 3) knopf('Was wäre gegangen?', b => zeigenStart(e, b.target));
   if (tag) { knopf('Bild teilen', () => teilen({ ...e.mond, land: S.land.nr }, `Mein Papiermond vom ${S.tag.name.split('-').reverse().join('.')}: ${zahl(S.tag.best)}`)); setTimeout(() => meisterwert(e), 60); if (S.tag.versuche < 3) knopf('Noch ein Versuch', () => { R.tagOeffnen(S, S.tag.name); tischAuf(); }); knopf('Zurück in mein Land', tischAuf, 'haupt'); }
@@ -376,7 +407,9 @@ function morgen() {
     for (const b of h.querySelectorAll('.pap')) b.onclick = () => { papierNehmen(b.dataset.p); feiern(e.erfuellt, tischAuf); };
     if (kaufbar()) knopf('Tau ausgeben', () => bogenAuf('ausbau'));
   } else knopf('Nächster Mond', () => feiern(e.erfuellt, tischAuf), 'haupt');
-  h.hidden = false; h.scrollTop = 0;
+  h.hidden = false; h.firstChild.scrollTop = 0; begruessen();
+  // Hochkant rückt die Szene nach oben, damit der Garten über der Karte zu sehen bleibt
+  const oben = h.getBoundingClientRect().top + 40, m = N.m; N.ziel = W > H * 1.05 ? 0 : Math.min(0, oben - 60 - (m.gy + m.R * m.q * 1.16)); dreck = true;
 }
 function papierNehmen(p) { R.papierWaehlen(S, p); S.angebot = []; sichern(); K.geraeusch('bogen', { v: .8 }); }
 const kaufbar = () => S.nacht >= 4 && Object.keys(R.AUSBAU).some(a => S.ausbau[a] < R.AUSBAU[a].max && R.kosten(S, a) <= S.tau);
@@ -407,7 +440,7 @@ function landFertig() { bogenAuf('weiter'); }
 export function weiterziehen(nr, e) { if (!R.weiterziehen(S, nr, e)) return; sichern(); $('bogen').scrollTop = 0; bogenZu(); messen(); K.stimmung(S.land.nr); tischAuf(); offenes(); }
 
 function tischAuf() {
-  N = null; modus = 'tisch'; verlauf = []; schnipsel = []; worte = []; $('morgen').hidden = true; $('ui').classList.remove('weg'); werk = T().schnitte.length || T().falze.length >= R.falzeFrei(S) ? 'schneiden' : 'falten';
+  N = null; modus = 'tisch'; verlauf = verlaufAus(T()); schnipsel = []; worte = []; $('morgen').hidden = true; $('ui').classList.remove('weg'); werk = T().schnitte.length || T().falze.length >= R.falzeFrei(S) ? 'schneiden' : 'falten';
   land = null; einpassen(true); neuMalen(); blick.y -= H * .9; K.geraeusch('bogen', { v: .7, h: .3 }); if (ruhe) blick = { ...ziel }; leiste(); lehre(); neueArten(); sichern();
   const m = S.album[S.album.length - 1]; K.plattenspieler(m ? G.loecher(G.mondRaster(m, 96)) : null);
 }
@@ -450,18 +483,19 @@ export const spiel = {
   get S() { return S; }, jetzt, sichern, leiste, sage, teilen, weiterziehen, get N() { return N; },
   gekauft() { if (N === null) { land = null; einpassen(); neuMalen(); if (werk === 'schneiden' && !T().schnitte.length && T().falze.length < R.falzeFrei(S)) werk = 'falten'; leiste(); lehre(); neueArten(); } else if (letzterMorgen) leiste(); sichern(); },
   papier(p) { papierNehmen(p); neuMalen(); leiste(); },
-  uebernehmen(s) { S = s; N = null; sichern(); messen(); K.stimmung(S.land.nr); weiterOderTisch(); },
+  danach() { if (modus === 'tisch' && !bogenOffen() && !zeig && $('feier').hidden) offenes(); },
+  uebernehmen(s) { S = s; veraltet = false; N = null; sichern(); messen(); K.stimmung(S.land.nr); weiterOderTisch(); },
   tag() { bogenZu(); if (R.tagOeffnen(S, R.tagName(jetzt()))) { sichern(); tischAuf(); } },
   ton(v) { S.opt.ton = v; K.lautstaerke(v); sichern(); }
 };
-function weiterOderTisch() { tischAuf(); if (S.falze >= R.MOND_FALZE && !S.ende) finale(() => { $('feier').hidden = true; offenes(); }); else offenes(); }
-function offenes() { if (S.wahl) landFertig(); else if (S.angebot.length && !T().falze.length && !T().schnitte.length && !S.tag?.offen && !bogenOffen()) bogenAuf('papier'); }
+function weiterOderTisch() { tischAuf(); if (S.falze >= R.MOND_FALZE && !S.ende) bogenZu(), finale(() => { $('feier').hidden = true; offenes(); }); else offenes(); }
+function offenes() { if (begruessen()) return; if (S.wahl) landFertig(); else if (S.angebot.length && !T().falze.length && !T().schnitte.length && !S.tag?.offen && !bogenOffen()) bogenAuf('papier'); }
 let zeit = 0;
 function bild(t) { const dt = Math.min(60, t - zeit || 16) * (PRUEF ? +(arg.get('tempo') || 1) : 1); zeit = t; try { if (modus === 'nacht') nachtZeichnen(dt); else if (modus === 'morgen') { if (dreck && N) { dreck = false; nachtZeichnen(0); } } else if (modus !== 'start' || startMond) modus === 'start' ? startZeichnen(t) : tischZeichnen(dt); } finally { requestAnimationFrame(bild); } }
 // Titelbild: ein fertiger Mond über dem Land
 let startMond = null;
 function startZeichnen(t) {
-  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(himmel, 0, 0, cv.width, cv.height); c.scale(P, P); const r = Math.min(W * .36, H * .25), x = W / 2, y = H * .33, F = B.farben(S);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(himmel, 0, 0, cv.width, cv.height); c.scale(P, P); const flach = W > H * 1.05 && H <= 500, r = flach ? Math.min(W * .2, H * .4) : Math.min(W * .36, H * .25), x = flach ? W * .27 : W / 2, y = flach ? H / 2 : H * .33, F = B.farben(S);
   const g = c.createRadialGradient(x, y, r * .4, x, y, r * 2.8); g.addColorStop(0, F.l + 'aa'); g.addColorStop(1, F.l + '00'); c.fillStyle = g; c.globalAlpha = .75 + .1 * Math.sin(t / 1300); c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.save(); c.translate(x, y); c.rotate(ruhe ? 0 : t / 30000); c.drawImage(startMond, -r * 1.04, -r * 1.04, r * 2.08, r * 2.08); c.restore();
 }
 const VORLAGE = () => { // der Mond auf dem Titelbild, im schmalen Sechzehntel gezeichnet
@@ -475,11 +509,11 @@ function anfang() {
   startMond = B.miniMond(vorbild, 900); $('ui').classList.add('weg');
   if (S.nacht > 1 || S.tisch.falze.length) $('k-start').textContent = 'Weiter';
   if (l.kaputt) $('start-klein').textContent = 'Der alte Spielstand war nicht lesbar. Im Menü kannst du einen Sicherungscode einspielen.'; else if (l.gesperrt) $('start-klein').textContent = 'Dieser Browser erlaubt kein Speichern.';
-  $('k-start').onclick = () => { K.wecken(); K.lautstaerke(S.opt.ton); K.stimmung(S.land.nr); $('start').hidden = true; document.fonts?.ready.then(() => { messen(); }); const w = S.tag?.offen ? null : R.nachgeholt(S, jetzt()); sichern(); weiterOderTisch(); if (w && w.stunden > .5 && S.nacht > 3 && !bogenOffen()) bogenAuf('wieder', w); try { navigator.storage?.persist?.(); } catch { /* freiwillig */ } };
+  $('k-start').onclick = () => { K.wecken(); K.lautstaerke(S.opt.ton); K.stimmung(S.land.nr); $('start').hidden = true; document.fonts?.ready.then(() => { messen(); }); if (veraltet) return location.reload(); zurueck(); sichern(); weiterOderTisch(); try { navigator.storage?.persist?.(); } catch { /* freiwillig */ } };
   requestAnimationFrame(bild);
 }
 addEventListener('resize', () => { if (S) messen(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { sichern(); K.schlafen(); } else { K.wecken(); zeit = performance.now(); if (modus === 'tisch' && !zeig && !S.tag?.offen) { const w = R.nachgeholt(S, jetzt()); if (w) { sichern(); neuMalen(); leiste(); if (w.stunden > .5 && S.nacht > 3 && !bogenOffen()) bogenAuf('wieder', w); } } } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { sichern(); K.schlafen(); } else { K.wecken(); zeit = performance.now(); if (veraltet) return location.reload(); if (!['tisch', 'morgen', 'nacht'].includes(modus)) return; zurueck(); if (modus === 'tisch' && !zeig) { neuMalen(); leiste(); begruessen(); } else if (modus === 'morgen') begruessen(); } });
 addEventListener('pagehide', sichern);
 document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
 bogenEinrichten(spiel);
@@ -493,5 +527,5 @@ anfang();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   let hatte = !!navigator.serviceWorker.controller, neu = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hatte) { hatte = true; return; } neu = true; const w = () => { if (modus === 'nacht' || modus === 'auf' || griff || strich || zeig) return setTimeout(w, 800); sichern(); location.reload(); }; w(); });
-  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { const p = () => r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) p(); }); setInterval(p, 18e5); }).catch(() => {});
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { if (!r) return; const p = () => r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) p(); }); setInterval(p, 18e5); }).catch(() => {});
 }
