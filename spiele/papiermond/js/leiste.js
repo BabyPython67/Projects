@@ -43,7 +43,8 @@ export function leiste() {
   const p = R.PAPIERE[S.papier];
   $('papierzeile').innerHTML = S.tag?.offen ? `<b>Mond des Tages</b>, Versuch ${S.tag.versuche + 1} von 3` : S.nacht >= 6 ? `<b>${p.name}</b>: ${p.plus}${p.minus ? (p.minus.startsWith('und') ? ' ' : ', ') + p.minus : ''}` : '';
 }
-export const laterne = w => `<div class="laterne" style="--voll:${Math.min(1, w.ist / w.ziel).toFixed(3)}"><i></i><span>${esc(R.WUNSCHTEXT[w.art](w.ziel))}</span><b>${zahl(Math.min(w.ist, w.ziel))} von ${zahl(w.ziel)}</b></div>`;
+function bisher(ist, ziel) { const [a, m] = zahl(ist).split(/\s/), z = zahl(ziel), n = z.split(/\s/)[1]; return `${a}${m && m !== n ? ' ' + m : ''} von ${z}`; } // „99,3 von 120 Tsd.“: Die gemeinsame Einheit steht nur einmal da
+export const laterne = w => `<div class="laterne" style="--voll:${Math.min(1, w.ist / w.ziel).toFixed(3)}"><i></i><span>${esc(R.WUNSCHTEXT[w.art](w.ziel))}</span><b>${bisher(Math.min(w.ist, w.ziel), w.ziel)}</b></div>`;
 
 // Der Einstieg: eine Sache je Nacht
 export function lehre() {
