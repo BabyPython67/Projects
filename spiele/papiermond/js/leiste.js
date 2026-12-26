@@ -1,6 +1,6 @@
 // Kopfleiste, Werkzeuge und Hinweise am Tisch.
 import * as R from './regeln.js';
-import { A, $, T, zahl, esc } from './kern.js';
+import { A, $, T, zahl, esc, klemme } from './kern.js';
 import { darfZurueck, geistSetzen, markenJetzt } from './tisch.js';
 
 let fest = '', uhr = 0;
@@ -13,10 +13,18 @@ export function sage(t, bleibt) {
 // Übrige Züge als Kerben: leuchtend heißt frei
 const kerben = (da, alle) => `<span class="sr">${alle - da} von ${alle} frei</span>${Array.from({ length: alle }, (_, i) => `<i${i < alle - da ? ' class="an"' : ''}></i>`).join('')}`;
 
+// Neuer Tau läuft sichtbar in den Tropfen
+let tauDa = null, tauLauf = 0;
+function tauZeigen(ziel) {
+  const b = $('tau'), von = tauDa; tauDa = ziel; cancelAnimationFrame(tauLauf); if (von === null || ziel <= von || A.ruhe || A.modus !== 'tisch' || A.S.nacht < 4) { b.textContent = zahl(ziel); return; }
+  const t0 = performance.now() + 260, d = 900; b.textContent = zahl(von); b.previousElementSibling.animate?.([{ transform: 'none' }, { transform: 'scale(1.35)', offset: .4 }, { transform: 'none' }], { duration: 620, delay: 200, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  const lauf = t => { const q = klemme((t - t0) / d), e = 1 - (1 - q) ** 3; b.textContent = zahl(von + (ziel - von) * e); if (q < 1 && tauDa === ziel) tauLauf = requestAnimationFrame(lauf); }; tauLauf = requestAnimationFrame(lauf);
+}
+
 export function leiste() {
   const { S, zeig, werk } = A; if (!S) return;
   const t = T(), F = R.falzeFrei(S), C = R.schnitteFrei(S), da = !!t.schnitte.length;
-  $('tau').textContent = zahl(S.tau); $('dicke').textContent = R.dickeText(S.falze);
+  tauZeigen(S.tau); $('dicke').textContent = R.dickeText(S.falze);
   $('k-tau').hidden = S.nacht < 4; $('k-blatt').hidden = S.nacht < 4; $('k-himmel').hidden = !S.album.length;
   // Der Tropfen füllt sich bis zum nächsten Ausbau
   const preise = Object.keys(R.AUSBAU).filter(a => S.ausbau[a] < R.AUSBAU[a].max).map(a => R.kosten(S, a)), billig = Math.min(...preise);

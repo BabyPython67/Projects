@@ -1,4 +1,4 @@
-@font-face{font-family:Schnitt;src:url(fonts/londrina-solid-latin-400-normal.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:Schnitt;src:url(fonts/londrina-solid-latin-400-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+20-D6,U+D8-24F,U+2010-203A,U+20AC}
 @font-face{font-family:Averia;src:url(fonts/averia-serif-libre-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Averia;src:url(fonts/averia-serif-libre-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 /* Die Farben kommen aus dem Ort, siehe faerben() in js/schmuck.js. Drei Schriftgrößen für Text (--t1 bis --t3), der Rest ist geschnitten. */
@@ -30,7 +30,7 @@ h1,h2,h3,.wert,.haupt,.neben,.wz,#zaehler,.preis,.zeile>b,.ertrag b,.pap b,.ries
 .haupt{background:var(--faser),linear-gradient(170deg,color-mix(in srgb,var(--licht) 78%,#fff),var(--licht) 45%,var(--warm));color:var(--tinte);clip-path:var(--kante);font-size:23px;min-height:54px;padding:2px 20px 0;flex:1;white-space:nowrap;letter-spacing:.01em;transition:transform .16s var(--takt),filter .2s}
 .haupt:disabled{background:var(--faser),var(--karte2);color:var(--leise)}
 .neben{font-size:20px;min-height:54px;padding:2px 16px 0;white-space:nowrap}
-.ruf{animation:ruf 1.1s ease-in-out infinite alternate}@keyframes ruf{to{filter:brightness(1.14);transform:scale(1.025)}}
+.ruf{animation:ruf 1.1s ease-in-out infinite alternate}@keyframes ruf{to{filter:brightness(1.16) saturate(1.1)}}
 
 /* ---------- Am Tisch ---------- */
 #ui{position:fixed;inset:0;display:grid;pointer-events:none;padding:calc(8px + var(--o)) calc(12px + var(--r)) calc(10px + var(--u)) calc(12px + var(--l));grid-template:"k" auto "h" auto "f" 1fr "l" auto / 100%;transition:opacity .35s}
@@ -63,16 +63,18 @@ footer{grid-area:l;display:grid;gap:9px;justify-items:center;min-width:0;grid-te
 .laterne b{color:var(--licht);white-space:nowrap;font-variant-numeric:tabular-nums}
 #papierzeile{font-size:var(--t1);color:var(--leise);text-align:center;min-height:21px;text-shadow:0 1px 3px #000c}#papierzeile b{color:var(--licht)}
 
+#zuege .haupt{padding:2px 10px 0;min-width:0;font-size:22px}#zuege .neben{padding:2px 12px 0;font-size:19px}#zuege .neben~.haupt{font-size:21px;padding:2px 6px 0}
+
 /* ---------- Nacht ---------- */
 #zaehler{position:fixed;left:0;right:0;top:calc(12px + var(--o));text-align:center;pointer-events:none;color:var(--licht);text-shadow:0 2px 0 #0006,0 0 26px color-mix(in srgb,var(--licht) 50%,#0000)}
 #zaehler b{font-size:54px;line-height:1;display:block;font-weight:400}#zaehler span{font-size:22px;color:var(--warm)}
 
 /* ---------- Karten ---------- */
 #morgen,#bogen{background:var(--faser),linear-gradient(178deg,var(--karte2),var(--karte) 38%);color:var(--hell);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--licht) 34%,#0000),0 0 0 1px var(--karte3),5px 7px 0 -1px var(--karte3),9px 13px 0 -3px color-mix(in srgb,var(--karte2) 70%,#000),0 26px 60px #000c;border-radius:3px}
-#morgen{position:fixed;z-index:3;left:calc(10px + var(--l));right:calc(14px + var(--r));bottom:calc(18px + var(--u));padding:16px 16px 14px;max-height:66%;display:flex;flex-direction:column;animation:aufklappen .5s var(--takt);transform-origin:50% 100%}
+#morgen{position:fixed;z-index:3;left:calc(10px + var(--l));right:calc(14px + var(--r));bottom:calc(18px + var(--u));padding:16px 16px 14px;max-height:72%;display:flex;flex-direction:column;animation:aufklappen .5s var(--takt);transform-origin:50% 100%}
 @keyframes aufklappen{from{transform:perspective(1100px) rotateX(-58deg);opacity:0}60%{opacity:1}}
 h2{font-size:32px;line-height:1.05;text-wrap:balance}h3{font-size:23px;line-height:1.1;margin:18px 0 8px}
-.lauf{overflow:auto;min-height:90px;flex:0 1 auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}#papierwahl,#m-knoepfe{flex:none}#morgen h3{margin:12px 0 8px}
+.lauf{overflow:auto;min-height:90px;flex:0 1 auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.lauf.mehr{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0000);mask-image:linear-gradient(#000 calc(100% - 34px),#0000)}#papierwahl,#m-knoepfe{flex:none}#morgen h3{margin:12px 0 8px}
 .ertrag{display:flex;align-items:baseline;gap:10px}.ertrag b,.riesig{font-size:62px;line-height:.95;background:linear-gradient(#fffdf4,var(--licht) 55%,var(--warm));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--licht) 45%,#0000))}.ertrag span{font:400 26px Schnitt,Averia,serif;color:var(--licht)}
 .rekord{color:var(--warm)}
 .rechnung{display:grid;gap:2px 18px;margin:8px 0 0}.rechnung.viele{grid-template-columns:1fr 1fr}.rechnung.viele .mal{grid-column:1/-1}
@@ -149,13 +151,13 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
   #feld{grid-row:2/4}
   #hinweis{text-align:left;justify-self:stretch;text-wrap:pretty;align-self:start;min-height:84px;padding-top:18px}
   footer{align-self:end;justify-items:stretch;gap:12px}
-  #werkzeug,#zuege,#wuensche{width:100%}#zuege{flex-wrap:wrap}#zuege .neben{flex:1}#zuege .haupt{flex-basis:100%;order:-1}
+  #werkzeug,#zuege,#wuensche{width:100%}#zuege{flex-wrap:wrap}#zuege .neben{flex:1 0 100%;order:2}#zuege .haupt{flex:1 1 60%}
   #papierzeile{text-align:left}#wuensche{gap:10px;margin-bottom:6px}
   #morgen{left:auto;top:calc(12px + var(--o));bottom:auto;right:calc(18px + var(--r));width:clamp(330px,36vw,470px);max-height:calc(100% - 38px - var(--o) - var(--u));transform-origin:100% 50%;animation-name:aufschlagen}
   @keyframes aufschlagen{from{transform:perspective(1300px) rotateY(-54deg);opacity:0}60%{opacity:1}}
   #decke{place-items:center}
   #zaehler{left:62%;top:32%}#zaehler b{font-size:clamp(50px,7vw,96px)}#zaehler span{font-size:clamp(20px,2.4vw,32px)}
-  #start{place-items:center;padding:20px 5vw 20px 52%;background:linear-gradient(90deg,#0000 34%,color-mix(in srgb,var(--nacht) 78%,#0000) 62%)}#start h1{font-size:min(12.500vw,190px)}
+  #start{place-items:center;padding:20px 5vw 20px 52%;background:linear-gradient(90deg,#0000 34%,color-mix(in srgb,var(--nacht) 78%,#0000) 62%)}#start h1{font-size:min(9vw,170px)}
 }
 @media (min-aspect-ratio:1/1) and (max-height:500px){
   :root{--t1:13.500px;--t2:16px;--t3:17px}

@@ -11,16 +11,17 @@ export const PER = .15, FLACH = .4;
 let W = 1, H = 1, P = 1, teile = null;
 beiRaeumen(l => Z.weg(...l));
 
-export const vergessen = () => { teile = null; };
+let fest = null;
+export const vergessen = () => { teile = fest = null; };
 export function vorbereiten(s, w, h, p) {
   W = w; H = h; P = p;
   const nr = s.land.nr, F = farben(s), k = `${nr}|${w}|${h}|${p}|${s.tag?.offen ? 1 : 0}`;
   if (!teile || teile.k !== k) {
-    if (teile) { Z.weg(teile.himmel, teile.ferne, teile.busch, teile.vorn, ...teile.wolken); Z.wegT(teile.hoehe); Z.wolkeWeg(teile.sterne); }
+    if (teile) { Z.weg(teile.himmel, teile.ferne, teile.busch, teile.vorn, teile.umland, ...teile.wolken); Z.wegT(teile.hoehe); Z.wolkeWeg(teile.sterne); }
     const q = Math.min(p, 1.5), nrG = O.gesicht(nr), feld = O.hoehenfeld(nr);
     teile = {
       k, F, nr, seeK: null, dekorK: '', himmel: O.himmel(16, 512, F), ferne: O.ferne(Math.min(2200, w * q), Math.min(1100, h * .5 * q), F, nr), busch: O.buschBild(F, nr, 128), vorn: O.vordergrund(Math.min(2200, w * q), Math.min(900, vornHoehe() * q), F, nr),
-      wolken: Array.from({ length: nrG.wolken }, (_, i) => O.wolkenBild(F, nr * 10 + i)), hoehe: Z.feld(256, feld), feld, sterne: Z.wolke(O.sterne(nr))
+      wolken: Array.from({ length: nrG.wolken }, (_, i) => O.wolkenBild(F, nr * 10 + i)), hoehe: Z.feld(256, feld), feld, umland: O.umland(Math.min(1500, Math.round(Math.min(w, h) * p * 2.1)), F, nr, feld), sterne: Z.wolke(O.sterne(nr))
     };
   }
   landNeu(s);
@@ -33,7 +34,7 @@ export function landNeu(s) { // nach jeder Nacht: die neue Spur, neue Büschel u
   t.bueschel = Z.bueschel(O.buschOrte(t.nr, (x, y) => !R.imWasser(wa, x, y) && s.pflanzen.every(p => Math.hypot(p.x - x, p.y - y) > rp * .75), hoehe));
 }
 // Höhe einer Papierlage über der tiefsten; das Land selbst liegt auf 0
-const stufeHoehe = l => l * .062;
+const DICKE = .062, stufeHoehe = l => l * DICKE;
 
 // ---------- Punkt im Land -> Bildschirm ----------
 export function punkt(v, x, y, z = 0) { const s = 1 / (1 - y * PER * v.kipp); return [v.gx + x * v.R * s, v.gy + y * v.R * (1 + (FLACH - 1) * v.kipp) * s - z * v.R * v.kipp * s, s]; }
@@ -62,21 +63,26 @@ export function boden(v, teil = '') {
     uO: [v.gx, v.gy], uR: v.R, uQ: FLACH, uPer: PER, uKipp: v.kipp, uHoehe: t.hoehe, uDekor: Z.tex(t.dekor), uLicht: v.licht, uWasser: t.see ? Z.tex(t.see) : null, uSee: t.see ? 1 : 0, uNass: rgb1(F.w),
     uTief: rgb1(misch(F.b, F.h[0], .62)), uGrund: rgb1(misch(F.b, F.bh, .42)), uHell: rgb1(misch(F.bh, F.l, .12)), uDunst: rgb1(O.dunst(F)), uMond: rgb1(F.l), uLagen: O.LAGEN, uLeucht: v.leucht, uRund: v.rund, uZeit: v.zeit / 1000, uZeiger: v.zeiger ?? -1, uDunkel: v.dunkel
   };
-  if (v.kipp < .02) return Z.boden({ ...u, uStufe: 0, uZ: 0 });
-  // Jede Lage zweimal: einmal als dunkle Kante, einmal als Fläche darüber
-  const oben = stufeHoehe(O.LAGEN); for (let l = teil === 'oben' ? O.LAGEN : 0; l <= O.LAGEN - (teil === 'unten' ? 1 : 0); l++) { const z = stufeHoehe(l) - oben; if (l) for (const e of [.72, .36]) Z.boden({ ...u, uStufe: l, uZ: z - .062 * e, uKante: 1 }); Z.boden({ ...u, uStufe: l, uZ: z }); }
+  const oben = v.kipp < .02 ? 0 : punkt({ ...v, kipp: v.kipp }, 0, -3.35, 0)[1] - 4;
+  Z.boden({ ...u, uUmland: Z.tex(t.umland), uOben: Math.max(-4, Math.min(H - 2, oben)), uDicke: DICKE, uLampe: v.lampe || 0, uVon: teil === 'oben' ? O.LAGEN : 0, uBis: O.LAGEN - (teil === 'unten' ? 1 : 0) });
+}
+// Steht die Kamera still, liegt der Boden als fertiges Bild bereit
+export function bodenFest(v, marke) {
+  const q = Z.schaerfe(), b = Math.round(W * q), h = Math.round(H * q), k = [marke, v.gx, v.gy, v.R, teile.k, teile.dekorK].join('|');
+  if (!fest || fest.b !== b || fest.h !== h) { Z.zwischenbildWeg(fest); fest = Z.zwischenbild(b, h); } if (fest.k !== k) { fest.k = k; Z.hinein(fest, () => boden(v)); }
+  Z.bild(fest.t, 0, 0, W, H, { teil: Z.KOPFUEBER });
 }
 export function bueschel(v, starker = 1) { const t = teile; if (v.kipp < .05) return; Z.bueschelZeichnen(t.bueschel, { uB: Z.tex(t.busch), uO: [v.gx, v.gy], uR: v.R, uQ: FLACH, uPer: PER, uKipp: v.kipp, uZ: 0, uZeit: v.zeit / 1000, uGr: v.R, uLicht: v.licht, uMond: rgb1(t.F.l), uLeucht: v.leucht, uDunkel: v.dunkel, uStark: starker, uRund: v.rund }); }
 export function vorn(v) { const t = teile, h = vornHoehe(); if (v.kipp < .02) return; const y = H - h * v.kipp + (v.oy || 0) * -.12; Z.bild(t.vorn, -W * .02, y, W * 1.04, h * 1.02, { a: v.kipp, wieg: Math.sin(v.zeit / 2600) * 3, farbe: [.8 + v.rund * .3, .8 + v.rund * .3, .8 + v.rund * .3] }); }
 
 // Pflanzengröße im Land
-export const pflanzenGroesse = (s, v, p) => Math.max(30, (v.rp || R.radius(s)) * v.R * 4.1) * wuchs(p.art, p.lv);
+export const pflanzenGroesse = (s, v, p) => Math.max(38, (v.rp || R.radius(s)) * v.R * 5.1) * wuchs(p.art, p.lv);
 // l: [{ p, offen, hell, a, sprung, wach, plus }], hinten zuerst
 export function pflanzen(l, s, v) {
   const t = teile, F = t.F, mond = rgb1(F.l), hoch = v.kipp ** .8, dunkel = 1 - v.dunkel;
   for (const o of l) {
     const p = o.p, [x, y, k] = punkt(v, p.x, p.y), g = pflanzenGroesse(s, v, p) * k * (o.gr ?? 1), a = o.a ?? 1; if (a < .01 || g < 2) continue;
-    if (v.kipp < .98) Z.bild(pflanzenBild(p, F, t.nr, g * P * .6, 'oben', 1), x - g * .28, y - g * .28 * flach(v), g * .56, g * .56 * flach(v), { a: a * (1 - v.kipp) * (o.matt ?? 1) });
+    if (v.kipp < .98) Z.bild(pflanzenBild(p, F, t.nr, g * P * .5, 'oben', 1), x - g * .23, y - g * .23 * flach(v), g * .46, g * .46 * flach(v), { a: a * (1 - v.kipp) * (o.matt ?? 1) });
     if (v.kipp < .02) continue;
     const h = o.hell ?? 0, amb = [.42 + dunkel * .5 + v.rund * .16, .5 + dunkel * .42 + v.rund * .14, .62 + dunkel * .32 + v.rund * .08], ruh = p.ruht > 0 && p.art !== 's' ? .62 : 1, farbe = amb.map((c, i) => c * ruh + h * (.5 + mond[i] * .42));
     Z.bild(schattenBild(), x - g * .3, y - g * .1, g * .6, g * .2, { a: a * .55 * v.kipp });

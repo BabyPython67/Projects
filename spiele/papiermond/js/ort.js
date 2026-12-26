@@ -26,7 +26,7 @@ export function hoehenfeld(nr, n = 256) {
     const rand = 1.045 + (a(x * 1.3 + 20, y * 1.3 + 20) - .5) * .05;
     const raus = max(0, r - rand);
     // Der Übergang am Rand ist eine gerade Schräge, damit die Schnittkante glatt bleibt
-    f[q] = r < rand ? 1 + (rand - r) * .8 : max(.02, min(1 - min(.12, raus * .8), 1 - raus * .55 + (a(x * .85 + 5, y * .85 + 5) - .5) * 1.1 * min(1, max(0, raus - .06) * 2)));
+    f[q] = r < rand ? 1 + (rand - r) * .8 : max(.02, min(1 - min(.0625, raus * .8), 1 - raus * .55 + (a(x * .85 + 5, y * .85 + 5) - .5) * 1.1 * min(1, max(0, raus - .06) * 2)));
     f[q + 1] = b(x * 1.55 + 9, y * 1.55 + 9);
   }
   return f;
@@ -151,6 +151,28 @@ function spuren(s, px) { // jede Nacht hinterlässt ihr Lichtmuster als hellere 
     g.globalAlpha = 1;
   }
   return flor.c;
+}
+// Was man vom Tisch aus rings um das Land sieht: Baumkronen und Blattwerk von oben, aus Papierlagen. Reicht von -3,35 bis 3,35.
+export function umland(px, F, nr, feld, n = 256) {
+  const c = leinwand(px, px), g = c.getContext('2d'), r = rauschen(nr * 419 + 3), G = gesicht(nr), m = px / 6.7, art = G.grat === 'wald' || G.grat === 'huegel' ? 'tanne' : G.grat === 'kuppen' || G.grat === 'inseln' ? 'kuppel' : 'blatt'; g.translate(px / 2, px / 2);
+  const lage = (x, y) => Math.floor(feld[(Math.min(n - 1, max(0, Math.floor((y + 3.4) / 6.8 * n))) * n + Math.min(n - 1, max(0, Math.floor((x + 3.4) / 6.8 * n)))) * 2] * LAGEN), eben = (x, y, q) => { const l = lage(x, y); return [[q, 0], [-q, 0], [0, q], [0, -q]].every(([a, b]) => lage(x + a, y + b) === l) ? l : -1; };
+  const orte = []; for (let i = 0; i < 2600 && orte.length < 420; i++) { // in Gruppen, nie auf einer Kante
+    const nah = orte.length && r() < .86 ? orte[Math.floor(r() * orte.length)] : null, w = r() * TAU, x = nah ? nah.x + cos(w) * nah.q * (1.5 + r() * .9) : (r() - .5) * 6.4, y = nah ? nah.y + sin(w) * nah.q * (1.5 + r() * .9) : (r() - .5) * 6.4, q = .06 + r() ** 1.6 * .13, d = hypot(x, y);
+    if (d < 1.1 + q || Math.max(Math.abs(x), Math.abs(y)) > 3.2 || orte.some(o => hypot(o.x - x, o.y - y) < (o.q + q) * .8)) continue; const l = eben(x, y, q * .8); if (l >= 0) orte.push({ x, y, q, l, w });
+  }
+  orte.sort((a, b) => a.l - b.l || a.y - b.y); g.lineJoin = 'round';
+  for (const o of orte) {
+    const hell = o.l / LAGEN, grund = misch(misch(F.b, F.h[0], .5), F.bh, .34 + hell * .5), R = o.q * m, X = o.x * m, Y = o.y * m, stufen = art === 'blatt' ? 2 : 3, z = art === 'tanne' ? 8 + Math.floor(r() * 4) : art === 'kuppel' ? 6 + Math.floor(r() * 3) : 7;
+    for (let e = 0; e < stufen; e++) {
+      const k = R * (1 - e * (art === 'blatt' ? .42 : .31)), f = new Path2D(), dw = o.w + e * .4, X1 = X - e * R * .035, Y1 = Y - e * R * .06;
+      for (let i = 0; i < z; i++) { const a = dw + i * TAU / z, b = a + TAU / z, h = (a + b) / 2, p = (w, q) => [X1 + cos(w) * k * q, Y1 + sin(w) * k * q];
+        if (art === 'tanne') { if (!i) f.moveTo(...p(a, 1)); f.quadraticCurveTo(...p(a + .08, .74), ...p(h, .64)); f.quadraticCurveTo(...p(b - .08, .74), ...p(b, 1)); }
+        else if (art === 'kuppel') { if (!i) f.moveTo(...p(a, .84)); f.bezierCurveTo(...p(a + .12, 1.14), ...p(b - .12, 1.14), ...p(b, .84)); }
+        else { f.moveTo(X1, Y1); f.quadraticCurveTo(...p(a - .3, .6), ...p(a, 1)); f.quadraticCurveTo(...p(a + .3, .6), X1, Y1); } }
+      f.closePath(); g.save(); g.shadowColor = 'rgba(0,4,8,.6)'; g.shadowBlur = R * (e ? .2 : .34); g.shadowOffsetX = R * (e ? .07 : .16); g.shadowOffsetY = R * (e ? .11 : .26); g.fillStyle = misch(grund, e === stufen - 1 && art !== 'tanne' && r() < .16 ? F.f[0] : F.bh, e * .22); g.fill(f); g.restore(); g.strokeStyle = misch(grund, F.l, .3); g.globalAlpha = .32; g.lineWidth = max(.7, R * .035); g.stroke(f); g.globalAlpha = 1;
+    }
+  }
+  return c;
 }
 export function dekor(s, px) {
   const c = leinwand(px, px), g = c.getContext('2d'), F = farben(s), m = px / 2 / 1.06, r = rauschen(s.land.nr * 77); g.save(); g.beginPath(); g.arc(px / 2, px / 2, m * 1.03, 0, TAU); g.clip();

@@ -57,11 +57,10 @@ export function turm(c, s) {
   const f = s.falze, F = B.farben(s), g = c.getContext('2d'), b = c.width, h = c.height, ganz = f < R.MOND_FALZE ? 42 : 103, v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, misch(F.h[0], '#02040a', .3)); v.addColorStop(1, F.h[1]); g.fillStyle = v; g.fillRect(0, 0, b, h); const r = rauschen(17);
   for (let i = 0; i < 90; i++) { g.fillStyle = F.l; g.globalAlpha = r() * .7; g.beginPath(); g.arc(r() * b, r() * h * .7, .8 + r() * 1.8, 0, TAU); g.fill(); } g.globalAlpha = 1;
   // Eine Treppe aus Papier führt zum Mond
-  const x0 = 46, x1 = b - 150, y0 = h - 104, X = n => x0 + (x1 - x0) * n / ganz, Y = n => y0 - (h - 230) * (n / ganz) ** 1.5, mx = b - 86, my = 92;
+  const x0 = 46, x1 = b - 150, y0 = h - 40, X = n => x0 + (x1 - x0) * n / ganz, Y = n => y0 - (h - 170) * (n / ganz) ** 1.5, mx = b - 86, my = 92;
   const l = g.createRadialGradient(mx, my, 20, mx, my, 230); l.addColorStop(0, F.l + 'cc'); l.addColorStop(1, F.l + '00'); g.globalAlpha = .3 + .6 * Math.min(1, f / ganz); g.fillStyle = l; g.fillRect(0, 0, b, h); g.globalAlpha = 1; g.fillStyle = F.l; g.beginPath(); g.arc(mx, my, 54, 0, TAU); g.fill(); g.fillStyle = '#ffffff66'; for (const [x, y, q] of [[-18, -12, 9], [14, 16, 12], [20, -20, 6]]) { g.beginPath(); g.arc(mx + x, my + y, q, 0, TAU); g.fill(); }
   for (let i = 0; i < ganz; i++) { const da = i < f, w = (x1 - x0) / ganz; g.fillStyle = da ? misch(i % 2 ? '#efe2c4' : '#d9c69c', F.l, .2) : 'rgba(255,255,255,.09)'; if (da) { g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; } g.beginPath(); g.moveTo(X(i) + 1, y0); g.lineTo(X(i) + 1, Y(i + 1) + 3); g.lineTo(X(i) + w - 1, Y(i + 1)); g.lineTo(X(i) + w - 1, y0); g.fill(); g.shadowColor = 'transparent'; }
   g.fillStyle = F.l; g.font = `400 58px ${SCHRIFT}`; g.textAlign = f > ganz * .6 ? 'right' : f < ganz * .25 ? 'left' : 'center'; g.fillText(R.dickeText(f), f < ganz * .25 ? x0 : X(f), Math.max(66, Y(f) - 26));
-  g.fillStyle = '#eee6d6'; g.font = '34px Averia,Georgia,serif'; g.textAlign = 'left'; const n = R.VERGLEICHE.find(e => e[0] > f); if (n) g.fillText(`Als Nächstes, Falz ${n[0]}: ${n[0] === 42 || n[0] === 103 ? 'das Ziel' : n[1]}`, x0, h - 40, b - 100);
 }
 
 // ---------- Form eines Schnitts, wie sie am Morgen aufleuchtet ----------

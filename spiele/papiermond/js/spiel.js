@@ -43,11 +43,13 @@ function messen() {
 }
 function schaerfeSetzen() { Z.groesse(A.W, A.H, Math.max(.6, A.P * guete)); A.dreck = true; }
 export function szenenWechsel() { M.faerben(A.S); Y.vorbereiten(A.S, A.W, A.H, A.P); }
-let traege = 0, bilder = 0;
+let traege = 0, bilder = 0, probe = null, faellig = 0;
 function gueteWaechter(ms) { // im Mittel zu langsam: weniger Punkte rechnen, nie weniger Spiel
-  if (ms > 200) return; traege += ms; if (++bilder < 24) return; const mittel = traege / bilder; traege = bilder = 0;
-  if (mittel > 24 && guete > .45) { guete *= .8; schaerfeSetzen(); if (A.N) nachtMasse(); }
+  if (ms > 300 || faellig || probe === 'fest') return; traege += ms; if (++bilder < 24) return; const mittel = traege / bilder; traege = bilder = 0;
+  if (probe && mittel > probe.mittel * .88) { faellig = probe.guete; probe = 'fest'; return; } // hat nichts gebracht (etwa Stromsparmodus mit 30 Bildern): zurück
+  if (mittel > 24 && guete > .45) { probe = { mittel, guete }; faellig = guete * .78; } else probe = null;
 }
+function gueteSetzen() { guete = faellig; faellig = 0; schaerfeSetzen(); if (A.N) nachtMasse(); } // immer vor dem Zeichnen, sonst blitzt ein leeres Bild auf
 
 // ---------- Ablauf ----------
 export function tischAuf() {
@@ -100,7 +102,7 @@ let zeit = 0;
 function bild(t) {
   const echt = Math.max(0, t - zeit) || 16, tempo = PRUEF ? +(arg.get('tempo') || 1) : 1, dt = Math.min(60, echt) * tempo; zeit = t;
   try {
-    if (Z.verloren()) return;
+    if (Z.verloren()) return; if (faellig) gueteSetzen();
     if (A.modus === 'start') startZeichnen(t);
     else if (A.modus === 'nacht' && A.N) { nachtZeichnen(Math.min(260, echt) * tempo, Math.min(60, echt)); gueteWaechter(echt); }
     else if (A.modus === 'morgen') { if (A.N && !(A.ruhe && !A.dreck)) { A.dreck = false; nachtZeichnen(0, Math.min(60, echt)); gueteWaechter(echt); } }
@@ -129,7 +131,7 @@ for (const a of ['gesturestart', 'dblclick']) document.addEventListener(a, e => 
 bogenEinrichten(spiel);
 if (PRUEF) window.papiermond = {
   // Nur mit ?pruefen: vorspulen, Uhr stellen, Tisch auslesen
-  get stand() { return A.S; }, get modus() { return A.modus; }, get marken() { return Ti.markenJetzt(); }, get blick() { return A.blick; }, get nacht() { return A.N; }, get guete() { return guete; }, A,
+  get stand() { return A.S; }, get modus() { return A.modus; }, get marken() { return Ti.markenJetzt(); }, get blick() { return A.blick; }, get nacht() { return A.N; }, get guete() { return guete; }, set guete(g) { faellig = g; probe = 'fest'; }, A,
   get bereit() { return A.modus === 'tisch' && !Ti.laeuft() && Math.abs(A.blick.s - A.ziel.s) + Math.abs(A.blick.y - A.ziel.y) + Math.abs(A.blick.x - A.ziel.x) < 1; },
   vorspulen(n, art = 'mittel') { const { S } = A, z = R.zufall({ rng: S.nacht * 31 + 5 }); for (let i = 0; i < n; i++) nachtSpielen(S, art, z); for (const a of S.pflanzen) S.gesehen[a.art] = 1; S.zeit = jetzt(); sichern(); bogenZu(); $('feier').hidden = true; weiterOderTisch(); },
   uhrVor(h) { A.versatz += h * 36e5; }, tau(n) { A.S.tau += n; leiste(); }, R, G, zahl, tagesMeister

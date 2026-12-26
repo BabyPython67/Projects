@@ -2,7 +2,7 @@
 
 Du faltest den Mond, schneidest ihn mit dem Finger ein und hängst ihn auf. Beim Entfalten wird aus einem Schnitt ein ganzes Muster, sein Licht fällt durch die Löcher, und wo es hinfällt, wächst dein Land.
 
-- Adresse nach der Übernahme: https://babypython67.github.io/Projects/spiele/papiermond/ (live erst, wenn der Branch übernommen und verlinkt ist)
+- Spielen: https://babypython67.github.io/Projects/spiele/papiermond/
 - Lokal starten: im Ordner `spiele/papiermond` den Befehl `node werkzeug/server.mjs 8080` ausführen, dann http://localhost:8080/ öffnen. Es gibt keinen Bauschritt und keine Abhängigkeiten.
 - Tests: `npm test`. Die Browser-Tests brauchen Playwright mit Chromium.
 
@@ -179,8 +179,17 @@ Bis zur Veröffentlichung fehlt: eine Runde auf einem echten iPad mit Ohren, vie
 
 - Alle Bilder und Icons malt das Spiel selbst (`js/bild.js`, `werkzeug/icons.mjs`).
 - Papiergeräusche: Kenney, [RPG Sounds](https://opengameart.org/content/50-rpg-sound-effects) und [Casino Audio](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips), Lizenz CC0. Nach MP3 gewandelt, siehe `klang/LIZENZ.txt`. Spieluhr, Wind und Grundton erzeugt `js/klang.js`.
-- Schrift: Averia Serif Libre von Dan Sayers, SIL Open Font License 1.1, siehe `fonts/OFL.txt`.
+- Schriften: Averia Serif Libre von Dan Sayers (`fonts/OFL-Averia.txt`) für Sätze und Londrina Solid von Marcelo Magalhães (`fonts/OFL-Londrina.txt`, [Quelle](https://github.com/marcelommp/Londrina-Typeface)) für Zahlen und Überschriften, beide SIL Open Font License 1.1, bezogen über Fontsource.
 
 ## Aufbau
 
-`js/geo.js` Falten und Schneiden, `js/regeln.js` alle Spielregeln, `js/bot.js` der Mitspieler, `js/stand.js` Speichern und Sicherungscode, `js/bild.js` Malen, `js/klang.js` Ton, `js/spiel.js` Ablauf, `js/boegen.js` Menüs. Mit `?pruefen&saat=5&tempo=4` läuft das Spiel mit festem Zufall und schneller, in der Konsole hilft dann `papiermond.vorspulen(10)`.
+| Datei in `js/` | Aufgabe |
+|---|---|
+| `geo.js`, `regeln.js`, `bot.js`, `stand.js` | Falten und Schneiden, alle Spielregeln, der Mitspieler, Speichern und Sicherungscode |
+| `buehne.js`, `einfach.js` | Zeichnen mit der Grafikkarte (WebGL 2, ohne Bibliothek) und der Ersatz für Geräte ohne |
+| `ort.js`, `szene.js`, `pflanzen.js`, `papier.js`, `bild.js`, `malen.js`, `ueber.js` | Land, Himmel, Pflanzen, gewölbtes Blatt, Mond, Malhilfen, Meldungen über dem Bild |
+| `titel.js`, `tisch.js`, `nacht.js`, `morgen.js` | die vier Szenen |
+| `leiste.js`, `boegen.js`, `schmuck.js`, `kern.js` | Kopfleiste und Werkzeuge, Karten, ihre Bilder, gemeinsamer Zustand |
+| `klang.js`, `spiel.js` | Ton, Ablauf |
+
+Mit `?pruefen&saat=5&tempo=4` läuft das Spiel mit festem Zufall und schneller, in der Konsole hilft dann `papiermond.vorspulen(10)`.

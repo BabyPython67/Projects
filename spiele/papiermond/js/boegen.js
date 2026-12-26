@@ -31,8 +31,8 @@ export const papiere = s => `<div class="papiere">${s.angebot.map((p, i) => { co
 
 // ---------- Ausbau ----------
 const EINHEIT = {
-  licht: (s, v) => `Tau ×${komma(v, v < 10 ? 2 : 1)}`, falz: (s, v) => `${v} Falze je Mond`, schnitt: (s, v) => `${v} Schnitte je Mond`,
-  land: (s, v) => `Platz für ${v} Pflanzen`, boden: (s, v) => `${v} Keime je Nacht`, wurzel: (s, v) => `${v}-mal blühen`
+  licht: (s, v) => `Tau ×${komma(v, v < 10 ? 2 : 1)}`, falz: (s, v) => `${v} Falze`, schnitt: (s, v) => `${v} Schnitte`,
+  land: (s, v) => `Platz für ${v}`, boden: (s, v) => `${v} Keime`, wurzel: (s, v) => `${v}-mal blühen`
 };
 const kurz = (k, v) => k === 'licht' ? '×' + (v < 100 ? komma(v, v < 10 ? 2 : 1) : zahl(v)) : zahl(v);
 const PFEIL = '<svg class="dann" viewBox="0 0 12 12" aria-label="danach"><path d="M2 1l8 5-8 5z"/></svg>';
@@ -45,8 +45,8 @@ function ausbau(b) {
   };
   b.innerHTML = kopf(`<span class="tropfen voll"></span><span id="a-tau">${zahl(s.tau)}</span> Tau`) + `<div class="ausbau quer"><canvas></canvas>${M.REIHE.map(zeile).join('')}</div><p class="klein">Ausbau bleibt in diesem Land. Das große Blatt nimmst du mit.</p>`;
   const c = b.querySelector('canvas'), l = [...b.querySelectorAll('.kauf')], p = Math.min(2, devicePixelRatio || 1), malen = stufe => {
-    const k = c.parentNode.getBoundingClientRect(); if (!k.width) return; const w = Math.round(k.width * p), h = Math.round(k.height * p); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    M.querschnitt(c, s, l.map(q => { const r = q.getBoundingClientRect(); return { y: r.top - k.top + r.height / 2, h: r.height }; }), stufe, Object.fromEntries(l.map(q => [q.dataset.k, !q.disabled])), p);
+    const k = c.parentNode; if (!k.offsetWidth) return; const w = Math.round(k.offsetWidth * p), h = Math.round(k.offsetHeight * p); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    M.querschnitt(c, s, l.map(q => ({ y: q.offsetTop + q.offsetHeight / 2, h: q.offsetHeight })), stufe, Object.fromEntries(l.map(q => [q.dataset.k, !q.disabled])), p);
   };
   if (wachsen && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const w = wachsen; wachsen = null; const t0 = performance.now(), lauf = t => { if (offen !== 'ausbau') return; const e = Math.min(1, (t - t0) / 620), f = 1 - (1 - e) ** 3; malen({ ...s.ausbau, [w]: s.ausbau[w] - 1 + f }); if (e < 1) takt = requestAnimationFrame(lauf); }; takt = requestAnimationFrame(lauf); malen({ ...s.ausbau, [w]: s.ausbau[w] - 1 }); } else { wachsen = null; malen(s.ausbau); requestAnimationFrame(() => offen === 'ausbau' && c.isConnected && malen(s.ausbau)); }
   for (const q of l) q.onclick = () => kaufen(q);
@@ -59,6 +59,7 @@ function kaufen(q) {
   wachsen = k; sp.gekauft(k); if (offen === 'ausbau') bogenAuf('ausbau');
 }
 
+const naechstes = f => { const n = R.VERGLEICHE.find(e => e[0] > f); return n ? `Falz ${n[0]}: ${n[0] === 42 || n[0] === 103 ? 'das Ziel' : n[1]}.` : ''; };
 const ARTEN = {
   papier(b) { // nach einem Neustart am Morgen und in der ersten Nacht eines Landes
     b.innerHTML = kopf(`Papier für Nacht ${S().nacht}`, false) + papiere(S());
@@ -67,7 +68,7 @@ const ARTEN = {
   ausbau,
   blatt(b) {
     const s = S(), f = s.falze, fertig = s.wunsch.filter(w => w.ok), off = R.offeneWuensche(s);
-    b.innerHTML = kopf('Das große Blatt') + `<canvas id="turm" width="1100" height="520"></canvas><p>${f === 1 ? 'Ein Falz' : `${f} Falze`}, so dick wie ${R.vergleich(f)}. Jeder weitere verdoppelt das Blatt und bringt 20 % mehr Tau, für immer.</p>${s.land.eig.map(e => `<p class="eigen"><b>${R.EIGENHEITEN[e].name}</b> ${R.EIGENHEITEN[e].text}</p>`).join('')}<h3>Wünsche dieses Landes</h3><div class="laternen">${off.map(laterne).join('')}${fertig.map(w => `<div class="laterne fertig" style="--voll:1"><i></i><span>${R.WUNSCHTEXT[w.art](w.ziel)}</span><b>erfüllt</b></div>`).join('')}</div><p class="klein">${off[0]?.art === 'land' ? 'Nach dieser Nacht ziehst du weiter. Ab der vierten Nacht des Wartens sinkt das Ziel ein wenig.' : `Nach ${R.WUENSCHE_JE_LAND} erfüllten Wünschen kommt die Große Nacht. Geht lange keiner auf, werden sie kleiner.`}</p>`;
+    b.innerHTML = kopf('Das große Blatt') + `<canvas id="turm" width="1100" height="${innerHeight < 500 ? 300 : 460}"></canvas><p>${f === 1 ? 'Ein Falz' : `${f} Falze`}, so dick wie ${R.vergleich(f)}. Jeder weitere verdoppelt das Blatt und bringt 20 % mehr Tau, für immer. ${naechstes(f)}</p>${s.land.eig.map(e => `<p class="eigen"><b>${R.EIGENHEITEN[e].name}</b> ${R.EIGENHEITEN[e].text}</p>`).join('')}<h3>Wünsche dieses Landes</h3><div class="laternen">${off.map(laterne).join('')}${fertig.map(w => `<div class="laterne fertig" style="--voll:1"><i></i><span>${R.WUNSCHTEXT[w.art](w.ziel)}</span><b>erfüllt</b></div>`).join('')}</div><p class="klein">${off[0]?.art === 'land' ? 'Nach dieser Nacht ziehst du weiter. Ab der vierten Nacht des Wartens sinkt das Ziel ein wenig.' : `Nach ${R.WUENSCHE_JE_LAND} erfüllten Wünschen kommt die Große Nacht. Geht lange keiner auf, werden sie kleiner.`}</p>`;
     M.turm($('turm'), s);
   },
   himmel(b) {

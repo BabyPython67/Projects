@@ -8,9 +8,9 @@ import * as Y from './szene.js';
 import * as Pa from './papier.js';
 import * as O from './ueber.js';
 import { leinwand, rgb1, weich, misch } from './malen.js';
-import { pflanzenBild } from './pflanzen.js';
+
 import { A, $, T, zahl, jetzt, klemme } from './kern.js';
-import { lageAuf, laeuft, bogenJetzt, tischSicht, geistSetzen, leeren as tischLeeren } from './tisch.js';
+import { worteWeg, lageAuf, laeuft, bogenJetzt, geistSetzen, leeren as tischLeeren } from './tisch.js';
 import { sichern, zurueck } from './spiel.js';
 import { morgen, zeigenEnde } from './morgen.js';
 
@@ -18,7 +18,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 export function hochMitIhm() {
   if (A.zeig) return zeigenEnde();
-  if (A.modus !== 'tisch' || !T().schnitte.length || laeuft()) return;
+  if (A.modus !== 'tisch' || !T().schnitte.length || laeuft()) return; worteWeg();
   zurueck(); A.modus = 'auf'; geistSetzen(null); $('ui').classList.add('weg'); K.plattenspieler(null);
   // Die erste Lage braucht am längsten, dann wird es immer schneller
   const alle = T().tiefe; let nr = 0;
@@ -33,7 +33,7 @@ function nachtBeginn() {
   A.verlauf = []; e.ausbauVorher = { ...S.ausbau };
   const gr = Math.min(1300, Math.round(Math.max(vonBlick.s, 200) * A.P * 2.08)), mond = B.mondBild({ ...e.mond, papier }, gr, e.raster), insel = B.inselBild(e.raster, gr);
   const zu = i => e.schnitte.findIndex(k => k.treffer.includes(i)), nr = e.schnitte.map(() => 0);
-  const N = A.N = { e, F, mal: F.l, rp, wasser, t: 0, eile: 1, vonBlick, mond, licht: Y.lichtTextur(e.raster), warTag, naechster: 0, tau: 0, pops: [], tropfen: [], kette: 0, ox: 0, oy: 0, ziel: [0, 0], flaeche: e.raster.wem.reduce((a, x) => a + (x >= 0), 0) / (e.raster.wem.length * .785) };
+  const N = A.N = { e, F, mal: F.l, rp, wasser, t: 0, eile: 1, vonBlick, mond, licht: Y.lichtTextur(e.raster), warTag, naechster: 0, tau: 0, pops: [], tropfen: [], funken: [], kette: 0, ox: 0, oy: 0, ziel: [0, 0], flaeche: e.raster.wem.reduce((a, x) => a + (x >= 0), 0) / (e.raster.wem.length * .785) };
   N.auf = e.vorher.filter(p => ['auf', 'mit'].includes(e.status[p.id])).map(p => ({ p, w: K.winkel(p.x, p.y), k: zu(p.id) })).sort((a, b) => a.w - b.w);
   for (const a of N.auf) a.n = ++nr[a.k];
   N.offen = new Map(N.auf.map(a => [a.p.id, a]));
@@ -52,8 +52,8 @@ export function nachtEnde() { const N = A.N; if (!N) return; Z.weg(N.mond, N.ins
 // Wo Mond und Land hängen: hochkant übereinander, quer mit mehr Land
 export function nachtMasse() {
   const N = A.N, { W, H } = A, quer = W > H * 1.05; if (!N) return;
-  const Rl = quer ? Math.min(W * .33, H * .6) : Math.min(W * .47, H * .33), r = quer ? H * .205 : Math.min(W * .34, H * .175);
-  N.m = { R: Rl, gx: W / 2, gy: quer ? H * .735 : H * .7, r, mx: W / 2, my: quer ? H * .265 : H * .29, quer };
+  const Rl = quer ? Math.min(W * .33, H * .6) : Math.min(W * .47, H * .33), r = quer ? H * .192 : Math.min(W * .34, H * .175);
+  N.m = { R: Rl, gx: W / 2, gy: quer ? H * .755 : H * .7, r, mx: W / 2, my: quer ? H * .24 : H * .29, quer };
   Z.zwischenbildWeg(N.strahl); Z.zwischenbildWeg(N.unten); N.strahl = N.unten = null;
 }
 // Die Szene rückt zur Seite oder nach oben, wenn die Morgenkarte kommt
@@ -96,7 +96,7 @@ export function nachtZeichnen(dt, echt = dt) {
   const M = rgb1(F.l), bahn = { uLicht: N.licht, uVon: [m.mx, m.my], uNach: [m.gx, m.gy], uK: m.r, uR: m.R, uQ: Y.FLACH, uPer: Y.PER, uMond: M };
   if (hell > 0) {
     if (!N.strahl) { N.strahl = Z.zwischenbild(Math.ceil(W * A.P / 3), Math.ceil(H * A.P / 3)); Z.hinein(N.strahl, () => Z.strahl(bahn)); }
-    const stark = .9 / (1 + N.flaeche * 3) * an * (1 + .5 * Math.exp(-Math.max(0, t - N.t25 - 700) / 600)); Z.bild(N.strahl.t, ox, oy, W, H, { a: stark, plus: 1, teil: Z.KOPFUEBER });
+    const stark = 1.35 / (1 + N.flaeche * 3.4) * an * (1 + .5 * Math.exp(-Math.max(0, t - N.t25 - 700) / 600)); Z.bild(N.strahl.t, ox, oy, W, H, { a: stark, plus: 1, teil: Z.KOPFUEBER });
     if (!ruhe) Z.wolkeZeichnen('staub', N.stern, { ...bahn, uVon: [m.mx + ox, m.my + oy], uNach: [m.gx + ox, m.gy + oy], uZeit: uhr / 1000, uStark: an });
   }
   // Der Mond am Faden
@@ -110,6 +110,9 @@ export function nachtZeichnen(dt, echt = dt) {
   const zx = W / 2 + ox * 0, zy = zielHoehe();
   N.tropfen = N.tropfen.filter(d => { d.t += dt * N.eile; const z = klemme(d.t / 900), q = z * z * (3 - 2 * z), x = lerp(d.x, zx, q) + Math.sin(z * Math.PI) * d.s, y = lerp(d.y, zy, q ** 1.3), g = 34 * (1 - .4 * z) * Math.min(1, d.t / 120); Z.bild(Y.hofBild(), x - g / 2, y - g / 2, g, g, { farbe: M, plus: 1 }); Z.bild(Y.hofBild(), x - g * .15, y - g * .15, g * .3, g * .3, { plus: .2 }); if (z >= 1) { N.tau += d.wert; stupsen(); return false; } return true; });
 
+  // Wo eine Blüte aufgeht, stieben Lichtpunkte heraus
+  N.funken = N.funken.filter(f => { f.t += dt * N.eile / 1000; const z = f.t / f.d; if (z >= 1) return false; const x = f.x + f.vx * f.t, y = f.y + f.vy * f.t + 46 * f.t * f.t, g = f.g * (1 - z * z); Z.bild(Y.hofBild(), x - g / 2, y - g / 2, g, g, { farbe: f.f, plus: 1 }); return true; });
+
   // ---------- Überlage ----------
   O.leeren(); if (a > .5) O.faden(m.mx + ox + pendel * 0, -4, mx - Math.sin(pendel * 1.6) * r, my - r * .99, `rgba(255,240,214,${.35 * weich(.5, 1, a)})`);
   if (t > N.t3 && t < N.t4 && S.nacht < 5 && N.eile === 1) O.text('Tippen spult vor', W / 2, H - 42, 19, '#cfd8e2', .9);
@@ -118,7 +121,7 @@ export function nachtZeichnen(dt, echt = dt) {
   while (N.naechster < N.auf.length && N.auf[N.naechster].w <= st) {
     const o = N.auf[N.naechster++], sch = e.schnitte[o.k], riss = sch.geweckt.length, ton = K.tonFuer(Math.hypot(o.p.x, o.p.y)), [x, y] = oben(o.p); N.kette = Math.max(N.kette, riss ? 0 : o.n);
     K.zunge(ton, { v: .5, x: o.p.x }); if (!riss && o.n > 3) K.zunge(ton + 12, { v: Math.min(.3, o.n * .03), x: o.p.x, lang: 1.2 });
-    N.pops.push({ x, y: y - 14, t: 0, text: riss ? '1' : '×' + o.n, g: riss ? 18 : Math.min(38, 18 + o.n * 1.4) }); N.tropfen.push({ x, y, t: -60, s: (Math.random() - .5) * 120, wert: sch.tau / sch.treffer.length });
+    N.pops.push({ x, y: y - 16, t: 0, text: riss ? '1' : '×' + o.n, g: riss ? 22 : Math.min(46, 24 + o.n * 1.6) }); funkeln(N, x, y, riss ? 3 : Math.min(12, 6 + o.n)); N.tropfen.push({ x, y, t: -60, s: (Math.random() - .5) * 120, wert: sch.tau / sch.treffer.length });
   }
   for (const w of N.wach) if (!w.ok && st > w.w) { w.ok = 1; K.wehe(); const [x, y] = oben(w.p); N.pops.push({ x, y: y - 20, t: 0, text: 'geweckt', g: 22, f: '#ff9b80' }); }
   while (N.stummNr < N.stumm.length && N.stumm[N.stummNr].w <= st) { const n = N.stumm[N.stummNr++]; K.zunge(n.m, { v: .13 * n.v, x: n.x, weich: .6, lang: 2.8 }); }
@@ -126,7 +129,8 @@ export function nachtZeichnen(dt, echt = dt) {
   const zae = $('zaehler'); zae.hidden = t < N.t3 || !!N.zu; const wert = zahl(st >= 1 && !N.tropfen.length ? e.tau : Math.min(N.tau, e.tau)); if (zae.firstElementChild.textContent !== wert) zae.firstElementChild.textContent = wert; zae.lastElementChild.textContent = N.kette > 1 ? `Kette ${N.kette}` : '';
   if (t > N.t5 + 350 && !N.zu) { N.zu = 1; A.modus = 'morgen'; zae.hidden = true; K.padLaut(1); morgen(); }
 }
+function funkeln(N, x, y, n) { if (A.ruhe) return; const warm = rgb1(N.F.f[0]), hell = rgb1(misch(N.F.l, '#ffffff', .4)); for (let i = 0; i < n; i++) { const w = -Math.PI / 2 + (Math.random() - .5) * 2.7, k = 26 + Math.random() * 62; N.funken.push({ x, y, vx: Math.cos(w) * k, vy: Math.sin(w) * k, t: 0, d: .55 + Math.random() * .65, g: 7 + Math.random() * 9, f: i % 3 ? hell : warm }); } }
 const zielHoehe = () => { const r = $('zaehler').getBoundingClientRect(); return r.height ? r.top + r.height / 2 : 60; };
 function stupsen() { const b = $('zaehler').firstElementChild; if (A.ruhe) return; b.getAnimations?.().forEach(x => x.cancel()); b.animate?.([{ transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); }
 function nebel(l, v, a) { for (const n of l) { const [x, y, k] = Y.punkt(v, n.x, n.y, .05), g = n.r * v.R * 2.9 * k; for (let i = 0; i < 3; i++) Z.bild(Y.hofBild(), x - g / 2 + Math.sin(v.zeit / 2600 + i * 2.1) * g * .1, y - g * .27 - i * g * .05, g, g * .5, { a: a * .6, farbe: [.72, .78, .86] }); } }
-void tischSicht; void pflanzenBild;
+

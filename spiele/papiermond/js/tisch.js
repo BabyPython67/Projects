@@ -18,6 +18,7 @@ let griff = null, lauf = null, strich = null, stuecke = [], worte = [], funken =
 export const markenJetzt = () => marken, laeuft = () => !!lauf, beschaeftigt = () => !!(griff || strich), bogenJetzt = () => bogen, weitJetzt = () => weit;
 export const darfZurueck = () => !!A.verlauf.length;
 export const geistSetzen = g => { geist = g; geistZeit = 0; };
+export const worteWeg = () => { worte = []; };
 export function leeren() { stuecke = []; worte = []; funken = []; griff = strich = lauf = null; }
 const druck = () => A.blick.s;
 
@@ -107,7 +108,7 @@ cv.addEventListener('wheel', e => {
 for (const a of ['touchstart', 'touchmove', 'touchend']) cv.addEventListener(a, e => e.cancelable && e.preventDefault(), { passive: false });
 cv.addEventListener('pointermove', e => {
   if (e.pointerId !== finger || zange) return;
-  for (const q of e.getCoalescedEvents?.() || [e]) {
+  const dazwischen = e.getCoalescedEvents?.() || []; for (const q of dazwischen.length ? dazwischen : [e]) {
     const p = zuPapier(q);
     if (griff) ziehen(p);
     else if (strich) {
@@ -177,7 +178,7 @@ export function zugSchneiden(poly) {
   K.geraeusch('schnitt1', { v: .5 }); K.geraeusch('auf1', { v: .35, in: .15, h: .3 }); navigator.vibrate?.(10);
   for (let i = 0; i < Math.min(n, 14); i++) K.zunge(K.stufe(i % 12), { v: .3, in: .12 + i * .055, x: s?.x || 0, weich: .2 });
   if (wach) K.wehe();
-  neuMalen(); if (s) worte.push({ ...s.kasten, t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (n === 1 ? 'Blüte' : 'Blüten') : 'Neue Saat', schlecht: !!wach });
+  neuMalen(); for (const w of worte) w.t = Math.max(w.t, 1520); if (s) worte.push({ ...s.kasten, t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (n === 1 ? 'Blüte' : 'Blüten') : 'Neue Saat', schlecht: !!wach });
   leiste(); lehre(); if (!A.zeig) sichern();
 }
 function stueckAusschneiden(b, poly) { // das Stück samt Bemalung, so wie es eben noch im Blatt lag
@@ -199,7 +200,7 @@ export function lageAuf(d, danach) {
 export function klappenZeigen(f, fertig) { neuMalen(); lauf = { art: 'zu', bogen, f, t: 0, d: 700, fertig }; A.dreck = true; }
 
 // ---------- Zeichnen ----------
-export const tischSicht = () => ({ gx: A.blick.x, gy: A.blick.y, R: A.blick.s, kipp: 0, leucht: 0, rund: 0, dunkel: .62, zeit: 0, licht: null });
+export const tischSicht = () => ({ gx: A.blick.x, gy: A.blick.y, R: A.blick.s, kipp: 0, leucht: 0, rund: 0, dunkel: .5, lampe: .5, zeit: 0, licht: null });
 const glatt = t => t * t * (3 - 2 * t);
 function biegungVon(l) {
   const t = Math.min(1, l.t / l.d);
@@ -214,7 +215,7 @@ export function tischZeichnen(dt) {
   if (!A.dreck && ruht && !lauf && !stuecke.length && !worte.length && !funken.length && !geist && frisch > 400) return;
   A.dreck = false;
   const v = tischSicht(), F = B.farben(S), mg = Math.max(13, R.radius(S) * blick.s * 1.95), t = T();
-  Z.leeren(0, 0, 0); Y.hintergrund(v); Y.boden(v);
+  Z.leeren(0, 0, 0); if (ruht) Y.bodenFest(v, 'tisch'); else { Y.hintergrund(v); Y.boden(v); }
   if (t.tiefe || lauf || griff?.f) Y.pflanzen(S.pflanzen.map(p => ({ p, matt: .5 })), S, v);
   // Vorführung: Die gezeigte Hand faltet das echte Blatt
   let g = griff; if (geist?.art === 'falz' && !griff && !lauf) g = vorfuehren(dt);

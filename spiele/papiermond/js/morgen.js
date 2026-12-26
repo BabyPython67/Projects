@@ -29,7 +29,7 @@ export function rat(e) { // woran es lag, das Teuerste zuerst
   l.sort((a, b) => b[0] - a[0]); return l.slice(0, 2).map(x => x[1]);
 }
 const faktor = x => x < 10 ? komma(x, 2) : zahl(x);
-const malText = (e, S) => { const l = ['Papier', S.falze ? 'großes Blatt' : '', e.ausbauVorher.licht ? 'Mondlicht' : '', ['wind', 'wald'].some(x => R.eig(S, x)) ? 'Land' : ''].filter(Boolean); return l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0]; };
+const malText = (e, S) => { const l = ['Papier', S.falze ? 'Blatt' : '', e.ausbauVorher.licht ? 'Mondlicht' : '', ['wind', 'wald'].some(x => R.eig(S, x)) ? 'Land' : ''].filter(Boolean); return l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0]; };
 
 let letzter = null, uhren = [], fertigMachen = null;
 export const letzterMorgen = () => letzter;
@@ -37,7 +37,7 @@ const spaeter = (f, ms) => uhren.push(setTimeout(f, ms));
 
 export function morgen() {
   const { S, N } = A, e = N.e, tag = e.tag, h = $('morgen'), tipps = rat(e); letzter = e; uhren.forEach(clearTimeout); uhren = [];
-  const rekord = !tag && S.nacht > 4 && e.tau >= S.best.tau && e.tau, viele = e.schnitte.length > 4, rest = e.mal / e.hell;
+  const rekord = !tag && S.nacht > 4 && e.tau >= S.best.tau && e.tau, viele = e.schnitte.length > 3, rest = e.mal / e.hell;
   const bluete = k => k.treffer.length ? `${k.treffer.length} ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}` : 'nur Boden';
   h.innerHTML = `<div class="lauf">
     <p class="ertrag"><b id="m-zahl">0</b><span>${tag ? 'im Mond des Tages' : 'Tau'}</span></p>${rekord ? '<p class="rekord">So viel wie noch nie</p>' : ''}
@@ -57,7 +57,12 @@ export function morgen() {
     for (const b of h.querySelectorAll('.pap')) b.onclick = () => { papierNehmen(b.dataset.p); feiern(e.erfuellt, tischAuf); };
     if (kaufbar()) knopf('Tau ausgeben', () => bogenAuf('ausbau'));
   } else knopf('Nächster Mond', () => feiern(e.erfuellt, tischAuf), 'haupt');
-  h.hidden = false; h.firstChild.scrollTop = 0; begruessen(); platzSuchen(); erzaehlen(h, e);
+  h.hidden = false; passend(h.firstChild); begruessen(); platzSuchen(); erzaehlen(h, e);
+}
+// Lieber ein Rat weniger als ein angeschnittener; was dann noch übersteht, läuft weich aus
+function passend(l) {
+  const zuviel = () => l.scrollHeight - l.clientHeight - l.scrollTop > 3, p = [...l.querySelectorAll('.rat p')]; l.scrollTop = 0; if (p.length > 1 && zuviel() && !p[1].id) p[1].remove();
+  const rand = () => l.classList.toggle('mehr', zuviel()); l.onscroll = rand; rand();
 }
 // Die Szene macht der Karte Platz: hochkant nach oben, quer zur Seite
 export function platzSuchen() {

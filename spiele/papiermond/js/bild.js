@@ -46,6 +46,7 @@ export function papierBild(tisch, papier, k, groesse, weit = 1.04, dick = false)
     const w = leinwand(groesse, groesse), h = w.getContext('2d'), t = m * (.007 + .004 * Math.min(6, k)); h.translate(groesse / 2, groesse / 2);
     h.fillStyle = misch(dunkel, '#5a3a1c', .42); lochWeg(h, tisch, k, m); h.fill('nonzero'); h.strokeStyle = h.fillStyle; h.lineWidth = 1.5; h.stroke();
     h.globalCompositeOperation = 'destination-out'; h.fillStyle = '#000'; h.translate(t * .45, t); lochWeg(h, tisch, k, m); h.fill('nonzero');
+    h.setTransform(1, 0, 0, 1, groesse / 2, groesse / 2); h.globalCompositeOperation = 'destination-in'; h.beginPath(); for (const p of lg) weg(h, p, m); h.fill('nonzero'); // nur, wo Papier war
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.drawImage(w, 0, 0); g.translate(groesse / 2, groesse / 2);
   }
   return c;
@@ -92,10 +93,15 @@ export function mondBild(mond, groesse, raster = null) { // offener Mond, Löche
   if (i) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.drawImage(i, 0, 0); }
   return c;
 }
+// Ein Mond im Gegenlicht, als stilles Bild: dunkles warmes Papier, die Löcher strahlen
 export function miniMond(mond, groesse) {
-  const c = leinwand(groesse, groesse), g = c.getContext('2d'), F = FARBEN[((mond.land || 1) - 1) % FARBEN.length], h = groesse / 2;
-  const v = g.createRadialGradient(h, h, h * .1, h, h, h); v.addColorStop(0, '#fff6dd'); v.addColorStop(1, F.f[0]);
-  g.fillStyle = v; g.beginPath(); g.arc(h, h, h * .955, 0, TAU); g.fill(); g.drawImage(mondBild(mond, groesse), 0, 0); return c;
+  const c = leinwand(groesse, groesse), g = c.getContext('2d'), F = FARBEN[((mond.land || 1) - 1) % FARBEN.length], h = groesse / 2, R = h * .955, raster = mondRaster(mond, 128), kreis = () => { g.beginPath(); g.arc(h, h, R, 0, TAU); g.fill(); };
+  const pap = mondBild(mond, groesse, raster), q = pap.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop';
+  const v = q.createRadialGradient(h, h, 0, h, h, R); v.addColorStop(0, misch('#a8683a', F.l, .16)); v.addColorStop(.7, misch('#7c4522', F.l, .07)); v.addColorStop(1, '#4a2612'); q.globalCompositeOperation = 'multiply'; q.fillStyle = v; q.fillRect(0, 0, groesse, groesse); q.globalCompositeOperation = 'destination-in'; q.drawImage(mondBild(mond, groesse, raster), 0, 0);
+  const l = g.createRadialGradient(h, h, 0, h, h, R); l.addColorStop(0, '#fffdf2'); l.addColorStop(1, misch('#fff3d2', F.l, .5)); g.fillStyle = l; kreis(); g.drawImage(pap, 0, 0);
+  // Das Licht blutet über die Ränder der Löcher
+  const licht = lichtBild(mond, raster, groesse, misch(F.l, '#ffb066', .35)); g.globalCompositeOperation = 'lighter'; for (const [r, a] of [[.02, .42], [.055, .34]]) { g.save(); g.beginPath(); g.arc(h, h, R, 0, TAU); g.clip(); g.globalAlpha = a; g.shadowColor = misch(F.l, '#ffa050', .4); g.shadowBlur = groesse * r * 2; g.shadowOffsetX = groesse * 3; g.drawImage(licht, -groesse * 3, 0); g.restore(); }
+  g.globalCompositeOperation = 'source-over'; return c;
 }
 
 // ---- Land von oben ----
