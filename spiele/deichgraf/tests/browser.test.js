@@ -85,7 +85,7 @@ test("Startseite verlinkt alle Spiele unter spiele/; alte Adressen leiten über 
     page.on("pageerror", (e) => fehler.push(String(e)));
     await page.goto(url + "/");
     const hrefs = await page.$$eval("a.karte", (as) => as.map((a) => a.getAttribute("href")));
-    for (const g of ["hauch", "englisch-sprachspiel", "inferno", "woyzeck", "carreau", "rungholt", "moorlicht", "johannisnacht", "deichgraf", "brueckenwaerter"]) {
+    for (const g of ["papiermond", "hauch", "englisch-sprachspiel", "inferno", "woyzeck", "carreau", "rungholt", "moorlicht", "johannisnacht", "deichgraf", "brueckenwaerter"]) {
       assert.ok(hrefs.includes(`spiele/${g}/`), `${g} fehlt auf der Startseite: ` + hrefs.join(" "));
     }
     assert.ok(hrefs.every((h) => h.startsWith("spiele/") || h === "vergleich/"), "Startseite zeigt auf alte Adressen: " + hrefs.join(" "));

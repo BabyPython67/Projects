@@ -27,8 +27,8 @@
   .sub { color: var(--leise); margin: 0; font-size: 18px; }
 
   .raster { display: grid; grid-template-columns: 1fr; gap: 18px; }
-  @media (min-width: 700px) { .raster { grid-template-columns: 1fr 1fr; gap: 22px; } .gross { grid-column: 1 / -1; } }
-  @media (min-width: 1000px) { .raster { grid-template-columns: repeat(3, 1fr); } .gross { grid-column: span 2; grid-row: span 2; } .gross .bild { aspect-ratio: auto; flex: 1 1 0; min-height: 260px; } .gross .text { flex: 0 0 auto; } .breit { grid-column: span 2; } }
+  @media (min-width: 700px) { .raster { grid-template-columns: 1fr 1fr; gap: 22px; } .gross, .breit { grid-column: 1 / -1; } }
+  @media (min-width: 1000px) { .raster { grid-template-columns: repeat(3, 1fr); } .gross { grid-column: span 2; grid-row: span 2; } .gross .bild { aspect-ratio: auto; flex: 1 1 0; min-height: 260px; } .gross .text { flex: 0 0 auto; } .breit { grid-column: auto; } }
   @media (max-width: 699px) { .bild { aspect-ratio: 16 / 8; } a.gross .bild { aspect-ratio: 4 / 3; } }
 
   a.karte { position: relative; display: flex; flex-direction: column; text-decoration: none; color: inherit;
@@ -49,7 +49,7 @@
   a.breit { background: transparent; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
   a.breit::after { display: none; }
   .zeile h2 { font-size: 21px; }
-  @media (min-width: 1000px) { .zeile { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; align-content: center; align-items: center; }
+  @media (min-width: 700px) and (max-width: 999px) { .zeile { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; align-content: center; align-items: center; }
     .zeile .art, .zeile h2, .zeile p { grid-column: 1; } .zeile .los { grid-column: 2; grid-row: 1 / 4; padding-top: 0; } }
   .text p { margin: 0; color: var(--leise); }
   .los { margin-top: auto; padding-top: 16px; font-weight: 600; color: var(--licht); display: flex; align-items: center; gap: 10px; }
@@ -74,13 +74,42 @@
   <header>
     <p class="marke">Eine kleine Sammlung</p>
     <h1>Spiele für lange Abende</h1>
-    <p class="sub">Zehn Welten zwischen Dämmerung und Mitternacht. Tipp eine an und bleib, solange du magst.</p>
+    <p class="sub">Elf Welten zwischen Dämmerung und Mitternacht. Tipp eine an und bleib, solange du magst.</p>
   </header>
 
   <div class="raster">
 
-  <a class="karte gross" href="spiele/hauch/" style="--licht:#f0b765; --schein:rgba(240,183,101,.45)">
-    <svg class="bild" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="background:#120b08">
+  <a class="karte gross" href="spiele/papiermond/" style="--licht:#ffd98c; --schein:rgba(255,217,140,.4)">
+    <svg class="bild" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="background:#0c1a26">
+      <defs>
+        <radialGradient id="p-nacht" gradientUnits="userSpaceOnUse" cx="100" cy="52" r="190"><stop offset="0" stop-color="#4a5a5c"/><stop offset=".3" stop-color="#1f3644"/><stop offset=".7" stop-color="#10202e"/><stop offset="1" stop-color="#0c1a26"/></radialGradient>
+        <radialGradient id="p-papier" cx=".42" cy=".36" r=".75"><stop offset="0" stop-color="#f6eed8"/><stop offset=".7" stop-color="#e2d5b4"/><stop offset="1" stop-color="#c3b38d"/></radialGradient>
+        <radialGradient id="p-schein" cx=".5" cy=".5" r=".5"><stop offset=".4" stop-color="#fff0c0" stop-opacity=".4"/><stop offset="1" stop-color="#fff0c0" stop-opacity="0"/></radialGradient>
+        <linearGradient id="p-strahl" gradientUnits="userSpaceOnUse" x1="0" y1="72" x2="0" y2="118"><stop offset="0" stop-color="#fff3c8" stop-opacity=".5"/><stop offset="1" stop-color="#fff3c8" stop-opacity=".05"/></linearGradient>
+        <radialGradient id="p-land" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#5c8364"/><stop offset=".55" stop-color="#2b5449"/><stop offset="1" stop-color="#15332f"/></radialGradient>
+        <radialGradient id="p-hof" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff9a5c" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a5c" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect x="-300" y="-150" width="800" height="450" fill="url(#p-nacht)"/>
+      <g fill="#e8eef2"><circle class="glimm" cx="22" cy="20" r="0.9"/><circle class="glimm" cx="44" cy="46" r="0.7"/><circle class="glimm" cx="170" cy="24" r="1"/><circle class="glimm" cx="182" cy="58" r="0.8"/><circle class="glimm" cx="150" cy="12" r="0.7"/><circle class="glimm" cx="12" cy="66" r="0.8"/><circle class="glimm" cx="-40" cy="30" r="1"/><circle class="glimm" cx="240" cy="40" r="1"/><circle class="glimm" cx="58" cy="10" r="0.7"/></g>
+      <path d="M22 117 a78 17 0 0 0 156 0 q-10 17 -78 18 q-68 -1 -78 -18 z" fill="#0a1d1e"/><ellipse cx="100" cy="115" rx="78" ry="17" fill="url(#p-land)"/>
+      <g fill="#a9bf8f" opacity=".45"><ellipse cx="58" cy="117" rx="11" ry="3"/><ellipse cx="84" cy="112" rx="9" ry="2.500"/><ellipse cx="117" cy="119" rx="11" ry="3"/><ellipse cx="143" cy="114" rx="10" ry="2.700"/></g>
+      <g fill="url(#p-strahl)"><path d="M80 72 L50 118 H66 L84 72 Z"/><path d="M90 72 L76 118 H92 L94 72 Z"/><path d="M106 72 L109 118 H125 L110 72 Z"/><path d="M116 72 L135 118 H151 L120 72 Z"/></g>
+      <circle cx="100" cy="50" r="62" fill="url(#p-schein)"/>
+      <circle cx="100" cy="50" r="36" fill="url(#p-papier)"/>
+      <path d="M136.0 50.0 L64.0 50.0 M125.5 75.5 L74.5 24.5 M100.0 86.0 L100.0 14.0 M74.5 75.5 L125.5 24.5" stroke="#8d7d58" stroke-opacity=".5" stroke-width=".6"/>
+      <g fill="#fffdf2"><circle cx="105.0" cy="62.0" r="2.6"/><circle cx="112.0" cy="55.0" r="2.6"/><circle cx="88.0" cy="55.0" r="2.6"/><circle cx="95.0" cy="62.0" r="2.6"/><circle cx="95.0" cy="38.0" r="2.6"/><circle cx="88.0" cy="45.0" r="2.6"/><circle cx="112.0" cy="45.0" r="2.6"/><circle cx="105.0" cy="38.0" r="2.6"/><circle cx="123.6" cy="54.6" r="3.1"/><circle cx="104.6" cy="73.6" r="3.1"/><circle cx="95.4" cy="73.6" r="3.1"/><circle cx="76.4" cy="54.6" r="3.1"/><circle cx="76.4" cy="45.4" r="3.1"/><circle cx="95.4" cy="26.4" r="3.1"/><circle cx="104.6" cy="26.4" r="3.1"/><circle cx="123.6" cy="45.4" r="3.1"/><circle cx="114.5" cy="75.1" r="1.9"/><circle cx="125.1" cy="64.5" r="1.9"/><circle cx="74.9" cy="64.5" r="1.9"/><circle cx="85.5" cy="75.1" r="1.9"/><circle cx="85.5" cy="24.9" r="1.9"/><circle cx="74.9" cy="35.5" r="1.9"/><circle cx="125.1" cy="35.5" r="1.9"/><circle cx="114.5" cy="24.9" r="1.9"/></g>
+      <circle cx="58" cy="108" r="15.6" fill="url(#p-hof)"/><path d="M58 108 q1.8 9.0 0 14.4" stroke="#3f6b52" stroke-width="1" fill="none"/><g fill="#ff8a5c"><ellipse cx="58" cy="104.52" rx="1.62" ry="3.12" transform="rotate(0 58 108)"/><ellipse cx="58" cy="104.52" rx="1.62" ry="3.12" transform="rotate(45 58 108)"/><ellipse cx="58" cy="104.52" rx="1.62" ry="3.12" transform="rotate(90 58 108)"/><ellipse cx="58" cy="104.52" rx="1.62" ry="3.12" transform="rotate(135 58 108)"/><ellipse cx="58" cy="104.52" rx="1.62" ry="3.12" transform="rotate(180 58 108)"/><ellipse cx="58" cy="104.52" rx="1.62" ry="3.12" transform="rotate(225 58 108)"/><ellipse cx="58" cy="104.52" rx="1.62" ry="3.12" transform="rotate(270 58 108)"/><ellipse cx="58" cy="104.52" rx="1.62" ry="3.12" transform="rotate(315 58 108)"/></g><circle cx="58" cy="108" r="1.80" fill="#fff1c4"/><circle cx="84" cy="105" r="13.0" fill="url(#p-hof)"/><path d="M84 105 q1.5 7.5 0 12.0" stroke="#3f6b52" stroke-width="1" fill="none"/><g fill="#ff8a5c"><ellipse cx="84" cy="102.10" rx="1.35" ry="2.60" transform="rotate(0 84 105)"/><ellipse cx="84" cy="102.10" rx="1.35" ry="2.60" transform="rotate(45 84 105)"/><ellipse cx="84" cy="102.10" rx="1.35" ry="2.60" transform="rotate(90 84 105)"/><ellipse cx="84" cy="102.10" rx="1.35" ry="2.60" transform="rotate(135 84 105)"/><ellipse cx="84" cy="102.10" rx="1.35" ry="2.60" transform="rotate(180 84 105)"/><ellipse cx="84" cy="102.10" rx="1.35" ry="2.60" transform="rotate(225 84 105)"/><ellipse cx="84" cy="102.10" rx="1.35" ry="2.60" transform="rotate(270 84 105)"/><ellipse cx="84" cy="102.10" rx="1.35" ry="2.60" transform="rotate(315 84 105)"/></g><circle cx="84" cy="105" r="1.50" fill="#fff1c4"/><circle cx="117" cy="109" r="16.9" fill="url(#p-hof)"/><path d="M117 109 q1.9 9.8 0 15.6" stroke="#3f6b52" stroke-width="1" fill="none"/><g fill="#ff8a5c"><ellipse cx="117" cy="105.23" rx="1.76" ry="3.38" transform="rotate(0 117 109)"/><ellipse cx="117" cy="105.23" rx="1.76" ry="3.38" transform="rotate(45 117 109)"/><ellipse cx="117" cy="105.23" rx="1.76" ry="3.38" transform="rotate(90 117 109)"/><ellipse cx="117" cy="105.23" rx="1.76" ry="3.38" transform="rotate(135 117 109)"/><ellipse cx="117" cy="105.23" rx="1.76" ry="3.38" transform="rotate(180 117 109)"/><ellipse cx="117" cy="105.23" rx="1.76" ry="3.38" transform="rotate(225 117 109)"/><ellipse cx="117" cy="105.23" rx="1.76" ry="3.38" transform="rotate(270 117 109)"/><ellipse cx="117" cy="105.23" rx="1.76" ry="3.38" transform="rotate(315 117 109)"/></g><circle cx="117" cy="109" r="1.95" fill="#fff1c4"/><circle cx="143" cy="106" r="14.3" fill="url(#p-hof)"/><path d="M143 106 q1.6 8.2 0 13.2" stroke="#3f6b52" stroke-width="1" fill="none"/><g fill="#ff8a5c"><ellipse cx="143" cy="102.81" rx="1.49" ry="2.86" transform="rotate(0 143 106)"/><ellipse cx="143" cy="102.81" rx="1.49" ry="2.86" transform="rotate(45 143 106)"/><ellipse cx="143" cy="102.81" rx="1.49" ry="2.86" transform="rotate(90 143 106)"/><ellipse cx="143" cy="102.81" rx="1.49" ry="2.86" transform="rotate(135 143 106)"/><ellipse cx="143" cy="102.81" rx="1.49" ry="2.86" transform="rotate(180 143 106)"/><ellipse cx="143" cy="102.81" rx="1.49" ry="2.86" transform="rotate(225 143 106)"/><ellipse cx="143" cy="102.81" rx="1.49" ry="2.86" transform="rotate(270 143 106)"/><ellipse cx="143" cy="102.81" rx="1.49" ry="2.86" transform="rotate(315 143 106)"/></g><circle cx="143" cy="106" r="1.65" fill="#fff1c4"/><circle cx="100" cy="117" r="13.0" fill="url(#p-hof)"/><path d="M100 117 q1.5 7.5 0 12.0" stroke="#3f6b52" stroke-width="1" fill="none"/><g fill="#ff8a5c"><ellipse cx="100" cy="114.10" rx="1.35" ry="2.60" transform="rotate(0 100 117)"/><ellipse cx="100" cy="114.10" rx="1.35" ry="2.60" transform="rotate(45 100 117)"/><ellipse cx="100" cy="114.10" rx="1.35" ry="2.60" transform="rotate(90 100 117)"/><ellipse cx="100" cy="114.10" rx="1.35" ry="2.60" transform="rotate(135 100 117)"/><ellipse cx="100" cy="114.10" rx="1.35" ry="2.60" transform="rotate(180 100 117)"/><ellipse cx="100" cy="114.10" rx="1.35" ry="2.60" transform="rotate(225 100 117)"/><ellipse cx="100" cy="114.10" rx="1.35" ry="2.60" transform="rotate(270 100 117)"/><ellipse cx="100" cy="114.10" rx="1.35" ry="2.60" transform="rotate(315 100 117)"/></g><circle cx="100" cy="117" r="1.50" fill="#fff1c4"/>
+    </svg>
+    <div class="text">
+      <p class="art">Falten und Wachsen</p>
+      <h2>Papiermond <span class="neu">neu</span></h2>
+      <p>Falte den Mond aus Papier, schneide ihn ein und häng ihn auf. Wo sein Licht hinfällt, wächst dein Land, Nacht für Nacht.</p>
+      <span class="los">Papier nehmen</span>
+    </div>
+  </a>
+
+  <a class="karte" href="spiele/hauch/" style="--licht:#f0b765; --schein:rgba(240,183,101,.45)">
+    <svg class="bild" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:#120b08">
       <defs>
         <radialGradient id="h-raum" gradientUnits="userSpaceOnUse" cx="82" cy="104" r="190"><stop offset="0" stop-color="#8a4a1e"/><stop offset=".28" stop-color="#4a2614"/><stop offset=".62" stop-color="#22130d"/><stop offset="1" stop-color="#120b08"/></radialGradient>
         <linearGradient id="h-nacht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16233c"/><stop offset="1" stop-color="#3a4f70"/></linearGradient>
@@ -110,7 +139,7 @@
     </svg>
     <div class="text">
       <p class="art">Weihnachtsspiel</p>
-      <h2>Hauch <span class="neu">neu</span></h2>
+      <h2>Hauch</h2>
       <p>Blas Christbaumschmuck über der offenen Flamme, häng ihn der Familie an den Baum und heb jedes Jahr ein Stück auf. Lauscha, ab 1847.</p>
       <span class="los">Flamme anzünden</span>
     </div>
@@ -328,6 +357,7 @@
     <details>
       <summary>Direkte Links zum Teilen</summary>
       <ul>
+        <li><a class="link" href="spiele/papiermond/">…/spiele/papiermond/</a></li>
         <li><a class="link" href="spiele/hauch/">…/spiele/hauch/</a></li>
         <li><a class="link" href="spiele/englisch-sprachspiel/">…/spiele/englisch-sprachspiel/</a></li>
         <li><a class="link" href="spiele/inferno/">…/spiele/inferno/</a></li>

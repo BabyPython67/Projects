@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Papiermond</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Falte den Mond, schneide ihn ein, häng ihn auf. Wo sein Licht hinfällt, wächst dein Land.">
+<meta name="theme-color" content="#0a1424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Papiermond">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/averia-serif-libre-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="bild" aria-label="Dein Land und der Papiermond"></canvas>
+<div id="ui" hidden>
+  <header>
+    <button id="k-tau" class="wert" aria-label="Ausbau öffnen"><svg viewBox="0 0 24 24"><path d="M12 3c4 5.4 6.4 8.7 6.4 11.8A6.4 6.4 0 0 1 5.6 14.8C5.6 11.7 8 8.4 12 3Z"/></svg><b id="tau">0</b><i id="tau-punkt" hidden></i></button>
+    <button id="k-blatt" class="wert" aria-label="Wünsche und großes Blatt öffnen"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 16.5l8 4 8-4" class="l"/></svg><b id="dicke"></b></button>
+    <span class="luft"></span>
+    <button id="k-himmel" class="rund" aria-label="Himmel: deine Monde"><svg viewBox="0 0 24 24"><path d="M15.5 3.8A8.7 8.7 0 1 0 20.2 15 7.6 7.6 0 0 1 15.5 3.8Z"/></svg></button>
+    <button id="k-menue" class="rund" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" class="l"/></svg></button>
+  </header>
+  <p id="hinweis" aria-live="polite"></p>
+  <div id="feld"></div>
+  <footer>
+    <div id="wuensche"></div>
+    <div id="werkzeug">
+      <button id="w-falten" class="wz"><svg viewBox="0 0 24 24"><path d="M4 4h16L4 20zM20 4v16H4" class="l"/></svg><span>Falten</span><em id="n-falten"></em></button>
+      <button id="w-schneiden" class="wz"><svg viewBox="0 0 24 24"><path d="M6.5 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6.5 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.7 8.3L20 18M8.7 15.7L20 6" class="l"/></svg><span>Schneiden</span><em id="n-schneiden"></em></button>
+    </div>
+    <div id="zuege">
+      <button id="k-zurueck" class="rund" aria-label="Letzten Zug zurücknehmen"><svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12" class="l"/></svg></button>
+      <button id="k-lage" class="neben">Eine Lage auf</button>
+      <button id="k-hoch" class="haupt">Mond aufhängen</button>
+    </div>
+    <div id="papierzeile"></div>
+  </footer>
+</div>
+<div id="zaehler" hidden><b></b><span></span></div>
+<section id="morgen" hidden></section>
+<div id="decke" hidden><section id="bogen" role="dialog" aria-modal="true" tabindex="-1"></section></div>
+<div id="feier" hidden></div>
+<div id="start"><div><h1>Papiermond</h1><p>Falte den Mond. Schneide ihn ein. Wo sein Licht hinfällt, wächst dein Land.</p><button id="k-start" class="haupt">Anfangen</button><small id="start-klein">Am schönsten mit Ton</small></div></div>
+<noscript>Papiermond braucht JavaScript.</noscript>
+<script type="module" src="js/spiel.js"></script>
+</body>
+</html>

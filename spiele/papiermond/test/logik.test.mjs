@@ -1,0 +1,95 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises';
+import * as G from '../js/geo.js'; import * as R from '../js/regeln.js'; import * as D from '../js/stand.js'; import { nachtSpielen, besterZug } from '../js/bot.js'; import { bauen } from '../werkzeug/fassung.mjs';
+const nah = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
+const leer = () => { const s = R.neuesSpiel(1, 0); s.pflanzen = []; s.nacht = 10; return s; };
+const mond = (falze, polys, papier = 'gold') => ({ falze, schnitte: polys.map(poly => ({ poly, tiefe: falze.length })), papier });
+const speicher = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), m }; };
+
+test('Falten legt den gezogenen Punkt genau auf sein Ziel', () => {
+  const f = G.falzVon([-.4, .2], [.5, -.1]), p = G.klappen(f, [-.4, .2]); nah(p[0], .5); nah(p[1], -.1); assert.deepEqual(G.klappen(f, [.5, -.1]), [.5, -.1]);
+});
+test('Lagen behalten die Papierfläche und Urbilder kehren die Abbildung um', () => {
+  const f = [G.falzVon([-.7, 0], [.6, .1]), G.falzVon([.2, .8], [.3, -.5]), G.falzVon([.8, -.3], [.2, 0])];
+  nah(G.lagen(f).reduce((s, p) => s + G.flaeche(p), 0), G.flaeche(G.SCHEIBE), 1e-3);
+  const q = G.abbilden(f, [-.3, .4]), u = G.urbilder(f, q); assert.ok(u.some(p => Math.hypot(p[0] + .3, p[1] - .4) < 1e-9)); for (const p of u) { const z = G.abbilden(f, p); nah(z[0], q[0]); nah(z[1], q[1]); }
+});
+test('Ein Schnitt durch drei Falze ergibt acht Löcher', () => {
+  const f = [G.falzVon([0, -1], [0, 1]), G.falzVon([-1, 0], [1, 0]), G.falzVon([0, 1], [1, 0])]; assert.equal(G.loecher(G.mondRaster(mond(f, [G.kreis(.6, .25, .07)]))).length, 8);
+});
+test('Was nicht mehr am Papier hängt, fällt heraus', () => {
+  const f = [G.falzVon([0, -1], [0, 1])], halb = []; for (let i = 0; i <= 20; i++) halb.push([Math.cos(i / 20 * Math.PI) * .6, Math.sin(i / 20 * Math.PI) * .6]); halb.push([-.6, -.1], [-.5, -.1]); for (let i = 20; i >= 0; i--) halb.push([Math.cos(i / 20 * Math.PI) * .5, Math.sin(i / 20 * Math.PI) * .5]); halb.push([.5, -.1], [.6, -.1]);
+  const r = G.mondRaster(mond(f, [halb])); assert.equal(r.inseln.length, 1); assert.equal(G.wemBei(r, 0, .1), 0);
+});
+test('Quer durchs Papier: der kleinere Teil fällt', () => {
+  const s = []; for (let i = 0; i <= 20; i++) s.push([.7, -1.1 + i * .11]); const p = G.strichZuSchnitt([], s), r = G.mondRaster(mond([], [p])); assert.equal(G.wemBei(r, .85, 0), 0); assert.equal(G.wemBei(r, 0, 0), -1);
+});
+test('Kette: Wert mal Zahl der Blüten auf einen Schnitt', () => {
+  const s = leer(); s.pflanzen.push(R.pflanze(s, 'b', -.4, 0), R.pflanze(s, 'b', .4, 0)); const f = [G.falzVon([-.4, 0], [.4, 0])];
+  const eins = R.scheinen(s, mond(f, [G.kreis(.4, 0, .12)], 'x')); assert.equal(eins.schnitte[0].kette, 2); nah(eins.tau, 2 * 2 * eins.mal, 1);
+  const zwei = R.scheinen(s, mond([], [G.kreis(.4, 0, .12), G.kreis(-.4, 0, .12)], 'x')); assert.ok(eins.tau > zwei.tau * 1.8);
+});
+test('Schläfer im Licht zerreißt die Kette, Ruhende zählen nicht', () => {
+  const s = leer(); s.pflanzen.push(R.pflanze(s, 'b', -.2, 0), R.pflanze(s, 'b', .1, 0), R.pflanze(s, 's', -.05, .2)); s.pflanzen[1].ruht = 1;
+  const e = R.scheinen(s, mond([], [G.kreis(0, 0, .5)], 'x')); assert.equal(e.geweckt, 1); assert.equal(e.schnitte[0].treffer.length, 1); assert.equal(e.schnitte[0].kette, 1); assert.equal(e.status[s.pflanzen[1].id], 'zu');
+});
+test('Je mehr offen, desto schwächer; Wasser zählt nicht', () => {
+  const s = leer(), klein = R.scheinen(s, mond([], [G.kreis(0, 0, .3)])), gross = R.scheinen(s, mond([], [G.kreis(0, 0, .7)])); assert.ok(klein.hell > gross.hell * 3);
+  s.land.wasser = mond([], [G.kreis(0, 0, .5)]); assert.ok(R.scheinen(s, mond([], [G.kreis(0, 0, .3)])).hell === 3);
+});
+test('Nachtfalter: Treffer in Folge verdoppeln, eine dunkle Nacht setzt zurück, er folgt der letzten Blüte', () => {
+  const s = leer(); s.land.nr = 7; s.ausbau.land = 1; s.pflanzen.push(R.pflanze(s, 'f', .5, .4, { lv: 2 }), R.pflanze(s, 'b', .3, .4)); const h = (x, y, r) => { s.tisch = { falze: [], schnitte: [{ poly: G.kreis(x, y, r), tiefe: 0 }], tiefe: 0, frei: 0 }; return R.aufhaengen(s, 0); }; const f = s.pflanzen[0], w = R.wert(s, f);
+  h(.4, .4, .3); assert.equal(f.lv, 3); assert.equal(R.wert(s, f), 2 * w); assert.ok(Math.hypot(f.x - .3, f.y - .4) < .4); h(f.x > 0 ? -.8 : .8, 0, .05); assert.equal(f.lv, 0);
+});
+test('Zählblume geht nur beim richtigen Schnitt auf', () => {
+  const s = leer(); s.pflanzen.push(R.pflanze(s, 'u', .4, 0, { nr: 2 })); const a = G.kreis(.4, 0, .15), b = G.kreis(-.4, 0, .15); assert.equal(R.scheinen(s, mond([], [a, b])).status[s.pflanzen[0].id], 'falsch'); assert.equal(R.scheinen(s, mond([], [b, a])).status[s.pflanzen[0].id], 'auf');
+});
+test('Wer an der Großen Nacht hängt, dem kommt sie entgegen', () => {
+  const s = leer(); R.neueWuensche(s); s.wunsch.slice(0, 5).forEach(w => { w.ok = 1; }); const w = s.wunsch.at(-1), z = w.ziel, e = { tau: 10, schnitte: [], status: {}, kette: 0 }; for (let i = 0; i < 3; i++) R.wuenschePruefen(s, e); assert.equal(w.ziel, z); for (let i = 0; i < 10; i++) R.wuenschePruefen(s, e); assert.ok(w.ziel < z * .6);
+});
+test('Pilz, Zwillinge, Glühwürmchen, Königin und Nebel halten ihre Regel', () => {
+  let s = leer(); s.pflanzen.push(R.pflanze(s, 'p', .28, 0)); assert.equal(R.scheinen(s, mond([], [G.kreis(0, 0, .15)])).status[s.pflanzen[0].id], 'auf'); assert.equal(R.scheinen(s, mond([], [G.kreis(.28, 0, .15)])).status[s.pflanzen[0].id], 'verbrannt');
+  s = leer(); s.pflanzen.push(R.pflanze(s, 'z', -.5, 0, { paar: 1 }), R.pflanze(s, 'z', .5, 0, { paar: 1 })); assert.equal(R.scheinen(s, mond([], [G.kreis(.5, 0, .15), G.kreis(-.5, 0, .15)])).blueten, 0); assert.equal(R.scheinen(s, mond([G.falzVon([-.5, 0], [.5, 0])], [G.kreis(.5, 0, .15)])).blueten, 2);
+  s = leer(); s.pflanzen.push(R.pflanze(s, 'g', 0, 0), R.pflanze(s, 'b', .2, 0)); assert.equal(R.scheinen(s, mond([], [G.kreis(0, 0, .13)])).status[s.pflanzen[1].id], 'mit');
+  s = leer(); s.pflanzen.push(R.pflanze(s, 'k', 0, 0, { braucht: 2 }), R.pflanze(s, 'b', .25, 0)); assert.equal(R.scheinen(s, mond([], [G.kreis(0, 0, .45)])).koenigin, false); s.pflanzen.push(R.pflanze(s, 'b', -.25, 0)); assert.equal(R.scheinen(s, mond([], [G.kreis(0, 0, .45)])).koenigin, true);
+  s.nebel = [{ x: .25, y: 0, r: .2, w: 0 }]; assert.equal(R.scheinen(s, mond([], [G.kreis(0, 0, .45)])).status[s.pflanzen[1].id], 'dunkel');
+});
+test('Keime gehen unter allen Abbildern eines Schnitts auf', () => {
+  const s = leer(); s.ausbau.boden = 3; s.pflanzen.push(R.pflanze(s, 'b', -.8, -.3), R.pflanze(s, 'b', -.8, .3)); const f = [G.falzVon([0, -1], [0, 1]), G.falzVon([-1, 0], [1, 0])]; s.tisch = { falze: f, schnitte: [{ poly: G.kreis(.4, .4, .16), tiefe: 2 }], tiefe: 2, frei: 0 }; const e = R.aufhaengen(s, 0); assert.ok(e.neu.length >= 4);
+  const n = s.pflanzen.filter(p => e.neu.includes(p.id) && Math.hypot(Math.abs(p.x) - .4, Math.abs(p.y) - .4) < .2); assert.ok(n.some(p => p.x < 0) && n.some(p => p.x > 0));
+});
+test('Züge: Falze und Schnitte sind begrenzt, nach dem Schnitt wird nicht mehr gefaltet', () => {
+  const s = R.neuesSpiel(3, 0); s.nacht = 5; const f = G.falzVon([-1, 0], [1, 0]); assert.ok(R.falten(s, f)); assert.ok(R.schneiden(s, G.kreis(.5, 0, .1))); assert.equal(R.falten(s, f), false); assert.ok(R.aufklappen(s)); assert.ok(R.schneiden(s, G.kreis(.5, .5, .1))); assert.equal(R.schneiden(s, G.kreis(0, 0, .1)), false); assert.deepEqual(s.tisch.schnitte.map(c => c.tiefe), [1, 0]);
+});
+test('Jedes Papier und jede Eigenheit verändert, was sie verspricht', () => {
+  const s = leer(); const F = R.falzeFrei(s), C = R.schnitteFrei(s); s.papier = 'seide'; assert.deepEqual([R.falzeFrei(s), R.schnitteFrei(s)], [F + 1, C - 1]); s.papier = 'pack'; assert.deepEqual([R.falzeFrei(s), R.schnitteFrei(s)], [F - 1, C + 2]); s.papier = 'gold'; assert.equal(R.schnitteFrei(s), 1);
+  s.letzte.falze = [G.falzVon([-1, 0], [1, 0]), G.falzVon([0, 1], [0, -1])]; s.papier = 'alt'; R.tischLeeren(s); assert.equal(s.tisch.falze.length, 2); assert.equal(R.falzeFrei(s), 3); s.papier = 'schreib'; s.land.eig = ['duenn']; assert.deepEqual([R.falzeFrei(s), R.schnitteFrei(s)], [F - 1, C + 2]); s.land.eig = ['eile']; assert.equal(R.maxStufe(s), 3);
+});
+test('Wünsche falten das große Blatt, nach der Großen Nacht geht es weiter', () => {
+  const s = R.neuesSpiel(11, 0), r = R.zufall({ rng: 5 }); let n = 0; while (!s.wahl && n++ < 120) nachtSpielen(s, 'klug', r); assert.ok(s.wahl); assert.equal(s.falze, 6); assert.ok(R.weiterziehen(s, 0, s.wahl.eig[0])); assert.equal(s.land.nr, 2); assert.equal(s.tau, 0); assert.equal(s.falze, 6); assert.ok(s.land.wasser);
+});
+test('42 Falze reichen bis zum Mond, 41 nicht', () => { assert.ok(R.dicke(42) > 384400e3 && R.dicke(41) < 384400e3); assert.equal(R.vergleich(42), 'der Mond'); });
+test('Speichern und Laden: gleicher Stand, gleiche nächste Nacht', () => {
+  const s = R.neuesSpiel(21, 1000), r = R.zufall({ rng: 1 }); for (let i = 0; i < 40; i++) nachtSpielen(s, 'mittel', r); R.falten(s, G.falzVon([-.5, 0], [.5, .1])); const sp = speicher(); assert.ok(D.speichern(sp, s)); const t = D.laden(sp).s; assert.equal(D.packen(t), D.packen(s)); assert.equal(t.tisch.falze.length, s.tisch.falze.length);
+  const u = D.entpacken(D.packen(s)); nachtSpielen(t, 'mittel', R.zufall({ rng: 9 })); nachtSpielen(u, 'mittel', R.zufall({ rng: 9 })); assert.equal(D.packen(t), D.packen(u));
+});
+test('Kaputter Stand: der vorige springt ein', () => { const s = R.neuesSpiel(2, 0), sp = speicher(); s.tau = 5; D.speichern(sp, s); s.tau = 6; D.speichern(sp, s); sp.m.set('papiermond.stand', '{kaputt'); const l = D.laden(sp); assert.equal(l.s.tau, 5); assert.ok(l.ersatz); });
+test('Alte Stände ohne neuere Felder laufen weiter', () => { const o = JSON.parse(D.packen(R.neuesSpiel(2, 0))); for (const k of ['opt', 'best', 'gesehen', 'angebot', 'nebel', 'tag', 'ende']) delete o[k]; delete o.ausbau.wurzel; o.nacht = 9; const s = D.entpacken(JSON.stringify(o)); assert.equal(s.ausbau.wurzel, 0); nachtSpielen(s, 'mittel', R.zufall({ rng: 1 })); assert.equal(s.nacht, 10); });
+test('Geschlossenes Spiel: Anteil der letzten Nacht, gedeckelt, nie weniger', () => {
+  const s = leer(); s.letzte.tau = 1000; s.tau = 50; s.zeit = 0; s.pflanzen.push(R.pflanze(s, 'b', 0, 0)); s.pflanzen[0].ruht = 1; assert.equal(R.nachgeholt(s, 60e3), null); assert.equal(R.nachgeholt(s, 2 * 36e5).tau, 400); assert.equal(s.pflanzen[0].ruht, 1); assert.equal(R.nachgeholt(s, 102 * 36e5).tau, 2000); assert.equal(s.pflanzen[0].ruht, 0); assert.equal(s.tau, 2450); assert.equal(R.nachgeholt(s, 0), null); assert.equal(s.tau, 2450);
+});
+test('Sicherungscode: hin und zurück, auch mit Umbrüchen; Fehler werden erkannt', async () => {
+  const s = R.neuesSpiel(4, 0), r = R.zufall({ rng: 2 }); for (let i = 0; i < 25; i++) nachtSpielen(s, 'mittel', r); const c = await D.codeAus(s), t = await D.codeEin('Mein Stand:\n' + c.replace(/(.{60})/g, '$1\n')); assert.equal(D.packen(t), D.packen(s));
+  await assert.rejects(D.codeEin(c.slice(0, -9))); await assert.rejects(D.codeEin('hallo')); await assert.rejects(D.codeEin(c.slice(0, 40) + (c[40] === 'A' ? 'B' : 'A') + c.slice(41)));
+});
+test('Volles Album: jedes Land bleibt vertreten, Lieblinge bleiben', () => {
+  const s = R.neuesSpiel(5, 0), r = R.zufall({ rng: 4 }); s.album = Array.from({ length: 69 }, (_, i) => ({ ...mond([], []), nacht: i, land: 1 + Math.floor(i / 10), tau: i, lieb: i === 3 ? 1 : 0 })); s.nacht = 70; s.land.nr = 7; for (let i = 0; i < 30; i++) { s.wahl = null; nachtSpielen(s, 'wahllos', r); }
+  assert.equal(s.album.length, R.ALBUM); assert.ok(s.album.some(m => m.nacht === 3)); for (let l = 1; l <= 7; l++) assert.ok(s.album.some(m => m.land === l), 'Land ' + l);
+});
+test('Mond des Tages: für alle gleich, eigenes Land bleibt unberührt, höchstens drei Versuche', () => {
+  assert.deepEqual(R.tagesland('2027-01-05'), R.tagesland('2027-01-05')); assert.notDeepEqual(R.tagesland('2027-01-05').pflanzen, R.tagesland('2027-01-06').pflanzen); const s = R.neuesSpiel(8, 0), r = R.zufall({ rng: 3 }); for (let i = 0; i < 12; i++) nachtSpielen(s, 'mittel', r); const vor = JSON.stringify([s.pflanzen, s.ausbau, s.nacht, s.tisch]);
+  for (let i = 0; i < 3; i++) { assert.ok(R.tagOeffnen(s, '2027-01-05')); const z = besterZug(s, r, { kandidaten: 12 }); for (const f of z.plan.falze) R.falten(s, f); for (const p of z.plan.schnitte) R.schneiden(s, p); assert.ok(R.aufhaengen(s, 0).tag); } assert.equal(R.tagOeffnen(s, '2027-01-05'), false); assert.equal(JSON.stringify([s.pflanzen, s.ausbau, s.nacht, s.tisch]), vor); assert.ok(s.tag.best > 0);
+});
+test('Können zählt: der kluge Bot kommt mindestens doppelt so weit wie wahlloses Spielen', () => {
+  const lauf = a => { const s = R.neuesSpiel(31, 0), r = R.zufall({ rng: 6 }); while (s.nacht < 90) nachtSpielen(s, a, r); return s.falze; }; const k = lauf('klug'), w = lauf('wahllos'); assert.ok(k >= 2 * w, `${k} gegen ${w}`);
+});
+test('sw.js passt zu den ausgelieferten Dateien', async () => { assert.equal(await readFile(new URL('../sw.js', import.meta.url), 'utf8'), await bauen(), 'npm run fassung vergessen'); });

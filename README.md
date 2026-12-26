@@ -7,7 +7,8 @@ und eine eigene Adresse, die Startseite verlinkt alle:
 | | Ordner | Adresse |
 |---|---|---|
 | Startseite | `index.html` | https://babypython67.github.io/Projects/ |
-| **Hauch**, Weihnachtsspiel aus Glas und Atem: Christbaumschmuck über der Flamme blasen, für eine Familie in Lauscha ab 1847 (neu) | [spiele/hauch/](spiele/hauch/) | https://babypython67.github.io/Projects/spiele/hauch/ |
+| **Papiermond**, Incremental Game aus Papier und Licht: den Mond falten, einschneiden und aufhängen, darunter wächst ein Land (neu) | [spiele/papiermond/](spiele/papiermond/) | https://babypython67.github.io/Projects/spiele/papiermond/ |
+| Hauch, Weihnachtsspiel aus Glas und Atem: Christbaumschmuck über der Flamme blasen, für eine Familie in Lauscha ab 1847 | [spiele/hauch/](spiele/hauch/) | https://babypython67.github.io/Projects/spiele/hauch/ |
 | Unredacted, Englisch-Lernspiel: geschwärzte Akten Wort für Wort richtig geschrieben wiederherstellen, dazu Hördiktate | [spiele/englisch-sprachspiel/](spiele/englisch-sprachspiel/) | https://babypython67.github.io/Projects/spiele/englisch-sprachspiel/ |
 | Inferno, Dantes Weg selbst gehen: Story-Spiel nach Dantes Inferno, lauschend erkunden, mit Dantes Versen | [spiele/inferno/](spiele/inferno/) | https://babypython67.github.io/Projects/spiele/inferno/ |
 | Woyzeck, ein Spiel, das man liest: Büchners Woyzeck als Textspiel, du bist Andres an seiner Seite | [spiele/woyzeck/](spiele/woyzeck/) | https://babypython67.github.io/Projects/spiele/woyzeck/ |
@@ -28,7 +29,8 @@ Projects/
 ├── .nojekyll             Pages liefert die Dateien unverändert aus (ohne Jekyll)
 ├── .gitignore            node_modules, Testberichte, Python-Cache, Editor-Dateien
 ├── spiele/               ein Ordner pro Spiel, jeder mit README, Tests und eigener Adresse
-│   ├── hauch/            Christbaumschmuck blasen, Weihnachtsspiel (neu)
+│   ├── papiermond/       Mond falten und schneiden, Incremental Game (neu)
+│   ├── hauch/            Christbaumschmuck blasen, Weihnachtsspiel
 │   ├── englisch-sprachspiel/  Unredacted, Englisch-Lernspiel
 │   ├── inferno/          Story-Spiel nach Dantes Inferno
 │   ├── woyzeck/          Textspiel nach Büchner
@@ -64,7 +66,7 @@ zugeklappten Spoiler-Abschnitten.
 
 Alle Suiten laufen aus dem Hauptordner, ohne Pakete mit Python 3 und Node ab 18; die
 Browser-Tests brauchen zusätzlich Playwright (`npm install playwright && npx playwright install
-chromium`) und werden ohne Playwright übersprungen (Woyzeck und Hauch: schlagen dann fehl; Hauch braucht außerdem Node ab 22).
+chromium`) und werden ohne Playwright übersprungen (Woyzeck, Hauch und Papiermond: schlagen dann fehl; Hauch und Papiermond brauchen außerdem Node ab 22).
 
 ```
 python3 -m unittest discover -s spiele/deichgraf/tests
@@ -78,6 +80,8 @@ node --test spiele/woyzeck/tests/logik.test.mjs spiele/woyzeck/tests/inhalt.test
 node --test spiele/woyzeck/tests/browser.test.mjs
 node --test spiele/inferno/tests/logik.test.js
 node --test spiele/englisch-sprachspiel/tests/logik.test.mjs
+node --test spiele/papiermond/test/logik.test.mjs
+node --test spiele/papiermond/test/browser.test.mjs
 node --test spiele/hauch/test/logik.test.mjs
 node --test spiele/hauch/test/browser.test.mjs
 node --test spiele/inferno/tests/browser.test.js spiele/inferno/tests/spielstand.test.js spiele/inferno/tests/pruefungen.test.js spiele/inferno/tests/layout.test.js
