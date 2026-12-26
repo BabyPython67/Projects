@@ -11,6 +11,8 @@ import { sage, leiste } from './leiste.js';
 import { A, $, zahl, esc, komma } from './kern.js';
 import { sichern, tischAuf, begruessen, teilen, szenenWechsel } from './spiel.js';
 import { platzMachen } from './nacht.js';
+import { feiern, finale } from './feier.js';
+export { feiern, finale };
 import { zugFalten, zugSchneiden, klappenZeigen, einpassen, neuMalen, geistSetzen, leeren } from './tisch.js';
 import * as K2 from './kern.js';
 
@@ -41,7 +43,7 @@ export function morgen() {
   const bluete = k => k.treffer.length ? `${k.treffer.length} ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}` : 'nur Boden';
   h.innerHTML = `<div class="lauf">
     <p class="ertrag"><b id="m-zahl">0</b><span>${tag ? 'im Mond des Tages' : 'Tau'}</span></p>${rekord ? '<p class="rekord">So viel wie noch nie</p>' : ''}
-    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i].poly)}<span>${bluete(k)}${k.geweckt.length ? '<em class="schlecht">${viele ? 'gerissen' : 'Kette gerissen'}</em>' : ''}</span><b>${k.treffer.length ? `${zahl(k.summe)} × ${String(k.kette).replace('.', ',')}` : ''}</b></div>`).join('')}
+    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i].poly)}<span>${bluete(k)}${k.geweckt.length ? `<em class="schlecht">${viele ? 'gerissen' : 'Kette gerissen'}</em>` : ''}</span><b>${k.treffer.length ? `${zahl(k.summe)} × ${String(k.kette).replace('.', ',')}` : ''}</b></div>`).join('')}
       <div class="zeile mal"><i class="mondlein" style="--hell:${Math.min(1, e.hell / 3).toFixed(2)}"></i><span>Leuchtkraft${e.neu?.length ? `<em>${e.neu.length} ${e.neu.length === 1 ? 'neuer Keim' : 'neue Keime'}</em>` : ''}</span><b>× ${faktor(e.hell)}</b></div>
       ${tag || Math.abs(rest - 1) < .005 ? '' : `<div class="zeile mal"><i class="blaettlein"></i><span>${malText(e, S)}</span><b>× ${faktor(rest)}</b></div>`}</div>
     <div class="rat">${tipps.length ? tipps.map(t => `<p>${t}</p>`).join('') : '<p class="gut">Sauber geschnitten.</p>'}${tag ? '<p id="meister" class="klein">Ich rechne nach, was möglich war …</p>' : ''}${tag && e.gab ? `<p class="gut">Dafür kommen ${zahl(e.gab)} Tau in dein Land.</p>` : ''}</div></div>
@@ -89,29 +91,6 @@ const meister = {};
 export function tagesMeister(name) { // für alle gleich, weil Zufall und Land aus dem Datum kommen
   if (meister[name]) return meister[name]; const s = R.neuesSpiel(1); R.tagOeffnen(s, name);
   return meister[name] = besterZug(s, R.zufall({ rng: R.streu('meister' + name) }), { kandidaten: 30, breite: 3, anlaeufe: 4 }).e.tau;
-}
-
-// ---------- Ein Wunsch ist erfüllt: das große Blatt wird gefaltet ----------
-export function feiern(liste, danach) {
-  $('morgen').hidden = true; if (!liste?.length) return danach(); const { S } = A, l = liste.slice(), f = $('feier'); let n = S.falze - l.length;
-  const eins = () => {
-    if (!l.length) { f.hidden = true; return danach(); } const w = l.shift(); n++; if (n === R.MOND_FALZE && !S.ende) return finale(eins);
-    f.hidden = false; f.innerHTML = `<div class="falzblatt" style="--dick:${Math.min(12, 1 + n * .28).toFixed(1)}px"><i></i><i></i></div><p>${esc(R.WUNSCHTEXT[w.art](w.ziel))}</p><div class="dick">${R.dickeText(n)}</div><p>Falz ${n}: ${R.vergleich(n)}</p><button class="haupt">Weiter</button>`; K.geraeusch('falz', { v: .8, in: .7 }); K.grosserFalz(n); f.querySelector('button').onclick = eins;
-  };
-  eins();
-}
-export function finale(danach) {
-  const { S } = A, f = $('feier'), gr = 900, a = leinwand(gr, gr), g = a.getContext('2d'), alle = S.album.slice().sort((x, y) => x.nacht - y.nacht); f.classList.add('ende');
-  f.hidden = false; f.innerHTML = '<canvas width="900" height="900"></canvas><h2></h2><p></p><button class="haupt" hidden>Weiter</button>';
-  const z = f.querySelector('canvas').getContext('2d'); let i = 0; g.globalCompositeOperation = 'lighter';
-  const schritt = () => {
-    if (f.hidden || !f.contains(z.canvas)) return; const m = alle[i];
-    if (m) { const F = B.FARBEN[(m.land - 1) % B.FARBEN.length]; g.globalAlpha = Math.min(.5, 3 / alle.length); g.drawImage(B.lichtBild(m, G.mondRaster(m, 128), gr, m.nacht % 2 ? F.f[0] : F.l), 0, 0); K.notenAus(G.loecher(G.mondRaster(m, 96))).slice(0, 6).forEach((n, k) => K.zunge(n.m, { v: .2, x: n.x, in: k * .05, weich: .4 })); }
-    z.globalAlpha = 1; z.fillStyle = '#0c1626'; z.clearRect(0, 0, gr, gr); z.beginPath(); z.arc(gr / 2, gr / 2, gr * .48, 0, 7); z.fill(); z.drawImage(a, 0, 0); f.querySelector('p').textContent = m ? `Nacht ${m.nacht}` : ''; if (++i <= alle.length) return setTimeout(schritt, 260);
-    K.grosserFalz(42); f.querySelector('h2').textContent = 'Dein Papier reicht bis zum Mond.'; f.querySelector('p').innerHTML = '42 Falze, 439.805 Kilometer. Und der Mond, bei dem du ankommst, ist aus den Monden gemacht, die du unterwegs geschnitten hast.<br>Dahinter geht es weiter.';
-    const b = f.querySelector('button'); b.hidden = false; S.ende = 1; sichern(); b.onclick = () => { f.classList.remove('ende'); danach(); };
-  };
-  setTimeout(schritt, 600);
 }
 
 // ---------- „Was wäre gegangen?“ ----------

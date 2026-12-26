@@ -2,7 +2,8 @@
 // Quellen und Lizenzen: klang/QUELLEN.md. Geschnitten mit werkzeug/klang_schneiden.py.
 let ac = null, aus, hall, trocken, laut = 1, art, ort = 0;
 const puffer = {}, holt = {}, bytes = {};
-export const wahl = { ton: 'vibra', falten: 'weich', schneiden: 'schnipp', kauf: 'akkord', nacht: ['wiese', 'wald', 'wind'], stufe: 'leise' };
+// Nach Gehör gewählt in der Hörprobe vom 26. Dezember 2026. Die anderen Fassungen stehen in werkzeug/klang_schneiden.py
+const wahl = { ton: 'vibra', falten: 'weich', schneiden: 'schnipp', nacht: ['wiese', 'wald', 'wind'], stufe: .3 };
 
 // Grundton und Tonvorrat je Land
 export const TONARTEN = [
@@ -11,10 +12,10 @@ export const TONARTEN = [
 art = TONARTEN[0];
 
 // Je Satz eine Datei mit Fächern gleicher Länge (Sekunden). Instrumente: tiefster Ton, höchster, Abstand in Halbtönen, Ausgleich der Lautstärke
-const INSTRUMENT = { vibra: [48, 87, 3, 1.15, 3.7], glocke: [72, 105, 3, 1.2, 3.3], marimba: [48, 93, 3, 1.5, 1.9], klavier: [48, 92, 4, 1.5, 3.3] };
+const INSTRUMENT = { vibra: [48, 87, 3, 1.15, 3.7] };
 const PAPIER = ['auf', 'auf', 'falz', 'falz', 'hoch', 'leg'], SCHERE = ['ab', 'biss', 'biss', 'biss', 'biss'];
-const SAETZE = { weich: [1, PAPIER], karton: [1.1, PAPIER], spiel: [1.5, PAPIER], schnipp: [.8, SCHERE], riss: [1.4, SCHERE], messer: [.9, SCHERE.slice(0, 3)], kauz: [3.7, ['ruf', 'ruf']] };
-const NACHTLAENGE = 26.5, STUFEN = { leise: .3, mittel: .55, deutlich: 1 };
+const SAETZE = { weich: [1, PAPIER], schnipp: [.8, SCHERE], kauz: [3.7, ['ruf', 'ruf']] };
+const NACHTLAENGE = 26.5;
 
 const lade = async name => (await fetch(`klang/${name}.mp3`)).arrayBuffer();
 // Schon auf dem Titelbild holen, damit der erste Griff nicht stumm ist. Entpackt wird erst nach dem ersten Tippen.
@@ -78,15 +79,11 @@ export function tonFuer(abstand) { const n = Math.round((1 - Math.min(1, abstand
 export const stufe = n => art.g + 24 + art.t[n % art.t.length] + 12 * Math.floor(n / art.t.length);
 export function wehe() { zunge(art.g + 13, { v: .7, lang: 1.3, weich: .9 }); zunge(art.g + 18, { v: .55, lang: 1.1, weich: .9, in: .05 }); }
 export function grosserFalz(n) { geraeusch('falz', { v: 1.1, r: .7, h: .4 }); [0, 2, 4, 7].forEach((k, i) => zunge(stufe(k + n % 5), { v: .5, in: .25 + i * .13, lang: 3.2, x: (i - 1.5) * .3 })); zunge(art.g + 12, { v: .8, in: .2, lang: 3.4, weich: .5 }); }
-export function gekauft(n = 0) {
-  if (wahl.kauf === 'lauf') [0, 1, 2, 3, 5].forEach((k, i) => zunge(stufe(k + n % 4), { v: .42, in: .1 + i * .085, x: (i - 2) * .15 }));
-  else if (wahl.kauf === 'tief') { zunge(art.g + 12, { v: .85, in: .1, lang: 3.4 }); zunge(art.g + 19, { v: .4, in: .16, lang: 3.2, weich: .3 }); }
-  else [0, 2, 4].forEach((k, i) => zunge(stufe(k + n % 4), { v: .42, in: .1 + i * .03, lang: 3.2, x: (i - 1) * .3 }));
-}
+export function gekauft() { zunge(art.g + 12, { v: .85, in: .1, lang: 3.4 }); zunge(art.g + 19, { v: .4, in: .16, lang: 3.2, weich: .3 }); }
 
 // ---- Die Nacht im Hintergrund: eine lange Aufnahme als nahtlose Schleife, ab und zu ruft ein Kauz ----
 let nacht = null, pegel = 1, kauz = 0;
-const nachtLaut = () => STUFEN[wahl.stufe] * pegel;
+const nachtLaut = () => wahl.stufe * pegel;
 export async function nachtlicht() {
   if (!ac) return; const name = wahl.nacht.length ? wahl.nacht[ort % wahl.nacht.length] : null; if (nacht?.name === name) return;
   if (nacht) { const alt = nacht; alt.g.gain.setTargetAtTime(0, ac.currentTime, .7); setTimeout(() => { try { alt.q?.stop(); } catch { /* schon aus */ } }, 5000); }
@@ -97,7 +94,6 @@ export async function nachtlicht() {
 }
 export function rufe() { if (wach()) fach('kauz', eins([0, 1]), { v: nachtLaut() * .8, x: Math.random() * 2 - 1, h: .5 }); }
 export function padLaut(v) { pegel = v; if (nacht) nacht.g.gain.setTargetAtTime(nachtLaut(), ac.currentTime, .8); }
-export async function waehlen(teil) { Object.assign(wahl, teil); await laden(); nachtlicht(); padLaut(pegel); }
 
 // ---- Der Mond von gestern spielt leise weiter, während du schneidest ----
 let platte = null;

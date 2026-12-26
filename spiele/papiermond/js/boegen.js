@@ -54,7 +54,7 @@ function ausbau(b) {
 }
 function kaufen(q) {
   const k = q.dataset.k; if (!R.kaufen(S(), k)) return;
-  K.geraeusch('ab', { v: .7 }); K.gekauft(S().ausbau[k]); navigator.vibrate?.(12);
+  K.geraeusch('ab', { v: .7 }); K.gekauft(); navigator.vibrate?.(12);
   // Das Preisschild wird abgeschnitten und fällt
   const r = q.querySelector('.preis').getBoundingClientRect(), z = q.querySelector('.preis').cloneNode(true); z.classList.add('faellt'); Object.assign(z.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); $('decke').append(z); setTimeout(() => z.remove(), 750);
   wachsen = k; sp.gekauft(k); if (offen === 'ausbau') bogenAuf('ausbau');
@@ -69,7 +69,7 @@ const ARTEN = {
   ausbau,
   blatt(b) {
     const s = S(), f = s.falze, fertig = s.wunsch.filter(w => w.ok), off = R.offeneWuensche(s);
-    b.innerHTML = kopf('Das große Blatt') + `<canvas id="turm" width="1100" height="${innerHeight < 500 ? 300 : 460}"></canvas><p>${f === 1 ? 'Ein Falz' : `${f} Falze`}, so dick wie ${R.vergleich(f)}. Jeder weitere verdoppelt das Blatt und bringt 20 % mehr Tau, für immer. ${naechstes(f)}</p>${s.land.eig.map(e => `<p class="eigen"><b>${R.EIGENHEITEN[e].name}</b> ${R.EIGENHEITEN[e].text}</p>`).join('')}<h3>Wünsche dieses Landes</h3><div class="laternen">${off.map(laterne).join('')}${fertig.map(w => `<div class="laterne fertig" style="--voll:1"><i></i><span>${R.WUNSCHTEXT[w.art](w.ziel)}</span><b>erfüllt</b></div>`).join('')}</div><p class="klein">${off[0]?.art === 'land' ? 'Nach dieser Nacht ziehst du weiter. Ab der vierten Nacht des Wartens sinkt das Ziel ein wenig.' : `Nach ${R.WUENSCHE_JE_LAND} erfüllten Wünschen kommt die Große Nacht. Geht lange keiner auf, werden sie kleiner.`}</p>`;
+    b.innerHTML = kopf('Das große Blatt') + `<canvas id="turm" width="1100" height="${innerHeight < 500 ? 300 : 460}"></canvas><p>${f === 1 ? 'Ein Falz' : `${f} Falze`}, ${R.dickeText(f)} dick: ${R.vergleich(f)}. Jeder weitere verdoppelt das Blatt und bringt 20 % mehr Tau, für immer. ${naechstes(f)}</p>${s.land.eig.map(e => `<p class="eigen"><b>${R.EIGENHEITEN[e].name}</b> ${R.EIGENHEITEN[e].text}</p>`).join('')}<h3>Wünsche dieses Landes</h3><div class="laternen">${off.map(laterne).join('')}${fertig.map(w => `<div class="laterne fertig" style="--voll:1"><i></i><span>${R.WUNSCHTEXT[w.art](w.ziel)}</span><b>erfüllt</b></div>`).join('')}</div><p class="klein">${off[0]?.art === 'land' ? 'Nach dieser Nacht ziehst du weiter. Ab der vierten Nacht des Wartens sinkt das Ziel ein wenig.' : `Nach ${R.WUENSCHE_JE_LAND} erfüllten Wünschen kommt die Große Nacht. Geht lange keiner auf, werden sie kleiner.`}</p>`;
     M.turm($('turm'), s);
   },
   himmel(b) {

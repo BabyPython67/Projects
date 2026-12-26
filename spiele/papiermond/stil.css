@@ -136,12 +136,10 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
 .schalter{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;font:400 22px Schnitt,Averia,serif;border-bottom:1px solid color-mix(in srgb,var(--dunst) 60%,#0000)}.schalter i{font:400 var(--t2) Averia,Georgia,serif;color:var(--licht);text-align:right}
 
 /* ---------- Wunsch erfüllt, Ende ---------- */
-#feier{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;text-align:center;background:radial-gradient(circle at 50% 42%,var(--karte2),var(--nacht) 70%);padding:24px;gap:12px;animation:blende .4s}
-#feier h2{font-size:clamp(34px,9vw,62px)}#feier p{font-size:var(--t3);max-width:26em;text-wrap:balance}#feier .dick{font:400 clamp(56px,16vw,120px)/1 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;text-shadow:0 0 40px color-mix(in srgb,var(--licht) 45%,#0000);animation:legen .5s 1.15s var(--takt) backwards}
-#feier .haupt{flex:none;margin-top:16px;min-width:180px}#feier canvas{width:min(62vw,44vh);aspect-ratio:1}
-.falzblatt{width:190px;height:130px;perspective:800px;margin-bottom:26px;position:relative;filter:drop-shadow(0 16px 18px #0009)}
-.falzblatt i{position:absolute;inset:0 50% 0 0;background:var(--faser),linear-gradient(100deg,#f7ecd2,#e6d5ae);box-shadow:0 var(--dick) 0 #b89f70}.falzblatt i+i{inset:0 0 0 50%;background:var(--faser),linear-gradient(80deg,#d9c69c,#f1e3c2);transform-origin:left;animation:klapp 1.05s .3s cubic-bezier(.6,0,.25,1) forwards}
-@keyframes klapp{50%{filter:brightness(.72)}to{transform:rotateY(-179deg);filter:brightness(1.04)}}
+#feier{position:fixed;inset:0;z-index:4;background:var(--nacht);animation:blende .4s;overflow:hidden}#feier canvas{position:absolute;inset:0;width:100%;height:100%}
+.feiertext{position:absolute;left:0;right:0;top:61%;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:clamp(4px,1.2vh,12px);padding:6px calc(24px + var(--r)) calc(16px + var(--u)) calc(24px + var(--l));color:var(--hell);overflow:auto;isolation:isolate}
+#feier h2{font-size:clamp(32px,8.4vw,54px)}#feier p{font-size:var(--t3);max-width:26em;text-wrap:balance}#feier .dick{font:400 clamp(52px,min(15vw,11vh),110px)/1 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;text-shadow:0 0 40px color-mix(in srgb,var(--licht) 45%,#0000);animation:legen .5s 1.2s var(--takt) backwards}#feier .dick+p{animation:blende .5s 1.5s backwards}#feier .nacht{font:400 clamp(24px,3.4vw,40px) Schnitt,Averia,serif;color:#ffe9bd}#feier .nacht:empty{display:none}
+#feier .feiertext::before{content:"";position:absolute;inset:0;z-index:-1}#feier .haupt{flex:none;margin-top:clamp(4px,1.4vh,14px);min-width:180px}#feier.da .feiertext>*{animation:blende .9s backwards}#feier.ende .feiertext::before{background:linear-gradient(#0000,#040817e6 26%)}#feier.ende{background:#02040b}
 
 /* ---------- Titel ---------- */
 #start{position:fixed;inset:0;z-index:6;display:grid;place-items:end center;padding:calc(20px + var(--o)) 24px calc(5vh + var(--u));text-align:center;background:linear-gradient(#0000 40%,color-mix(in srgb,var(--nacht) 88%,#0000) 84%)}
@@ -151,6 +149,7 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
 
 /* ---------- Quer: links das Blatt, rechts die Bedienung ---------- */
 @media (min-aspect-ratio:1/1){
+  #feier .feiertext{left:48%;top:0;padding-left:7%}#feier .feiertext::before,#feier.ende .feiertext::before{background:linear-gradient(90deg,#0000,color-mix(in srgb,var(--nacht) 88%,#0000) 24%)}
   #ui{grid-template:"k k" auto "f h" auto "f l" 1fr / 1fr clamp(236px,28vw,350px);column-gap:18px}
   #feld{grid-row:2/4}
   #hinweis{text-align:left;justify-self:stretch;text-wrap:pretty;align-self:start;min-height:84px;padding-top:18px}
@@ -169,7 +168,7 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
   .wert{min-height:44px;font-size:21px}.rund{width:44px;height:44px}.wz{min-height:46px;font-size:18px;padding:3px 8px 4px;column-gap:6px}.wz svg{width:22px;height:22px}
   #wuensche{gap:1px;margin:0}.laterne{font-size:12.500px;line-height:1.15}.laterne i{width:13px;height:17px}.laterne{grid-template-columns:13px minmax(0,1fr) auto;gap:6px}#papierzeile{font-size:13px;min-height:17px}#zuege{gap:6px}#zuege .haupt,#zuege .neben{min-height:44px;font-size:19px;padding:2px 10px 0}
   #morgen{padding:10px 14px 12px;display:block;overflow:auto}.lauf{overflow:visible}.ertrag b{font-size:44px}h2{font-size:26px}h3{font-size:20px}.zeile{min-height:30px}.form{width:26px;height:26px}.pap{min-height:84px;padding:8px}.pap b{font-size:18px}
-  #feier{padding:10px 24px;gap:4px}#feier.ende{grid-template-columns:auto minmax(0,24em);column-gap:28px;align-content:center;align-items:center}#feier.ende canvas{grid-row:1/4;width:78vh}#feier h2{font-size:30px}#feier .dick{font-size:54px}.falzblatt{width:110px;height:72px;margin-bottom:12px}#feier .haupt{margin-top:4px}
+  #feier h2{font-size:30px}#feier .dick{font-size:54px}
   #start>div{gap:7px}#start .haupt{min-height:50px;font-size:23px}.quer .kauf{min-height:70px}.vorstellung{height:130px}.vorstellung canvas{width:130px;height:130px}
 }
 @media (max-width:380px){header{gap:5px}.wert{font-size:21px;gap:6px;padding:2px 11px 0 8px}.neben{padding:2px 11px 0;font-size:18px}.haupt{padding:2px 12px 0;font-size:21px}.papiere{gap:7px}.pap{padding:10px 7px;font-size:14px}.pap b{font-size:18px}.quer .kauf{padding-left:114px;padding-right:12px;gap:1px 8px}.quer .preis{min-width:64px;padding:11px 7px 9px;font-size:20px}.zeile{gap:8px}#morgen{padding:14px 12px 12px}}
