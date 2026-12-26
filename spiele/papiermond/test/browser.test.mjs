@@ -1,0 +1,55 @@
+import test, { before, after } from 'node:test'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module';
+import { starten } from '../werkzeug/server.mjs'; import { hand } from '../werkzeug/hand.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright'); let b, s, haken = null; const URL0 = 'http://localhost:8140/?pruefen&saat=5&tempo=4';
+before(async () => { s = await starten(8140, (p, d) => haken?.(p, d)); b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); }); after(async () => { await b.close(); s.close(); });
+async function seite(w, h, touch, mehr = {}) { const x = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block', ...mehr }), p = await x.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message)); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/Service Worker registration blocked/.test(m.text())) fehler.push(m.text()); }); return { x, p, fehler, H: hand(p, touch) }; }
+const start = async (o, u = URL0) => { await o.p.goto(u); await o.H.tippen('#k-start'); await o.H.bereit(); };
+const kern = p => p.evaluate(() => { const s = papiermond.stand; return { nacht: s.nacht, tau: s.tau, falze: s.falze, pflanzen: s.pflanzen.length, album: s.album.length, tisch: `${s.tisch.schnitte.length} Schnitte, ${s.tisch.falze.length} Falze, bei ${s.tisch.schnitte.map(c => c.poly[0].map(v => v.toFixed(2)))}` }; });
+// Nichts ragt aus dem Bild, kein Text läuft über seinen Kasten
+const ueberlauf = p => p.evaluate(() => { const l = []; for (const e of document.querySelectorAll('button,p,h1,h2,h3,span,b,small,.zeile,.wunsch')) { if (!e.offsetParent || e.closest('[hidden]') || getComputedStyle(e.closest('#ui') || e).visibility === 'hidden') continue; const r = e.getBoundingClientRect(); if (!r.width) continue; if (r.left < -1 || r.right > innerWidth + 1) l.push('Rand: ' + (e.id || e.textContent.slice(0, 40))); if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') l.push('Text: ' + (e.id || e.textContent.slice(0, 40))); } for (const e of document.querySelectorAll('footer button')) { const r = e.getBoundingClientRect(); if (e.offsetParent && r.bottom > innerHeight) l.push('unten: ' + e.id); } return l; });
+
+test('Handy, per Touch: vom Start mit der gezeigten Geste bis Nacht 6, neu laden, alles noch da', { timeout: 240000 }, async () => {
+  const o = await seite(390, 844, true), { p, H } = o; await start(o);
+  assert.match(await p.textContent('#hinweis'), /Zieh die eine Blüte auf die andere/);
+  const z = await p.evaluate(() => papiermond.marken.map(m => [m.x, m.y])); await H.falten(z[0], z[1]); assert.equal((await p.evaluate(() => papiermond.marken.length)), 1, 'Blüten liegen aufeinander');
+  assert.match(await p.textContent('#hinweis'), /Schneide im Kreis/); const m = await p.evaluate(() => [papiermond.marken[0].x, papiermond.marken[0].y]); await H.kreis(m, .15);
+  await H.tippen('#k-hoch'); await p.waitForSelector('#morgen:not([hidden])', { timeout: 60000 }); assert.match(await p.textContent('#morgen'), /2 Blüten/); await H.weiter();
+  while ((await kern(p)).nacht < 6) { await H.nacht(); assert.deepEqual(await ueberlauf(p), []); await H.weiter(); }
+  await H.nacht('tisch'); const vor = await kern(p); assert.ok(vor.tau > 0 && vor.album >= 4 && !vor.tisch.startsWith('0'));
+  await p.reload(); await H.tippen('#k-start'); await H.bereit(); assert.deepEqual(await kern(p), vor); assert.deepEqual(o.fehler, []); await o.x.close();
+});
+test('Handy: Safari beendet die Seite mitten in der Nacht, der Ertrag ist trotzdem da', { timeout: 120000 }, async () => {
+  const o = await seite(390, 844, true), { p, H } = o; await start(o); await H.nacht('tisch'); await H.tippen('#k-hoch'); await p.waitForFunction(() => papiermond.modus === 'nacht', null, { timeout: 30000 }); const tau = await p.evaluate(() => papiermond.stand.tau); assert.ok(tau > 0);
+  await p.goto('about:blank'); await p.goto(URL0); await H.tippen('#k-start'); await H.bereit(); const k = await kern(p); assert.equal(k.tau, tau); assert.equal(k.nacht, 2); assert.deepEqual(o.fehler, []); await o.x.close();
+});
+test('Computer, mit der Maus: spielen, kaufen, zurücknehmen, Alternative ansehen, Himmel', { timeout: 240000 }, async () => {
+  const o = await seite(1440, 900, false), { p, H } = o; await start(o); await H.nacht(); await H.weiter(); await p.evaluate(() => { papiermond.vorspulen(9, 'mittel'); papiermond.tau(500); }); await H.boegenZu(); await H.bereit();
+  await H.nacht('tisch'); const n = await p.evaluate(() => papiermond.stand.tisch.schnitte.length); await p.click('#k-zurueck'); assert.equal(await p.evaluate(() => papiermond.stand.tisch.schnitte.length), n - 1); await H.nacht('tisch').catch(() => {}); await H.bereit();
+  await p.click('#k-tau'); const tau = await p.evaluate(() => papiermond.stand.tau); await p.locator('.kauf:not([disabled])').last().click(); assert.ok(await p.evaluate(() => papiermond.stand.tau) < tau); await H.warte(100); if (await p.locator('.zu').count()) await p.click('.zu'); await H.boegenZu(); await H.bereit();
+  await p.click('#k-hoch'); await p.waitForSelector('#morgen:not([hidden])', { timeout: 60000 }); await p.getByText('Was wäre gegangen?').click(); await p.waitForFunction(() => document.querySelector('#morgen').hidden || /Besser hätte/.test(document.querySelector('#morgen').textContent), null, { timeout: 20000 });
+  if (await p.evaluate(() => document.querySelector('#morgen').hidden)) { assert.match(await p.textContent('#hinweis'), /statt/); await H.warte(800); await p.click('#k-hoch'); await p.waitForSelector('#morgen:not([hidden])'); }
+  assert.deepEqual(await ueberlauf(p), []); if (!await p.evaluate(() => papiermond.stand.wahl)) { await H.weiter(); await p.click('#k-himmel'); await p.locator('.monde button').first().click(); await H.warte(700); assert.match(await p.textContent('#bogen'), /Löcher/); } assert.deepEqual(o.fehler, []); await o.x.close();
+});
+test('Nichts läuft über Ränder: alle Bögen in fünf Formaten, früh und spät', { timeout: 400000 }, async () => {
+  for (const [w, h, t] of [[360, 640, true], [844, 390, true], [820, 1180, true], [1180, 820, true], [1440, 900, false]]) {
+    const o = await seite(w, h, t), { p, H } = o; await start(o);
+    for (const n of [7, 50]) { await p.evaluate(n => { papiermond.vorspulen(n, 'klug'); papiermond.stand.tau *= 3; }, n); if (await p.evaluate(() => !!papiermond.stand.wahl)) { assert.deepEqual(await ueberlauf(p), [], `${w} Wahl`); await p.evaluate(() => papiermond.vorspulen(1, 'klug')); }
+      await H.boegenZu(); await H.bereit(); assert.deepEqual(await ueberlauf(p), [], `${w} Tisch ${n}`);
+      for (const k of ['#k-tau', '#k-blatt', '#k-himmel', '#k-menue']) { await H.tippen(k); assert.deepEqual(await ueberlauf(p), [], `${w} ${k} ${n}`); if (k === '#k-menue') { await H.tippen('#sich'); assert.deepEqual(await ueberlauf(p), []); } await H.tippen('.zu'); }
+      await H.nacht(); await H.warte(500); assert.deepEqual(await ueberlauf(p), [], `${w} Morgen ${n}`); if (!await p.evaluate(() => papiermond.stand.wahl)) await H.weiter(); }
+    assert.deepEqual(o.fehler, []); await o.x.close();
+  }
+});
+test('Sicherungscode zieht auf ein anderes Gerät um', { timeout: 120000 }, async () => {
+  const a = await seite(390, 844, true); await start(a); await a.p.evaluate(() => papiermond.vorspulen(20, 'mittel')); await a.H.boegenZu(); if (await a.p.evaluate(() => papiermond.stand.wahl)) await a.p.evaluate(() => papiermond.vorspulen(1)); await a.H.boegenZu(); await a.H.tippen('#k-menue'); await a.H.tippen('#sich'); await a.p.waitForFunction(() => document.querySelector('#aus').value.startsWith('MOND1')); const code = await a.p.inputValue('#aus'), ka = await kern(a.p);
+  const c = await seite(1180, 820, true); await start(c, 'http://localhost:8140/?pruefen&saat=9'); await c.H.tippen('#k-menue'); await c.H.tippen('#sich'); await c.p.fill('#ein', 'Unsinn'); await c.H.tippen('#los'); assert.match(await c.p.textContent('#meldung'), /kein Sicherungscode/); await c.p.fill('#ein', code); await c.H.tippen('#los'); await c.p.waitForFunction(() => /Gefunden/.test(document.querySelector('#meldung').textContent)); await c.H.tippen('#los'); await c.H.boegenZu(); await c.H.bereit(); assert.deepEqual(await kern(c.p), ka); assert.deepEqual([...a.fehler, ...c.fehler], []); await a.x.close(); await c.x.close();
+});
+test('Acht Stunden weg: der letzte Mond hat weiter geschienen', { timeout: 90000 }, async () => {
+  const o = await seite(390, 844, true), { p, H } = o; await start(o); await p.evaluate(() => papiermond.vorspulen(8, 'mittel')); await H.boegenZu(); const vor = await kern(p); await p.evaluate(() => { const s = JSON.parse(localStorage['papiermond.stand']); s.zeit -= 8 * 36e5; localStorage.probe = JSON.stringify(s); }); await p.addInitScript(() => { if (localStorage.probe) { localStorage['papiermond.stand'] = localStorage.probe; delete localStorage.probe; } }); await p.reload(); await H.tippen('#k-start'); const da = await p.waitForSelector('#decke:not([hidden])', { timeout: 5000 }).then(() => p.textContent('#bogen')).catch(() => ''); const k = await kern(p); assert.ok(k.tau > vor.tau, `${k.tau} > ${vor.tau}: ${da}`); assert.match(da, /8 Stunden/); await o.x.close();
+});
+test('Service Worker: läuft ohne Netz und liefert neue Fassungen aus, der Stand bleibt', { timeout: 120000 }, async () => {
+  const o = await seite(390, 844, true, { serviceWorkers: 'allow' }), { p, H, x } = o; await p.goto(URL0); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 }); await H.tippen('#k-start'); await p.evaluate(() => papiermond.vorspulen(3)); const k = await kern(p);
+  await x.setOffline(true); await p.reload(); await H.tippen('#k-start'); assert.equal((await kern(p)).nacht, k.nacht); await x.setOffline(false);
+  haken = (f, d) => f === '/sw.js' ? Buffer.from(String(d).replace(/papiermond-[0-9a-f]{12}/, 'papiermond-neueneueneue')) : f === '/index.html' ? Buffer.from(String(d).replace('<title>Papiermond', '<title>Neu')) : d;
+  await p.evaluate(async () => { (await navigator.serviceWorker.getRegistration()).update(); }); await p.waitForFunction(() => document.title === 'Neu', null, { timeout: 30000 }); assert.equal(await p.evaluate(() => papiermond.stand.nacht), k.nacht); haken = null; assert.deepEqual(o.fehler.filter(f => !/ERR_INTERNET|Failed to load/.test(f)), []); await x.close();
+});

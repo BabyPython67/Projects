@@ -1,0 +1,19 @@
+// Schreibt sw.js mit einer Prüfsumme über alle Spieldateien. Nach jeder Änderung: npm run fassung
+import { readFile, readdir, writeFile } from 'node:fs/promises'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path';
+const W = fileURLToPath(new URL('..', import.meta.url));
+export async function bauen() {
+  const l = ['index.html', 'stil.css', 'manifest.webmanifest']; for (const o of ['js', 'fonts', 'icons', 'klang']) for (const f of (await readdir(join(W, o))).sort()) if (!f.endsWith('.txt')) l.push(`${o}/${f}`);
+  const h = createHash('sha256'); for (const f of l) h.update(f).update(await readFile(join(W, f)));
+  return `// Erzeugt von werkzeug/fassung.mjs, nicht von Hand ändern
+const FASSUNG = 'papiermond-${h.digest('hex').slice(0, 12)}';
+const DATEIEN = ${JSON.stringify(['./', ...l])};
+// Jede Fassung wird als Ganzes geladen, am HTTP-Cache vorbei. Erst wenn alles da ist, übernimmt sie.
+self.addEventListener('install', e => e.waitUntil(caches.open(FASSUNG).then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' })))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('papiermond-') && k !== FASSUNG).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return;
+  e.respondWith(caches.open(FASSUNG).then(async c => (await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })) || fetch(e.request)));
+});
+`;
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) { await writeFile(join(W, 'sw.js'), await bauen()); console.log('sw.js geschrieben'); }
