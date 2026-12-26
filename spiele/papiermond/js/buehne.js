@@ -55,21 +55,24 @@ const QUELLEN = {
       // Ferne versinkt im Dunst
       float fern=smoothstep(.8,3.2,-g.y)*uKipp; c=mix(c,uDunst,fern*.86); c*=1.-smoothstep(1.1,3.2,g.y)*.55*uKipp; c*=1.-smoothstep(1.02,3.3,r)*.5*(1.-uKipp);
       c+=(hash(gl_FragCoord.xy)-.5)/200.; o=vec4(c,1.)*rand; }`],
-  // Gewölbtes Papier: Punkte kommen fertig berechnet aus papier.js
-  papier: [`uniform vec2 uWH; in vec4 p; in vec4 q; out vec2 v; out vec2 l; ${NACH} void main(){ v=q.xy; l=q.zw; gl_Position=nach(p.xy,p.z); }`,
-  `uniform sampler2D uB,uFaser; uniform vec4 uFarbe; uniform float uSchatten; in vec2 v; in vec2 l; out vec4 o;
-    void main(){ vec4 t=texture(uB,v); if(uSchatten>0.){ o=vec4(0.,0.,0.,t.a*uSchatten*l.x); return; } vec3 c=t.rgb*l.x; if(l.y>.5){ float g=dot(c,vec3(.33)); c=mix(c,vec3(g)*vec3(1.05,.93,.78),.45)*.9; } o=vec4(c*uFarbe.rgb,t.a)*uFarbe.a; }`],
+  // Gewölbtes Papier: Punkte kommen fertig berechnet aus papier.js (p.w: Höhe über dem Tisch)
+  papier: [`uniform vec2 uWH,uVers,uHub; in vec4 p; in vec4 q; out vec2 v; out vec2 l; out float h; ${NACH} void main(){ v=q.xy; l=q.zw; h=p.w; gl_Position=nach(p.xy+uVers+uHub*p.w,p.z); }`,
+  `uniform sampler2D uB,uFaser; uniform vec4 uFarbe; uniform float uSchatten,uBias; in vec2 v; in vec2 l; in float h; out vec4 o;
+    void main(){ vec2 e=min(v,1.-v); if(min(e.x,e.y)<0.) discard; if(uSchatten>0.){ float t=texture(uB,v,uBias+h*3.).a*smoothstep(0.,.05,min(e.x,e.y)); o=vec4(0.,0.,0.,t*uSchatten/(1.+h*1.6)); return; }
+      vec4 t=texture(uB,v); vec3 c=t.rgb;
+      if(l.y>.5){ vec3 g=mix(c,vec3(dot(c,vec3(.36,.5,.14))),.35)*vec3(.95,.87,.76); vec4 f=texture(uFaser,v*3.1); c=mix(g,g*(.8+.4*f.rgb),f.a*3.); }
+      c*=min(l.x,1.04); c+=t.a*max(0.,l.x-1.04)*.12; o=vec4(c*uFarbe.rgb,t.a)*uFarbe.a; }`],
   // Der Mond im Gegenlicht
   mond: [`uniform vec2 uWH,uO; uniform float uG,uDreh; in vec2 a; out vec2 v; out vec2 m; ${NACH} void main(){ v=a; m=(a*2.-1.)*1.04; float c=cos(uDreh),s=sin(uDreh); vec2 d=(a-.5)*uG; gl_Position=nach(uO+vec2(d.x*c-d.y*s,d.x*s+d.y*c),1.); }`,
-  `uniform sampler2D uB,uLicht; uniform vec3 uMond; uniform float uHell,uZeiger,uKraft; in vec2 v,m; out vec4 o;
+  `uniform sampler2D uB,uLicht; uniform vec3 uMond; uniform float uHell,uZeiger,uKraft,uNacht; in vec2 v,m; out vec4 o;
     void main(){ vec4 t=texture(uB,v); float r=length(m); vec2 lt=r<1.?texture(uLicht,m*.5+.5).rg:vec2(0.);
       float wink=fract(atan(m.y,m.x)/6.28318+1.25), dz=fract(uZeiger-wink), an=uZeiger<0.?0.:step(dz,.5), fahne=exp(-dz*20.)*an, linie=smoothstep(.0035/max(r,.08),0.,dz)*an*step(r,.985);
       vec3 pap=t.rgb/max(t.a,.001);
       vec3 satt=pap*pap*mix(pap,vec3(.8,.74,.62),.4); vec3 gegen=satt*mix(vec3(.62,.37,.2),uMond*.5,.22)*(.6+.75*exp(-r*r*1.9)); gegen+=pap*mix(vec3(1.,.66,.34),uMond,.4)*(lt.g*.62+pow(lt.r,1.4)*.4)*uKraft; gegen*=1.-.35*smoothstep(.9,1.,r);
-      vec3 c=mix(pap,gegen,uHell); c+=uMond*pap*(fahne*.3+linie*.75)*uHell;
+      vec3 c=mix(pap*mix(vec3(1.),vec3(.2,.24,.33)*(1.15-.5*m.y),uNacht),gegen,uHell); c+=uMond*pap*(fahne*.3+linie*.75)*uHell;
       vec3 kern=mix(uMond,vec3(1.,.99,.95),.72)*(1.02-.1*r*r)+uMond*fahne*.35;
       float loch=(1.-t.a)*smoothstep(1.,.992,r); vec3 raus=mix(vec3(.02,.05,.1),kern,uHell);
-      o=vec4(c*t.a+raus*loch*step(.001,uHell),max(t.a,loch*uHell)); }`],
+      o=vec4(c*t.a+raus*loch*step(.001,uHell)*uHell,max(t.a,loch*uHell)); }`],
   // Lichtbündel: jeder Punkt schaut, durch welche Löcher das Licht zu ihm kommt
   strahl: [`uniform vec2 uWH; in vec2 a; out vec2 p; void main(){ p=a*uWH; gl_Position=vec4(a.x*2.-1.,1.-a.y*2.,0.,1.); }`,
   `uniform sampler2D uLicht; uniform vec2 uVon,uNach; uniform float uK,uR,uQ,uPer; uniform vec3 uMond; in vec2 p; out vec4 o; ${RAUSCH}
@@ -117,9 +120,9 @@ let leerT = null;
 const leer = () => leerT ||= daten(1, 1, new Uint8Array([0, 0, 0, 0]));
 
 // ---------- Aufbau ----------
-export function starten(canvas) {
+export function starten(canvas, mitGl = true) {
   gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'default', preserveDrawingBuffer: false });
-  if (!gl) return false;
+  if (!gl || !mitGl) return false;
   aufbauen(); return true;
 }
 export function aufbauen() { // auch nach verlorenem Zusammenhang
@@ -131,6 +134,7 @@ export function aufbauen() { // auch nach verlorenem Zusammenhang
   gl.bindVertexArray(null);
 }
 export const verloren = () => gl.isContextLost();
+export const schaerfe = () => P;
 export function groesse(w, h, p) { W = w; H = h; P = p; gl.canvas.width = Math.round(w * p); gl.canvas.height = Math.round(h * p); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); }
 
 // ---------- Texturen ----------

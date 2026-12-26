@@ -21,7 +21,7 @@ export function weg(c, p, m) { c.moveTo(p[0][0] * m, p[0][1] * m); for (let i = 
 // ---- Papier in Faltstufe k ----
 // weit: halbe Kantenlänge des Bilds in Mondradien. Umgeklapptes Papier kann über die alte Scheibe ragen.
 export function weite(falze) { let w = 1; for (let k = 1; k <= falze.length; k++) for (const l of lagen(falze, k)) for (const p of l) w = Math.max(w, Math.abs(p[0]), Math.abs(p[1])); return w * 1.04; }
-export function papierBild(tisch, papier, k, groesse, weit = 1.04) {
+export function papierBild(tisch, papier, k, groesse, weit = 1.04, dick = false) {
   const c = leinwand(groesse, groesse), g = c.getContext('2d'), m = groesse / 2 / weit, [hell, dunkel] = PAPIER[papier] || PAPIER.schreib;
   g.translate(groesse / 2, groesse / 2);
   const lg = lagen(tisch.falze, k);
@@ -38,7 +38,16 @@ export function papierBild(tisch, papier, k, groesse, weit = 1.04) {
       g.lineWidth = m * .003; g.strokeStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.moveTo(a[0] * m + m * .004, a[1] * m + m * .004); g.lineTo(b[0] * m + m * .004, b[1] * m + m * .004); g.stroke();
     }
   }
+  if (!tisch.schnitte.some(s => s.tiefe >= k)) return c;
+  // Schnittkante: außen fängt sie Licht, innen sieht man die Dicke der Lagen
+  g.lineWidth = m * .014; g.strokeStyle = 'rgba(255,252,240,.6)'; lochWeg(g, tisch, k, m); g.stroke();
   g.globalCompositeOperation = 'destination-out'; g.fillStyle = g.strokeStyle = '#000'; lochWeg(g, tisch, k, m); g.fill('nonzero'); g.lineWidth = m * .004; g.stroke();
+  if (dick) {
+    const w = leinwand(groesse, groesse), h = w.getContext('2d'), t = m * (.007 + .004 * Math.min(6, k)); h.translate(groesse / 2, groesse / 2);
+    h.fillStyle = misch(dunkel, '#5a3a1c', .42); lochWeg(h, tisch, k, m); h.fill('nonzero'); h.strokeStyle = h.fillStyle; h.lineWidth = 1.5; h.stroke();
+    h.globalCompositeOperation = 'destination-out'; h.fillStyle = '#000'; h.translate(t * .45, t); lochWeg(h, tisch, k, m); h.fill('nonzero');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.drawImage(w, 0, 0); g.translate(groesse / 2, groesse / 2);
+  }
   return c;
 }
 function falzSpuren(falze, i, k) {

@@ -56,20 +56,21 @@ export function hofBild() { // weicher Lichtschein
   if (hof) return hof; hof = document.createElement('canvas'); hof.width = hof.height = 256; const g = hof.getContext('2d'), v = g.createRadialGradient(128, 128, 0, 128, 128, 128);
   for (let i = 0; i <= 12; i++) { const t = i / 12; v.addColorStop(t, `rgba(255,255,255,${((1 - t) ** 2.4 * .8).toFixed(3)})`); } g.fillStyle = v; g.fillRect(0, 0, 256, 256); return hof;
 }
-export function boden(v) {
+// teil 'unten': nur die Lagen des Umlands, 'oben': nur das Land selbst
+export function boden(v, teil = '') {
   const t = teile, F = t.F, u = {
     uO: [v.gx, v.gy], uR: v.R, uQ: FLACH, uPer: PER, uKipp: v.kipp, uHoehe: t.hoehe, uDekor: Z.tex(t.dekor), uLicht: v.licht, uWasser: t.see ? Z.tex(t.see) : null, uSee: t.see ? 1 : 0, uNass: rgb1(F.w),
     uTief: rgb1(misch(F.b, F.h[0], .62)), uGrund: rgb1(misch(F.b, F.bh, .42)), uHell: rgb1(misch(F.bh, F.l, .12)), uDunst: rgb1(O.dunst(F)), uMond: rgb1(F.l), uLagen: O.LAGEN, uLeucht: v.leucht, uRund: v.rund, uZeit: v.zeit / 1000, uZeiger: v.zeiger ?? -1, uDunkel: v.dunkel
   };
   if (v.kipp < .02) return Z.boden({ ...u, uStufe: 0, uZ: 0 });
   // Jede Lage zweimal: einmal als dunkle Kante, einmal als Fläche darüber
-  const oben = stufeHoehe(O.LAGEN); for (let l = 0; l <= O.LAGEN; l++) { const z = stufeHoehe(l) - oben; if (l) for (const e of [.72, .36]) Z.boden({ ...u, uStufe: l, uZ: z - .062 * e, uKante: 1 }); Z.boden({ ...u, uStufe: l, uZ: z }); }
+  const oben = stufeHoehe(O.LAGEN); for (let l = teil === 'oben' ? O.LAGEN : 0; l <= O.LAGEN - (teil === 'unten' ? 1 : 0); l++) { const z = stufeHoehe(l) - oben; if (l) for (const e of [.72, .36]) Z.boden({ ...u, uStufe: l, uZ: z - .062 * e, uKante: 1 }); Z.boden({ ...u, uStufe: l, uZ: z }); }
 }
 export function bueschel(v, starker = 1) { const t = teile; if (v.kipp < .05) return; Z.bueschelZeichnen(t.bueschel, { uB: Z.tex(t.busch), uO: [v.gx, v.gy], uR: v.R, uQ: FLACH, uPer: PER, uKipp: v.kipp, uZ: 0, uZeit: v.zeit / 1000, uGr: v.R, uLicht: v.licht, uMond: rgb1(t.F.l), uLeucht: v.leucht, uDunkel: v.dunkel, uStark: starker, uRund: v.rund }); }
 export function vorn(v) { const t = teile, h = vornHoehe(); if (v.kipp < .02) return; const y = H - h * v.kipp + (v.oy || 0) * -.12; Z.bild(t.vorn, -W * .02, y, W * 1.04, h * 1.02, { a: v.kipp, wieg: Math.sin(v.zeit / 2600) * 3, farbe: [.8 + v.rund * .3, .8 + v.rund * .3, .8 + v.rund * .3] }); }
 
 // Pflanzengröße im Land
-export const pflanzenGroesse = (s, v, p) => Math.max(30, R.radius(s) * v.R * 4.1) * wuchs(p.art, p.lv);
+export const pflanzenGroesse = (s, v, p) => Math.max(30, (v.rp || R.radius(s)) * v.R * 4.1) * wuchs(p.art, p.lv);
 // l: [{ p, offen, hell, a, sprung, wach, plus }], hinten zuerst
 export function pflanzen(l, s, v) {
   const t = teile, F = t.F, mond = rgb1(F.l), hoch = v.kipp ** .8, dunkel = 1 - v.dunkel;
