@@ -358,7 +358,7 @@ export function neueWuensche(s) {
   const n = x => Math.round(x * h);
   const alle = [
     { art: 'kette', ziel: n(8) }, { art: 'nacht', ziel: rund(450 * k * h) }, { art: 'garten', ziel: Math.min(56, n(20)) },
-    { art: 'ruhig', ziel: Math.min(8, 3 + Math.floor(l / 2)) }, { art: 'einer', ziel: rund(320 * k * h) },
+    { art: 'ruhig', ziel: Math.min(5, 2 + Math.floor((l + 1) / 3)) }, { art: 'einer', ziel: rund(320 * k * h) },
     { art: 'fein', ziel: n(8) }, { art: 'spitze', ziel: Math.min(40, n(12)) }
   ];
   if (l >= 2) alle.push({ art: 'pilze', ziel: Math.min(6, 2 + Math.floor(l / 2)) });
@@ -368,7 +368,7 @@ export function neueWuensche(s) {
   if (l >= 8) alle.push({ art: 'zaehl', ziel: 2 });
   // Kette und Garten führen in jedes Land ein, der Rest wird gemischt, sortiert wird nach Schwere
   s.wunsch = l === 1
-    ? [{ art: 'kette', ziel: 4 }, { art: 'garten', ziel: 12 }, { art: 'nacht', ziel: 120 }, { art: 'ruhig', ziel: 3 }, { art: 'spitze', ziel: 10 }, { art: 'einer', ziel: 200 }]
+    ? [{ art: 'kette', ziel: 4 }, { art: 'garten', ziel: 12 }, { art: 'nacht', ziel: 120 }, { art: 'ruhig', ziel: 2 }, { art: 'spitze', ziel: 10 }, { art: 'einer', ziel: 200 }]
     : mische(alle, r).slice(0, 8);
   s.wunsch.push({ art: 'land', ziel: rund((l === 1 ? 6000 : 40000) * k * h) });
   for (const w of s.wunsch) { w.ok = 0; w.ist = 0; }
