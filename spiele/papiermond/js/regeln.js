@@ -295,7 +295,7 @@ export function aufhaengen(s, jetzt = s.zeit) {
   s.best.kette = Math.max(s.best.kette, e.kette); s.best.tau = Math.max(s.best.tau, e.tau);
   if (mond.schnitte.length) {
     s.album.push({ ...mond, nacht: s.nacht, land: s.land.nr, tau: e.tau, kette: e.kette, lieb: 0 });
-    while (s.album.length > 60) { const i = s.album.findIndex(m => !m.lieb && m !== s.land.wasser); s.album.splice(i < 0 ? 0 : i, 1); }
+    while (s.album.length > ALBUM) albumLichten(s);
   }
   if (s.nacht === 1) for (let i = 0; i < 4; i++) dazu(s, r, 'b', { neu: 1 });
   s.nacht++; s.land.nacht++; s.zeit = jetzt;
@@ -381,6 +381,13 @@ export function wuenschePruefen(s, e) {
   return fertig;
 }
 function wahlBauen(s) { const r = zufall(s); return { eig: mische(Object.keys(EIGENHEITEN), r).slice(0, 3) }; }
+export const ALBUM = 70;
+// Ist das Album voll, geht der schwächste Mond des Landes, von dem am meisten da sind. So bleibt jedes Land vertreten.
+function albumLichten(s) {
+  const zahl = {}, frei = s.album.slice(0, -12).filter(m => !m.lieb && m !== s.land.wasser); if (!frei.length) return s.album.splice(0, 1);
+  for (const m of frei) zahl[m.land] = (zahl[m.land] || 0) + 1; const voll = Math.max(...Object.values(zahl)), l = frei.filter(m => zahl[m.land] === voll).filter((m, i, a) => m.land === a[0].land);
+  s.album.splice(s.album.indexOf(l.reduce((a, m) => m.tau < a.tau ? m : a)), 1);
+}
 export function weiterziehen(s, albumNr, eigenheit) {
   if (!s.wahl || !s.wahl.eig.includes(eigenheit)) return false;
   const m = s.album[albumNr] || s.album[s.album.length - 1], nr = s.land.nr + 1;
@@ -436,7 +443,7 @@ function tagAbschliessen(s, mond) {
   const gab = Math.round((tagAnteil(t.best) - vor) * s.best.tau); s.tau += gab;
   return { ...e, mond, vorher, nebelVorher: [], neu: [], verwelkt: 0, erfuellt: [], tag: true, gab };
 }
-const tagAnteil = b => Math.min(1.5, b / 1200);
+const tagAnteil = b => Math.min(1.5, b / 400);
 
 export function zahl(n) {
   if (n < 1e4) return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');

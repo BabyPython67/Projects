@@ -5,7 +5,7 @@ import * as B from './bild.js';
 import * as K from './klang.js';
 import * as D from './stand.js';
 import { besterZug, nachtSpielen } from './bot.js';
-import { bogenAuf, bogenZu, bogenOffen, einrichten as bogenEinrichten } from './boegen.js';
+import { bogenAuf, bogenZu, bogenOffen, einrichten as bogenEinrichten, papiere } from './boegen.js';
 
 const $ = i => document.getElementById(i), cv = $('bild'), c = cv.getContext('2d');
 const arg = new URLSearchParams(location.search), PRUEF = arg.has('pruefen');
@@ -372,12 +372,13 @@ function morgen() {
   if (tag) { knopf('Bild teilen', () => teilen({ ...e.mond, land: S.land.nr }, `Mein Papiermond vom ${S.tag.name.split('-').reverse().join('.')}: ${zahl(S.tag.best)}`)); setTimeout(() => meisterwert(e), 60); if (S.tag.versuche < 3) knopf('Noch ein Versuch', () => { R.tagOeffnen(S, S.tag.name); tischAuf(); }); knopf('Zurück in mein Land', tischAuf, 'haupt'); }
   else if (S.wahl) knopf('Weiter', () => feiern(e.erfuellt, landFertig), 'haupt');
   else if (S.angebot.length) {
-    $('papierwahl').innerHTML = `<h3>Papier für Nacht ${S.nacht}</h3><div class="papiere">${S.angebot.map(p => `<button class="pap" data-p="${p}" style="background:${B.PAPIER[p][0]}"><b>${R.PAPIERE[p].name}</b><span>${R.PAPIERE[p].plus}</span>${R.PAPIERE[p].minus ? `<span class="minus">${R.PAPIERE[p].minus}</span>` : ''}</button>`).join('')}</div>`;
-    for (const b of h.querySelectorAll('.pap')) b.onclick = () => { R.papierWaehlen(S, b.dataset.p); K.geraeusch('bogen', { v: .8 }); feiern(e.erfuellt, tischAuf); };
+    $('papierwahl').innerHTML = `<h3>Papier für Nacht ${S.nacht}</h3>${papiere(S)}`;
+    for (const b of h.querySelectorAll('.pap')) b.onclick = () => { papierNehmen(b.dataset.p); feiern(e.erfuellt, tischAuf); };
     if (kaufbar()) knopf('Tau ausgeben', () => bogenAuf('ausbau'));
   } else knopf('Nächster Mond', () => feiern(e.erfuellt, tischAuf), 'haupt');
   h.hidden = false; h.scrollTop = 0;
 }
+function papierNehmen(p) { R.papierWaehlen(S, p); S.angebot = []; sichern(); K.geraeusch('bogen', { v: .8 }); }
 const kaufbar = () => S.nacht >= 4 && Object.keys(R.AUSBAU).some(a => S.ausbau[a] < R.AUSBAU[a].max && R.kosten(S, a) <= S.tau);
 function meisterwert(e) { const m = $('meister'); if (!m) return; const w = tagesMeister(S.tag.name); m.textContent = `Mein bester Mond für heute bringt ${zahl(w)}. Du hast ${Math.round(S.tag.best / w * 100)} % davon.`; }
 const meister = {};
@@ -394,16 +395,16 @@ function feiern(liste, danach) {
   eins();
 }
 function finale(danach) {
-  S.ende = 1; sichern(); const f = $('feier'), gr = 900, a = B.leinwand(gr, gr), g = a.getContext('2d'), alle = S.album.slice(-60);
+  const f = $('feier'), gr = 900, a = B.leinwand(gr, gr), g = a.getContext('2d'), alle = S.album.slice().sort((a, b) => a.nacht - b.nacht); f.classList.add('ende');
   f.hidden = false; f.innerHTML = '<canvas width="900" height="900"></canvas><h2></h2><p></p><button class="haupt" hidden>Weiter</button>';
   const z = f.querySelector('canvas').getContext('2d'); let i = 0; g.globalCompositeOperation = 'lighter';
-  const schritt = () => { if (f.hidden || !f.contains(z.canvas)) return; const m = alle[i]; if (m) { g.globalAlpha = Math.min(.5, 3.2 / alle.length); g.drawImage(B.lichtBild(m, G.mondRaster(m, 128), gr, B.FARBEN[(m.land - 1) % 7].l), 0, 0); K.notenAus(G.loecher(G.mondRaster(m, 96))).slice(0, 6).forEach((n, k) => K.zunge(n.m, { v: .2, x: n.x, in: k * .05, weich: .4 })); }
+  const schritt = () => { if (f.hidden || !f.contains(z.canvas)) return; const m = alle[i]; if (m) { const F = B.FARBEN[(m.land - 1) % B.FARBEN.length]; g.globalAlpha = Math.min(.5, 3 / alle.length); g.drawImage(B.lichtBild(m, G.mondRaster(m, 128), gr, m.nacht % 2 ? F.f[0] : F.l), 0, 0); K.notenAus(G.loecher(G.mondRaster(m, 96))).slice(0, 6).forEach((n, k) => K.zunge(n.m, { v: .2, x: n.x, in: k * .05, weich: .4 })); }
     z.globalAlpha = 1; z.fillStyle = '#0c1626'; z.clearRect(0, 0, gr, gr); z.beginPath(); z.arc(gr / 2, gr / 2, gr * .48, 0, 7); z.fill(); z.drawImage(a, 0, 0); f.querySelector('p').textContent = m ? `Nacht ${m.nacht}` : ''; if (++i <= alle.length) return setTimeout(schritt, 260);
-    K.grosserFalz(42); f.querySelector('h2').textContent = 'Dein Papier reicht bis zum Mond.'; f.querySelector('p').innerHTML = '42 Falze, 439.805 Kilometer. Und der Mond, bei dem du ankommst, ist aus allen Monden gemacht, die du geschnitten hast.<br>Dahinter geht es weiter.'; const b = f.querySelector('button'); b.hidden = false; b.onclick = danach; };
+    K.grosserFalz(42); f.querySelector('h2').textContent = 'Dein Papier reicht bis zum Mond.'; f.querySelector('p').innerHTML = '42 Falze, 439.805 Kilometer. Und der Mond, bei dem du ankommst, ist aus den Monden gemacht, die du unterwegs geschnitten hast.<br>Dahinter geht es weiter.'; const b = f.querySelector('button'); b.hidden = false; S.ende = 1; sichern(); b.onclick = () => { f.classList.remove('ende'); danach(); }; };
   setTimeout(schritt, 600);
 }
 function landFertig() { bogenAuf('weiter'); }
-export function weiterziehen(nr, e) { if (!R.weiterziehen(S, nr, e)) return; sichern(); $('bogen').scrollTop = 0; bogenZu(); messen(); K.stimmung(S.land.nr); tischAuf(); }
+export function weiterziehen(nr, e) { if (!R.weiterziehen(S, nr, e)) return; sichern(); $('bogen').scrollTop = 0; bogenZu(); messen(); K.stimmung(S.land.nr); tischAuf(); offenes(); }
 
 function tischAuf() {
   N = null; modus = 'tisch'; verlauf = []; schnipsel = []; worte = []; $('morgen').hidden = true; $('ui').classList.remove('weg'); werk = T().schnitte.length || T().falze.length >= R.falzeFrei(S) ? 'schneiden' : 'falten';
@@ -448,11 +449,13 @@ $('k-tau').onclick = () => bogenAuf('ausbau'); $('k-blatt').onclick = () => boge
 export const spiel = {
   get S() { return S; }, jetzt, sichern, leiste, sage, teilen, weiterziehen, get N() { return N; },
   gekauft() { if (N === null) { land = null; einpassen(); neuMalen(); if (werk === 'schneiden' && !T().schnitte.length && T().falze.length < R.falzeFrei(S)) werk = 'falten'; leiste(); lehre(); neueArten(); } else if (letzterMorgen) leiste(); sichern(); },
+  papier(p) { papierNehmen(p); neuMalen(); leiste(); },
   uebernehmen(s) { S = s; N = null; sichern(); messen(); K.stimmung(S.land.nr); weiterOderTisch(); },
   tag() { bogenZu(); if (R.tagOeffnen(S, R.tagName(jetzt()))) { sichern(); tischAuf(); } },
   ton(v) { S.opt.ton = v; K.lautstaerke(v); sichern(); }
 };
-function weiterOderTisch() { tischAuf(); if (S.wahl) landFertig(); }
+function weiterOderTisch() { tischAuf(); if (S.falze >= R.MOND_FALZE && !S.ende) finale(() => { $('feier').hidden = true; offenes(); }); else offenes(); }
+function offenes() { if (S.wahl) landFertig(); else if (S.angebot.length && !T().falze.length && !T().schnitte.length && !S.tag?.offen && !bogenOffen()) bogenAuf('papier'); }
 let zeit = 0;
 function bild(t) { const dt = Math.min(60, t - zeit || 16) * (PRUEF ? +(arg.get('tempo') || 1) : 1); zeit = t; try { if (modus === 'nacht') nachtZeichnen(dt); else if (modus === 'morgen') { if (dreck && N) { dreck = false; nachtZeichnen(0); } } else if (modus !== 'start' || startMond) modus === 'start' ? startZeichnen(t) : tischZeichnen(dt); } finally { requestAnimationFrame(bild); } }
 // Titelbild: ein fertiger Mond über dem Land

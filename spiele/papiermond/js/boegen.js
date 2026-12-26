@@ -9,8 +9,8 @@ const X = '<button class="zu" aria-label="Schließen"><svg viewBox="0 0 24 24"><
 const kopf = (t, zu = true) => `<div class="kopf"><h2>${t}</h2>${zu ? X : ''}</div>`;
 export const bogenOffen = () => !!offen;
 export function einrichten(s) {
-  sp = s; $('decke').addEventListener('click', e => { if (e.target === $('decke') && offen !== 'weiter') bogenZu(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && offen && offen !== 'weiter') bogenZu(); });
+  sp = s; $('decke').addEventListener('click', e => { if (e.target === $('decke') && !['weiter', 'papier'].includes(offen)) bogenZu(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && offen && !['weiter', 'papier'].includes(offen)) bogenZu(); });
 }
 export function bogenZu() { cancelAnimationFrame(takt); offen = null; $('decke').hidden = true; $('bogen').innerHTML = ''; }
 export function bogenAuf(art, x) {
@@ -18,7 +18,12 @@ export function bogenAuf(art, x) {
   for (const z of b.querySelectorAll('.zu,[data-zu]')) z.onclick = () => bogenZu(); if (neu) { b.scrollTop = 0; b.focus({ preventScroll: true }); K.geraeusch('schieb1', { v: .35 }); } else b.scrollTop = oben;
 }
 const S = () => sp.S;
+export const papiere = s => `<div class="papiere">${s.angebot.map(p => `<button class="pap" data-p="${p}" style="background:${B.PAPIER[p][0]}"><b>${R.PAPIERE[p].name}</b><span>${R.PAPIERE[p].plus}</span>${R.PAPIERE[p].minus ? `<span class="minus">${R.PAPIERE[p].minus}</span>` : ''}</button>`).join('')}</div>`;
 const ARTEN = {
+  papier(b) { // nach einem Neustart am Morgen und in der ersten Nacht eines Landes
+    b.innerHTML = kopf(`Papier für Nacht ${S().nacht}`, false) + papiere(S());
+    for (const q of b.querySelectorAll('.pap')) q.onclick = () => { bogenZu(); sp.papier(q.dataset.p); };
+  },
   ausbau(b) {
     const s = S();
     b.innerHTML = kopf(`${zahl(s.tau)} Tau`) + '<div class="ausbau">' + Object.entries(R.AUSBAU).map(([k, a]) => { const n = s.ausbau[k], voll = n >= a.max, p = R.kosten(s, k); return `<button class="kauf" data-k="${k}" ${voll || p > s.tau || s.tag?.offen ? 'disabled' : ''}><b>${a.name}${n ? ' ' + (n + 1) : ''}</b><small>${a.text}</small><span class="preis">${voll ? 'fertig' : zahl(p)}</span></button>`; }).join('') + '</div><p class="klein" style="margin-top:12px">Ausbau gilt für dieses Land. Was bleibt, ist das große Blatt.</p>';

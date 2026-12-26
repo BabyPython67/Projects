@@ -84,7 +84,7 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
 
 #feier{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;text-align:center;background:#050a13e0;padding:24px;gap:10px;animation:blende .4s}
 @keyframes blende{from{opacity:0}}
-#feier h2{font-size:clamp(30px,8vw,54px);line-height:1.05;text-wrap:balance}#feier p{font-size:20px;max-width:26em;text-wrap:balance}#feier .dick{font-size:clamp(44px,13vw,96px);line-height:1;font-weight:700;color:var(--licht);white-space:nowrap}
+#feier.ende{background:#050a13}#feier h2{font-size:clamp(30px,8vw,54px);line-height:1.05;text-wrap:balance}#feier p{font-size:20px;max-width:26em;text-wrap:balance}#feier .dick{font-size:clamp(44px,13vw,96px);line-height:1;font-weight:700;color:var(--licht);white-space:nowrap}
 #feier .haupt{flex:none;margin-top:16px}#feier canvas{width:min(62vw,44vh);aspect-ratio:1}
 .falzblatt{width:130px;height:92px;perspective:700px;margin-bottom:14px;position:relative}.falzblatt i{position:absolute;inset:0 50% 0 0;background:var(--papier)}.falzblatt i+i{inset:0 0 0 50%;background:var(--papier2);transform-origin:left;animation:klapp 1s .25s cubic-bezier(.6,0,.3,1) forwards}
 @keyframes klapp{to{transform:rotateY(-178deg)}}

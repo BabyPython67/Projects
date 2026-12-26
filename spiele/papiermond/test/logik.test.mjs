@@ -71,6 +71,10 @@ test('Sicherungscode: hin und zurück, auch mit Umbrüchen; Fehler werden erkann
   const s = R.neuesSpiel(4, 0), r = R.zufall({ rng: 2 }); for (let i = 0; i < 25; i++) nachtSpielen(s, 'mittel', r); const c = await D.codeAus(s), t = await D.codeEin('Mein Stand:\n' + c.replace(/(.{60})/g, '$1\n')); assert.equal(D.packen(t), D.packen(s));
   await assert.rejects(D.codeEin(c.slice(0, -9))); await assert.rejects(D.codeEin('hallo')); await assert.rejects(D.codeEin(c.slice(0, 40) + (c[40] === 'A' ? 'B' : 'A') + c.slice(41)));
 });
+test('Volles Album: jedes Land bleibt vertreten, Lieblinge bleiben', () => {
+  const s = R.neuesSpiel(5, 0), r = R.zufall({ rng: 4 }); s.album = Array.from({ length: 69 }, (_, i) => ({ ...mond([], []), nacht: i, land: 1 + Math.floor(i / 10), tau: i, lieb: i === 3 ? 1 : 0 })); s.nacht = 70; s.land.nr = 7; for (let i = 0; i < 30; i++) { s.wahl = null; nachtSpielen(s, 'wahllos', r); }
+  assert.equal(s.album.length, R.ALBUM); assert.ok(s.album.some(m => m.nacht === 3)); for (let l = 1; l <= 7; l++) assert.ok(s.album.some(m => m.land === l), 'Land ' + l);
+});
 test('Mond des Tages: für alle gleich, eigenes Land bleibt unberührt, höchstens drei Versuche', () => {
   assert.deepEqual(R.tagesland('2027-01-05'), R.tagesland('2027-01-05')); assert.notDeepEqual(R.tagesland('2027-01-05').pflanzen, R.tagesland('2027-01-06').pflanzen); const s = R.neuesSpiel(8, 0), r = R.zufall({ rng: 3 }); for (let i = 0; i < 12; i++) nachtSpielen(s, 'mittel', r); const vor = JSON.stringify([s.pflanzen, s.ausbau, s.nacht, s.tisch]);
   for (let i = 0; i < 3; i++) { assert.ok(R.tagOeffnen(s, '2027-01-05')); const z = besterZug(s, r, { kandidaten: 12 }); for (const f of z.plan.falze) R.falten(s, f); for (const p of z.plan.schnitte) R.schneiden(s, p); assert.ok(R.aufhaengen(s, 0).tag); } assert.equal(R.tagOeffnen(s, '2027-01-05'), false); assert.equal(JSON.stringify([s.pflanzen, s.ausbau, s.nacht, s.tisch]), vor); assert.ok(s.tag.best > 0);

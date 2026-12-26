@@ -15,7 +15,7 @@ export function hand(page, touch) {
   const linie = (a, b, n = 12) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
   async function falten(a, b) { await bereit(); await zug(linie(await auf(a), await auf(b))); await warte(60); await bereit(); }
   async function kreis(m, r) { await bereit(); await zug(await Promise.all(Array.from({ length: 25 }, (_, i) => auf([m[0] + Math.cos(i / 24 * 6.283) * r, m[1] + Math.sin(i / 24 * 6.283) * r])))); await warte(60); await bereit(); }
-  const boegenZu = async () => { for (let i = 0; i < 6; i++) { const z = page.locator('#decke:not([hidden]) [data-zu]').last(); if (!await z.count() || !await z.isVisible()) return; await tippen(z); await warte(80); } };
+  const boegenZu = async () => { for (let i = 0; i < 6; i++) { const z = page.locator('#decke:not([hidden]) [data-zu], #decke:not([hidden]) .pap').last(); if (!await z.count() || !await z.isVisible()) return; await tippen(z); await warte(80); } };
   // Spielt eine Nacht nach dem Plan des Bots, aber mit dem Finger
   async function nacht(bis = 'morgen') {
     await boegenZu(); await bereit();
