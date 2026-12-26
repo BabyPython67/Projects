@@ -10,6 +10,7 @@ import * as O from './ueber.js';
 import { rgb1, weich } from './malen.js';
 import { A, $, esc } from './kern.js';
 import { platzImBild } from './nacht.js';
+import { ortsname } from './gesicht.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const FLUG = 700, UNTEN = 2000, LIEGT = 2650, WEG = 3500, LAND = 4600, ZURUECK = 6700, ENDE = 7400;
@@ -18,8 +19,8 @@ let U = null;
 // alt: das alte Land als Bild. Der Spielstand ist schon der neue, die Bühne schon eingerichtet
 export function umziehen({ alt, mond, danach }) {
   const { S } = A, raster = G.mondRaster(mond, 200), l = $('ankunft');
-  U = { t: A.ruhe ? LAND : 0, eile: 1, alt, danach, bild: B.mondBild(mond, Math.min(1300, Math.round(A.blick.s * A.P * 2.08)), raster), licht: Y.lichtTextur(raster), noten: K.notenAus(G.loecher(raster)).slice(0, 9) };
-  l.innerHTML = `<b>Land ${S.land.nr}</b><span>${esc(S.land.eig.map(e => R.EIGENHEITEN[e].name).join(' und '))}</span>`; l.hidden = true; A.modus = 'umzug'; K.padLaut(1.3); $('ui').style.transition = 'none'; // die Bedienung verschwindet sofort, sonst blitzt sie über dem alten Land auf
+  U = { t: A.ruhe ? LAND : 0, eile: 1, alt, danach, bild: B.mondBild(mond, Math.min(1300, Math.round(A.blick.s * A.P * 2.08)), raster), licht: Y.lichtTextur(raster), haken: G.haken(raster), noten: K.notenAus(G.loecher(raster)).slice(0, 9) };
+  l.innerHTML = `<b>${ortsname(S.land.nr)}</b><span>${S.land.nr}. Land: ${esc(S.land.eig.map(e => R.EIGENHEITEN[e].name).join(' und '))}</span>`; l.hidden = true; A.modus = 'umzug'; K.padLaut(1.3); $('ui').style.transition = 'none'; // die Bedienung verschwindet sofort, sonst blitzt sie über dem alten Land auf
   if (!A.ruhe) K.geraeusch('hoch', { v: .6, in: .3 });
 }
 const schneller = () => { if (!U) return; if (U.t < LAND) U.eile = 4; else { U.t = Math.max(U.t, ZURUECK); U.eile = 2; } };
@@ -40,7 +41,7 @@ export function umzugZeichnen(dt) {
     if (liegt > 0) Z.bild(Y.hofBild(), x - tief / 2, y - tief / 2 + b.s * .05 * (2 - liegt), tief, tief, { a: .8 * liegt * (1 - fort), farbe: [0, 0, 0] });
     if (liegt < 1) Z.mond({ uB: Z.tex(U.bild), uLicht: U.licht, uMond: M, uHell: 1 - liegt, uZeiger: -1, uKraft: 1, uO: [x, y], uG: g, uDreh: Math.sin(flug * Math.PI) * .12, uNacht: 1 - liegt });
     else Z.bild(U.bild, x - g / 2, y - g / 2, g, g, { a: 1 - fort });
-    O.leeren(); if (flug < .4) O.faden(m.mx, -4, x, y - r * .99, .45 * (1 - flug / .4));
+    O.leeren(); if (flug < .4) O.haengen(m.mx, x, y, r, 0, U.haken, .45 * (1 - flug / .4));
   }
   Y.vorn(v);
   if (!A.ruhe && da('leg')) K.geraeusch('leg', { v: .8 });

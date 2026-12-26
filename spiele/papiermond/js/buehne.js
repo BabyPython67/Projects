@@ -61,7 +61,7 @@ const QUELLEN = {
   // Gewölbtes Papier: Punkte kommen fertig berechnet aus papier.js (p.w: Höhe über dem Tisch)
   papier: [`uniform vec2 uWH,uVers,uHub; in vec4 p; in vec4 q; out vec2 v; out vec2 l; out float h; ${NACH} void main(){ v=q.xy; l=q.zw; h=p.w; gl_Position=nach(p.xy+uVers+uHub*p.w,p.z); }`,
   `uniform sampler2D uB,uFaser,uUnten; uniform vec4 uFarbe; uniform float uSchatten,uBias,uZwei; in vec2 v; in vec2 l; in float h; out vec4 o;
-    void main(){ vec2 e=min(v,1.-v); if(min(e.x,e.y)<0.) discard; if(uSchatten>0.){ float t=texture(uB,v,uBias+h*3.).a*smoothstep(0.,.05,min(e.x,e.y)); o=vec4(0.,0.,0.,t*uSchatten/(1.+h*1.6)); return; }
+    void main(){ vec2 e=min(v,1.-v); if(min(e.x,e.y)<0.) discard; if(uSchatten>0.){ float t=textureLod(uB,v,uBias+h*3.).a*smoothstep(0.,.05,min(e.x,e.y)); o=vec4(0.,0.,0.,t*uSchatten/(1.+h*1.6)); return; }
       vec4 t=mix(texture(uB,v),texture(uUnten,v),step(.5,l.y)*uZwei); vec3 c=t.rgb;
       if(l.y>.5&&uZwei<.5){ vec3 g=mix(c,vec3(dot(c,vec3(.36,.5,.14))),.35)*vec3(.95,.87,.76); vec4 f=texture(uFaser,v*3.1); c=mix(g,g*(.8+.4*f.rgb),f.a*3.); }
       c*=min(l.x,1.04); c+=t.a*max(0.,l.x-1.04)*.12; o=vec4(c*uFarbe.rgb,t.a)*uFarbe.a; }`],

@@ -28,7 +28,7 @@ export function feiern(liste, danach) {
   const eins = () => {
     uhren.forEach(clearTimeout); uhren = []; if (!l.length) { f.hidden = true; return danach(); } const w = l.shift(); n++; if (n === R.MOND_FALZE && !S.ende) return finale(eins);
     const nr = n, F = B.farben(S), gross = w.art === 'land', monde = gross ? laternenzug(S) : null; let steht = false;
-    f.hidden = false; f.classList.toggle('landfest', gross); f.innerHTML = `<canvas></canvas><div class="feiertext">${gross ? '<h2>Die Große Nacht</h2>' : ''}<p class="wunsch">${gross ? `${zahl(w.ziel)} Tau auf einmal. Dieses Land blüht.` : esc(R.WUNSCHTEXT[w.art](w.ziel))}</p><div class="dick">${R.dickeText(nr)}</div><p>Falz ${nr}: ${R.vergleich(nr)}</p><button class="haupt">Weiter</button></div>`;
+    f.hidden = false; f.classList.toggle('landfest', gross); f.innerHTML = `<canvas></canvas><div class="feiertext">${gross ? '<h2>Die Große Nacht</h2>' : ''}<p class="wunsch">${gross ? `${zahl(w.ziel)} Tau auf einmal. Dieses Land blüht.` : (w.schon ? 'Und das ist längst geschafft: ' : '') + esc(R.WUNSCHTEXT[w.art](w.ziel))}</p><div class="dick">${R.dickeText(nr)}</div><p>Falz ${nr}: ${R.vergleich(nr)}</p><button class="haupt">Weiter</button></div>`;
     buehne(f, (g, t) => {
       if (steht === A.W + A.H * 1e4 && (!gross || A.ruhe)) return; const L = lage(); if (stapelSzene(g, A.W, A.H, F, nr, t, { ...L, ruhe: A.ruhe }).fertig) steht = A.W + A.H * 1e4;
       if (gross) laternen(g, monde, F, stand(nr, 1, A.W, A.H, L), t);
@@ -68,7 +68,7 @@ function schuppen(alle) {
 export function finale(danach) {
   const { S } = A, f = $('feier'), alle = S.album.slice().sort((x, y) => x.nacht - y.nacht), F = B.farben(S), { l, groesse } = schuppen(alle), bauen = Math.max(2600, Math.min(11000, alle.length * 150)), sterne = Array.from({ length: 260 }, () => [Math.random(), Math.random(), .4 + Math.random() ** 4 * 1.6, Math.random()]);
   uhren.forEach(clearTimeout); uhren = []; f.classList.add('ende'); f.classList.remove('da'); f.hidden = false; f.innerHTML = '<canvas></canvas><p class="nacht"></p><div class="feiertext"><h2></h2><p class="satz"></p><button class="haupt" hidden>Weiter</button></div>';
-  const wort = f.querySelector('.nacht'), start = A.ruhe ? 0 : DAUER + 500, los = start + 1700; let gelegt = 0, klang = 0, vorn = 0, fertig = 0, da = false, muster = null, kugel = null, masse = 0;
+  const wort = f.querySelector('.nacht'), start = A.ruhe ? 0 : DAUER + 500, los = start + 1700; let gelegt = 0, klang = 0, vorn = 0, fertig = 0, da = false, muster = null, kugel = null, masse = 0, worte = [];
   if (!A.ruhe) { K.geraeusch('hoch', { v: .8, in: .3 }); spaeter(() => K.grosserFalz(42), 1120); }
   f.onpointerdown = () => { if (!da) vorn = 1; }; // ein Tipp legt den Rest auf einmal
   const bild = o => o.bild ||= B.miniMond(o.m, Math.round(Math.max(72, Math.min(230, groesse * masse * 2.1))));
@@ -85,7 +85,8 @@ export function finale(danach) {
     const { mx, my, mr } = stand(42, 1, W, H, L), klein = { x: mx, y: my, r: mr };
     if (flug < 1) { const r = klein.r * (mond.r / klein.r) ** flug, x = lerp(klein.x, mond.x, flug), y = lerp(klein.y, mond.y, flug), z = r / klein.r; g.save(); g.translate(x, y); g.scale(z, z); g.translate(-klein.x, -klein.y); stapelSzene(g, W, H, F, 42, Math.min(t, DAUER), { ...L, ruhe: A.ruhe }); g.restore(); if (!flug) return; Object.assign(mond, { x, y, r }); }
     g.globalAlpha = klemme(flug * 1.6 - .6); const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#02040b'); v.addColorStop(1, '#0a1226'); g.fillStyle = v; g.fillRect(0, 0, W, H); const klar = g.globalAlpha;
-    for (const [x, y, k, q] of sterne) { g.globalAlpha = klar * (.35 + .5 * Math.abs(Math.sin(t / 1400 + q * 9))); g.fillStyle = '#fff'; g.beginPath(); g.arc(x * W, y * H, k, 0, 7); g.fill(); }
+    const ruhig = da ? klemme((t - da) / 700) : 0, stoert = (x, y) => ruhig && worte.some(r => x > r.left - 12 && x < r.right + 12 && y > r.top - 8 && y < r.bottom + 8); // hinter den Worten stehen keine Sterne
+    for (const [x, y, k, q] of sterne) { g.globalAlpha = klar * (stoert(x * W, y * H) ? 1 - ruhig : 1) * (.35 + .5 * Math.abs(Math.sin(t / 1400 + q * 9))); g.fillStyle = '#fff'; g.beginPath(); g.arc(x * W, y * H, k, 0, 7); g.fill(); }
     turm(g, W, H, mond, klar);
     // Der Mond selbst und sein Schein: Er wird mit jeder Nacht heller
     const voll = gelegt / Math.max(1, l.length), auf = fertig ? raus(klemme((t - fertig) / 1300)) : 0, atem = 1 + .012 * Math.sin(t / 2600), kraft = (.22 + .4 * voll + .38 * auf) * atem, hof = g.createRadialGradient(mond.x, mond.y, mond.r * .8, mond.x, mond.y, mond.r * 2.4);
@@ -104,7 +105,7 @@ export function finale(danach) {
     if (gelegt >= l.length && !fertig && klar === 1) { fertig = t; K.grosserFalz(42); wort.classList.add('weg'); }
     if (fertig && !da && (A.ruhe || t - fertig > 2300)) {
       da = t || 1; f.querySelector('h2').textContent = 'Dein Papier reicht bis zum Mond.'; f.querySelector('.satz').innerHTML = '42 Falze, 439.805 Kilometer. Und der Mond, bei dem du ankommst, ist aus den Monden gemacht, die du unterwegs geschnitten hast.<br>Dahinter geht es weiter.';
-      f.classList.add('da'); const b = f.querySelector('button'); b.hidden = false; S.ende = 1; sichern(); b.onclick = () => { f.onpointerdown = null; f.classList.remove('ende', 'da'); danach(); };
+      f.classList.add('da'); const b = f.querySelector('button'); b.hidden = false; worte = [...f.querySelectorAll('h2,.satz')].map(q => q.getBoundingClientRect()); S.ende = 1; sichern(); b.onclick = () => { f.onpointerdown = null; f.classList.remove('ende', 'da'); danach(); };
     }
   });
 }

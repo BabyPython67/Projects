@@ -6,6 +6,7 @@ import * as G from './geo.js';
 import * as D from './stand.js';
 import * as M from './schmuck.js';
 import { hofBild } from './szene.js';
+import { ortsname } from './gesicht.js';
 import { laterne } from './leiste.js';
 import { $, GROB, zahl, komma, esc } from './kern.js';
 
@@ -19,7 +20,8 @@ export function einrichten(s) {
   sp = s; $('decke').addEventListener('click', e => { if (e.target === $('decke') && !FEST.includes(offen)) bogenZu(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && offen && !FEST.includes(offen)) bogenZu(); });
 }
-export function bogenZu() { const war = offen; cancelAnimationFrame(takt); offen = null; $('decke').hidden = true; $('bogen').innerHTML = ''; if (['wieder', 'neu', 'app'].includes(war)) setTimeout(() => sp.danach(), 0); if (war === 'ausbau') setTimeout(() => sp.zu(), 0); }
+export function bogenZu(still) { const war = still ? null : offen; // still: gleich kommt etwas Größeres, da drängelt sich nichts dazwischen
+  cancelAnimationFrame(takt); offen = null; $('decke').hidden = true; $('bogen').innerHTML = ''; if (['wieder', 'neu', 'app'].includes(war)) setTimeout(() => sp.danach(), 0); if (war === 'ausbau') setTimeout(() => sp.zu(), 0); }
 export function bogenAuf(art, x) {
   cancelAnimationFrame(takt); const neu = offen !== art, warZu = !offen; offen = art; const b = $('bogen'), oben = b.scrollTop; b.className = 'b-' + art; $('decke').hidden = false; ARTEN[art](b, x);
   for (const z of b.querySelectorAll('.zu,[data-zu]')) z.onclick = () => bogenZu();
@@ -28,7 +30,7 @@ export function bogenAuf(art, x) {
 const S = () => sp.S;
 // Geht unten noch etwas weiter, läuft der Bogen dort weich aus
 let waechter = null;
-function rand(b) { const f = () => b.classList.toggle('mehr', b.scrollHeight - b.clientHeight - b.scrollTop > 6); b.onscroll = b.onanimationend = f; f(); waechter?.disconnect(); waechter = new ResizeObserver(f); for (const e of [b, ...b.children]) waechter.observe(e); }
+function rand(b) { const f = () => { b.classList.toggle('mehr', b.scrollHeight - b.clientHeight - b.scrollTop > 6); b.classList.toggle('rollt', b.scrollTop > 8); }; b.onscroll = b.onanimationend = f; f(); waechter?.disconnect(); waechter = new ResizeObserver(f); for (const e of [b, ...b.children]) waechter.observe(e); }
 
 // ---------- Drei Bögen Papier zur Wahl ----------
 const NEIGT = [-1.6, .7, 1.5];
@@ -62,7 +64,7 @@ function kaufen(q) {
   // Das Preisschild wird abgeschnitten und fällt
   const r = q.querySelector('.preis').getBoundingClientRect(), z = q.querySelector('.preis').cloneNode(true); z.classList.add('faellt'); Object.assign(z.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); $('decke').append(z); setTimeout(() => z.remove(), 750);
   wachsen = k; sp.gekauft(k); if (offen === 'ausbau') bogenAuf('ausbau');
-  if (wuensche.length) setTimeout(() => { bogenZu(); sp.feiern(wuensche, () => bogenAuf(S().wahl ? 'weiter' : 'ausbau')); }, 800);
+  if (wuensche.length) setTimeout(() => { bogenZu(true); sp.feiern(wuensche, () => bogenAuf(S().wahl ? 'weiter' : 'ausbau')); }, 800);
 }
 function nichtDrin(q) { // zu teuer oder fertig: sagt es, statt stumm zu bleiben
   const s = q.querySelector('small'), p = q.querySelector('.preis'), alt = s.innerHTML; K.geraeusch('leg', { v: .3 }); p.getAnimations().forEach(a => a.cancel()); p.animate([0, -5, 5, -3, 0].map(x => ({ transform: `translateX(${x}px) rotate(${x * .5}deg)` })), { duration: 320 });
@@ -78,7 +80,7 @@ const ARTEN = {
   ausbau,
   blatt(b) {
     const s = S(), f = s.falze, fertig = s.wunsch.filter(w => w.ok), off = R.offeneWuensche(s);
-    b.innerHTML = kopf('Das große Blatt') + `<canvas id="turm" width="1100" height="${innerHeight < 500 ? 300 : 460}"></canvas><p>${f === 1 ? 'Ein Falz' : `${f} Falze`}, ${R.dickeText(f)} dick: ${R.vergleich(f)}. Jeder weitere verdoppelt das Blatt und bringt 20 % mehr Tau, für immer. ${naechstes(f)}</p>${s.land.eig.map(e => `<p class="eigen"><b>${R.EIGENHEITEN[e].name}</b> ${R.EIGENHEITEN[e].text}</p>`).join('')}<h3>Wünsche dieses Landes</h3><div class="laternen">${off.map(laterne).join('')}${fertig.map(w => `<div class="laterne fertig" style="--voll:1"><i></i><span>${R.WUNSCHTEXT[w.art](w.ziel)}</span><b>erfüllt</b></div>`).join('')}</div><p class="klein">${off[0]?.art === 'land' ? 'Nach dieser Nacht ziehst du weiter. Ab der vierten Nacht des Wartens sinkt das Ziel ein wenig.' : `Nach ${R.WUENSCHE_JE_LAND} erfüllten Wünschen kommt die Große Nacht. Geht lange keiner auf, werden sie kleiner.`}</p>`;
+    b.innerHTML = kopf('Das große Blatt') + `<canvas id="turm" width="1100" height="${innerHeight < 500 ? 300 : 460}"></canvas><p>${f === 1 ? 'Ein Falz' : `${f} Falze`}, ${R.dickeText(f)} dick: ${R.vergleich(f)}. Jeder weitere verdoppelt das Blatt und bringt 20 % mehr Tau, für immer. ${naechstes(f)}</p>${s.land.eig.map(e => `<p class="eigen"><b>${R.EIGENHEITEN[e].name}</b> ${R.EIGENHEITEN[e].text}</p>`).join('')}<h3>Wünsche dieses Landes</h3><div class="laternen">${off.map(w => laterne(w)).join('')}${fertig.map(w => `<div class="laterne fertig" style="--voll:1"><i></i><span>${R.WUNSCHTEXT[w.art](w.ziel)}</span><b>erfüllt</b></div>`).join('')}</div><p class="klein">${off[0]?.art === 'land' ? 'Nach dieser Nacht ziehst du weiter. Ab der vierten Nacht des Wartens sinkt das Ziel ein wenig.' : `Nach ${R.WUENSCHE_JE_LAND} erfüllten Wünschen kommt die Große Nacht. Geht lange keiner auf, werden sie kleiner.`}</p>`;
     M.turm($('turm'), s);
   },
   himmel(b) {
@@ -88,7 +90,7 @@ const ARTEN = {
   },
   mond(b, o) { // hängt über dem Land von damals und spielt sein Lied
     const l = G.loecher(G.mondRaster(o, 160)), n = K.notenAus(l), BR = 700, HO = 875, r = BR * .27, my = BR * .31;
-    b.innerHTML = kopf(`Nacht ${o.nacht}`) + `<div class="neuland"><canvas class="gross" width="${BR}" height="${HO}"></canvas><div><p class="mitte">Land ${o.land}, ${zahl(o.tau)} Tau, längste Kette ${o.kette}, ${l.length} ${l.length === 1 ? 'Loch' : 'Löcher'}.</p><div class="reihe"><button class="neben" id="lieb"></button><button class="neben" id="bildchen">Bild teilen</button><button class="haupt" id="alle">Alle Monde</button></div></div></div>`;
+    b.innerHTML = kopf(`Nacht ${o.nacht}`) + `<div class="neuland"><canvas class="gross" width="${BR}" height="${HO}"></canvas><div><p class="mitte">${ortsname(o.land)}, ${zahl(o.tau)} Tau, längste Kette ${o.kette}, ${l.length} ${l.length === 1 ? 'Loch' : 'Löcher'}.</p><div class="reihe"><button class="neben" id="lieb"></button><button class="neben" id="bildchen">Bild teilen</button><button class="haupt" id="alle">Alle Monde</button></div></div></div>`;
     const c = b.querySelector('.gross').getContext('2d'), F = B.landFarben(o.land), bild = sp.mondUeberLand(o, BR, HO), lieb = $('lieb'), zeig = () => { lieb.textContent = o.lieb ? 'Bleibt für immer' : 'Für immer behalten'; }; zeig();
     lieb.onclick = () => { o.lieb = o.lieb ? 0 : 1; zeig(); sp.sichern(); }; $('bildchen').onclick = () => sp.teilen(o, `Mein Papiermond aus Nacht ${o.nacht}`); $('alle').onclick = () => bogenAuf('himmel');
     K.wecken(); K.plattenspieler(null); let t0 = 0, pos = 0; const klingt = [], hof = hofBild(); c.drawImage(bild, 0, 0);

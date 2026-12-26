@@ -1,7 +1,7 @@
 // Kopfleiste, Werkzeuge und Hinweise am Tisch.
 import * as R from './regeln.js';
 import { A, $, T, GROB, zahl, esc, klemme } from './kern.js';
-import { darfZurueck, geistSetzen, markenJetzt } from './tisch.js';
+import { darfZurueck, geistSetzen, markenJetzt, getroffen } from './tisch.js';
 
 let fest = '', uhr = 0;
 export function sage(t, bleibt) {
@@ -37,14 +37,15 @@ export function leiste() {
   $('k-lage').classList.toggle('frei', S.nacht > 4); $('k-lage').hidden = !(da && t.tiefe && t.schnitte.length < C) || S.nacht < 5;
   $('k-hoch').classList.toggle('ruf', da && S.nacht < 3);
   $('k-hoch').textContent = zeig ? 'Zurück zum Morgen' : S.tag?.offen ? 'Tagesmond aufhängen' : 'Mond aufhängen';
-  $('wuensche').innerHTML = S.nacht >= 4 && !S.tag?.offen && !zeig ? R.offeneWuensche(S).slice(0, 3).map(laterne).join('') : '';
+  $('wuensche').innerHTML = S.nacht >= 4 && !S.tag?.offen && !zeig ? R.offeneWuensche(S).slice(0, 3).map(w => laterne(w, A.H < (A.quer ? 500 : 720))).join('') : '';
   const kopf = document.querySelector('header'); kopf.className = '';
   for (const k of ['eng', 'enger']) if (kopf.scrollWidth > kopf.clientWidth + 1) kopf.className += ' ' + k;
   const p = R.PAPIERE[S.papier];
   $('papierzeile').innerHTML = S.tag?.offen ? `<b>Mond des Tages</b>, Versuch ${S.tag.versuche + 1} von 3` : S.nacht >= 6 ? `<b>${p.name}</b>: ${p.plus}${p.minus ? (p.minus.startsWith('und') ? ' ' : ', ') + p.minus : ''}` : '';
 }
 function bisher(ist, ziel) { const [a, m] = zahl(ist).split(/\s/), z = zahl(ziel), n = z.split(/\s/)[1]; return `${a}${m && m !== n ? ' ' + m : ''} von ${z}`; } // „99,3 von 120 Tsd.“: Die gemeinsame Einheit steht nur einmal da
-export const laterne = w => `<div class="laterne" style="--voll:${Math.min(1, w.ist / w.ziel).toFixed(3)}"><i></i><span>${esc(R.WUNSCHTEXT[w.art](w.ziel))}</span><b>${bisher(Math.min(w.ist, w.ziel), w.ziel)}</b></div>`;
+// kurz: eine Zeile je Wunsch. Lange Zahlen nennen dann nur den Stand, das Ziel steht ja im Satz
+export const laterne = (w, kurz) => `<div class="laterne${kurz ? ' kurz' : ''}" style="--voll:${Math.min(1, w.ist / w.ziel).toFixed(3)}"><i></i><span>${esc((kurz ? R.WUNSCHKURZ : R.WUNSCHTEXT)[w.art](w.ziel))}</span><b>${kurz && w.ziel >= 1000 ? `<i class="bis">bisher </i>${zahl(Math.min(w.ist, w.ziel))}` : bisher(Math.min(w.ist, w.ziel), w.ziel)}</b></div>`;
 
 // Der Einstieg: eine Sache je Nacht
 export function lehre() {
@@ -58,7 +59,7 @@ export function lehre() {
       if (m.alle.length < 2) return sage('Knapp daneben. Nimm den Falz zurück und zieh die eine Blüte genau auf die andere.', 1);
       geistSetzen({ art: 'kreis', a: [m.x, m.y] }); return sage('Jetzt liegen sie aufeinander. Schneide im Kreis um sie herum.', 1);
     }
-    return sage('Ein Schnitt, zwei Löcher. Häng deinen Mond auf.', 1);
+    return sage(getroffen() ? 'Ein Schnitt, zwei Löcher. Häng deinen Mond auf.' : 'Da liegt keine Blüte. Nimm den Schnitt mit dem Pfeil zurück und kreis die beiden ein.', 1);
   }
   if (S.nacht === 2) return sage(t.falze.length < 2 && !t.schnitte.length ? 'Heute zwei Falze. Leg möglichst viele offene Blüten aufeinander. Knospen ruhen.' : !rest ? 'Häng deinen Mond auf.' : t.schnitte.length ? 'Du hast noch einen Schnitt, wenn du magst.' : 'Umkreise die Stelle, an der die meisten Blüten liegen.', 1);
   if (S.nacht === 3) return sage('Licht auf leerem Boden lässt Neues keimen. Je größer die Löcher, desto schwächer leuchtet der Mond.', 1);

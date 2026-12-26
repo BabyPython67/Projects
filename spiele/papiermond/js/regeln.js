@@ -25,7 +25,7 @@ export const EIGENHEITEN = {
   wind: { name: 'Drehwind', text: 'Jeden Morgen hat sich das ganze Land um ein Zwölftel gedreht. Dafür 40 % mehr Tau.' },
   eile: { name: 'Kurzer Sommer', text: 'Blüten ruhen nie, verwelken aber schon nach dem dritten Mal.' },
   karg: { name: 'Karger Boden', text: 'Nur halb so viele Keime. Jede Blüte ist doppelt so viel wert.' },
-  wald: { name: 'Tiefer Wald', text: 'Doppelt so viele Schläfer. Jeder, der durchschläft, gibt 8 % mehr Tau.' },
+  wald: { name: 'Fuchsbau', text: 'Doppelt so viele Schläfer. Jeder, der durchschläft, gibt 8 % mehr Tau.' },
   klar: { name: 'Klare Luft', text: 'Feine Schnitte leuchten viel stärker, grobe viel schwächer.' },
   duenn: { name: 'Sprödes Papier', text: 'Ein Falz weniger, dafür zwei Schnitte mehr.' },
   weit: { name: 'Weites Land', text: 'Platz für halb so viele Pflanzen mehr, aber alles kostet 30 % mehr.' },
@@ -358,7 +358,7 @@ export function neueWuensche(s) {
   const n = x => Math.round(x * h);
   const alle = [
     { art: 'kette', ziel: n(8) }, { art: 'nacht', ziel: rund(450 * k * h) }, { art: 'garten', ziel: Math.min(56, n(20)) },
-    { art: 'ruhig', ziel: Math.min(8, 3 + Math.floor(l / 2)) }, { art: 'einer', ziel: rund(320 * k * h) },
+    { art: 'ruhig', ziel: Math.min(5, 2 + Math.floor((l + 1) / 3)) }, { art: 'einer', ziel: rund(320 * k * h) },
     { art: 'fein', ziel: n(8) }, { art: 'spitze', ziel: Math.min(40, n(12)) }
   ];
   if (l >= 2) alle.push({ art: 'pilze', ziel: Math.min(6, 2 + Math.floor(l / 2)) });
@@ -368,7 +368,7 @@ export function neueWuensche(s) {
   if (l >= 8) alle.push({ art: 'zaehl', ziel: 2 });
   // Kette und Garten führen in jedes Land ein, der Rest wird gemischt, sortiert wird nach Schwere
   s.wunsch = l === 1
-    ? [{ art: 'kette', ziel: 4 }, { art: 'garten', ziel: 12 }, { art: 'nacht', ziel: 120 }, { art: 'ruhig', ziel: 3 }, { art: 'spitze', ziel: 10 }, { art: 'einer', ziel: 200 }]
+    ? [{ art: 'kette', ziel: 4 }, { art: 'garten', ziel: 12 }, { art: 'nacht', ziel: 120 }, { art: 'ruhig', ziel: 2 }, { art: 'spitze', ziel: 10 }, { art: 'einer', ziel: 200 }]
     : mische(alle, r).slice(0, 8);
   s.wunsch.push({ art: 'land', ziel: rund((l === 1 ? 6000 : 40000) * k * h) });
   for (const w of s.wunsch) { w.ok = 0; w.ist = 0; }
@@ -382,11 +382,20 @@ export const WUNSCHTEXT = {
   falter: z => `Einen Nachtfalter ${z} Nächte in Folge treffen`, zaehl: z => `${z} Zählblumen in einer Nacht`,
   land: z => `Große Nacht: ${zahl(z)} Tau auf einmal`
 };
+// Dieselben Wünsche in einer Zeile, für kleine Bildschirme. Ganz stehen sie auf der Karte „Das große Blatt“
+export const WUNSCHKURZ = {
+  kette: z => `${z} Blüten, ein Schnitt`, nacht: z => `${zahl(z)} Tau in einer Nacht`, garten: z => `${z} Pflanzen im Land`, ruhig: z => `${z} ruhige Nächte in Folge`,
+  einer: z => `${zahl(z)} Tau, ein Schnitt`, fein: z => `${z} Blüten, Leuchtkraft ×2`, spitze: z => `${z} Löcher im Mond`, pilze: z => `${z} Pilze in einer Nacht`,
+  schwarm: z => `${z} dank Glühwürmchen`, koenigin: () => 'Die Königin blüht', falter: z => `Falter ${z} Nächte in Folge`, zaehl: z => `${z} Zählblumen, eine Nacht`,
+  land: z => `Große Nacht: ${zahl(z)} Tau`
+};
 // Fünf Wünsche reichen, dann kommt die Große Nacht. Wer an einem hängt, nimmt einen anderen.
 export const WUENSCHE_JE_LAND = 5;
 // Wer an der Großen Nacht hängt, dem kommt sie ab der vierten Nacht entgegen
 export const NACHLASS = .94;
-const laufend = (s, w) => { if (w.art === 'ruhig' || w.art === 'garten') w.ist = w.art === 'ruhig' ? s.land.ruhig : s.pflanzen.length; return w; }; // zählen auch, bevor sie auf der Liste stehen
+// Der Garten zählt immer. Ruhige Nächte zählen, seit der Wunsch auf der Liste steht: ab merkt sich, wie viele es da schon waren
+const ruhige = (s, w) => { if (w.ab === undefined) w.ab = w.ist ? 0 : s.land.ruhig; if (s.land.ruhig < w.ab) w.ab = 0; return s.land.ruhig - w.ab; };
+const laufend = (s, w) => { if (w.art === 'garten') w.ist = s.pflanzen.length; else if (w.art === 'ruhig') w.ist = ruhige(s, w); return w; };
 export function offeneWuensche(s) {
   if (s.wunsch.filter(w => w.ok).length < WUENSCHE_JE_LAND) return s.wunsch.filter(w => !w.ok && w.art !== 'land').slice(0, 3).map(w => laufend(s, w));
   return s.wunsch.filter(w => !w.ok && w.art === 'land');
@@ -394,12 +403,13 @@ export function offeneWuensche(s) {
 export function wuenschePruefen(s, e) {
   const fertig = [];
   if (!s.wunsch.length || s.wahl) return fertig;
+  const voll = s.wunsch.filter(w => !w.ok && w.art === 'ruhig' && w.ist >= w.ziel); // aus einem älteren Stand: war schon geschafft, ohne gefeiert zu sein
   const offen = offeneWuensche(s);
   for (const w of offen) {
     if (s.wunsch.filter(x => x.ok).length >= WUENSCHE_JE_LAND && w.art !== 'land') break;
     let v = 0;
     if (w.art === 'garten') v = s.pflanzen.length;
-    else if (w.art === 'ruhig') v = s.land.ruhig;
+    else if (w.art === 'ruhig') v = voll.includes(w) ? w.ziel : ruhige(s, w);
     else if (!e) continue;
     else if (w.art === 'kette') v = e.kette;
     else if (w.art === 'nacht' || w.art === 'land') v = e.tau;
@@ -415,8 +425,8 @@ export function wuenschePruefen(s, e) {
     w.ist = w.art === 'ruhig' || w.art === 'garten' ? v : Math.max(w.ist, v);
     if (v >= w.ziel) { w.ok = 1; s.falze++; fertig.push(w); }
   }
-  // Rückt ein Wunsch nach, der längst erfüllt ist, zählt er gleich mit
-  if (fertig.length) for (let w; (w = offeneWuensche(s).find(q => ['ruhig', 'garten'].includes(q.art) && q.ist >= q.ziel));) { w.ok = 1; s.falze++; fertig.push(w); }
+  // Rückt der Wunsch nach einem vollen Garten nach und der Garten ist längst voll, zählt er gleich mit. Die Feier sagt das dazu
+  if (fertig.length) for (let w; (w = offeneWuensche(s).find(q => q.art === 'garten' && q.ist >= q.ziel));) { w.ok = 1; w.schon = 1; s.falze++; fertig.push(w); }
   // Auch die kleinen Wünsche werden bescheidener, wenn lange keiner aufgeht
   if (e) { s.land.warte = fertig.length ? 0 : (s.land.warte || 0) + 1; if (s.land.warte > 8 && s.land.warte % 3 === 0) for (const w of offeneWuensche(s)) if (w.art !== 'land') w.ziel = w.ziel >= 100 ? rund(w.ziel * .82) : Math.max(1, w.ziel - 1 - Math.floor(w.ziel / 12)); }
   if (s.wunsch.some(w => w.art === 'land' && w.ok)) s.wahl = wahlBauen(s);

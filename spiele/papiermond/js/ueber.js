@@ -14,8 +14,8 @@ export function glanz(x, y, r, a) { // warmer Schein um eine Blüte, die gerade 
   los(); const v = c.createRadialGradient(x, y, r * .7, x, y, r * 1.5); v.addColorStop(0, 'rgba(255,226,120,0)'); v.addColorStop(.3, 'rgba(255,214,92,.74)'); v.addColorStop(.5, 'rgba(255,182,56,.42)'); v.addColorStop(1, 'rgba(255,150,30,0)');
   c.globalAlpha = a; c.fillStyle = v; c.beginPath(); c.arc(x, y, r * 1.5, 0, 7); c.fill();
 }
-export function schild(x, y, n, f, auf = 1) { // Zahl auf rotem Papierpunkt
-  los(); const e = auf < 1 ? auf * (1 + sin(auf * PI) * .35) : 1, r = (A.W < 500 ? 9.5 : 12) * e; if (r < 1) return; c.shadowColor = 'rgba(30,8,4,.5)'; c.shadowBlur = 4 * A.P; c.shadowOffsetY = 1.5 * A.P;
+export function schild(x, y, n, f, auf = 1, mal = 1) { // Zahl auf rotem Papierpunkt
+  los(); const e = auf < 1 ? auf * (1 + sin(auf * PI) * .35) : 1, r = (A.W < 500 ? 9.5 : 12) * mal * e; if (r < 1) return; c.shadowColor = 'rgba(30,8,4,.5)'; c.shadowBlur = 4 * A.P; c.shadowOffsetY = 1.5 * A.P;
   c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = '#fff'; c.font = `400 ${r * 1.55}px ${SCHRIFT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + r * .06);
 }
 // Eine Hand aus Papier, die zeigt, wie es geht
@@ -62,6 +62,12 @@ const B0 = F => F.h[0];
 export function text(t, x, y, g, f, a = 1) { // frei schwebend, mit dunklem Saum
   if (a <= 0) return; los(); c.globalAlpha = min(1, a); c.font = `400 ${g}px ${SCHRIFT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const b = c.measureText(t).width / 2 + 8, X = max(b, min(A.W - b, x));
   c.lineWidth = g * .22; c.strokeStyle = 'rgba(6,10,20,.75)'; c.strokeText(t, X, y); c.fillStyle = f; c.fillText(t, X, y);
+}
+// Der Mond hängt am Faden. h: seine Haken in Mondradien, w: um wie viel er gerade pendelt. Zwei Haken: der Faden teilt sich an einem Knoten
+export function haengen(x0, x, y, r, w, h, a) {
+  if (a <= 0) return; const ort = ([u, v]) => [x + (u * Math.cos(w) + v * Math.sin(w)) * r, y + (v * Math.cos(w) - u * Math.sin(w)) * r]; if (h.length < 2) return h[0] && faden(x0, -4, ...ort(h[0]), a);
+  const k = ort([0, Math.min(-1.12, h[0][1] - .34, h[1][1] - .34)]); faden(x0, -4, ...k, a); c.strokeStyle = `rgba(255,240,214,${a})`; c.fillStyle = `rgba(255,240,214,${Math.min(1, a * 1.7)})`; c.lineWidth = 1.3;
+  for (const p of h) { const [u, v] = ort(p); c.beginPath(); c.moveTo(...k); c.lineTo(u, v); c.stroke(); c.beginPath(); c.arc(u, v, 1.9, 0, 7); c.fill(); } c.beginPath(); c.arc(...k, 2.2, 0, 7); c.fill();
 }
 export function faden(x0, y0, x1, y1, a) { los(); const v = c.createLinearGradient(x0, y1 - min(y1 - y0, 90), x1, y1); v.addColorStop(0, 'rgba(255,240,214,0)'); v.addColorStop(1, `rgba(255,240,214,${a})`); c.strokeStyle = v; // verliert sich oben im Dunkel, wo die Zahl steht
   c.lineWidth = 1.3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
