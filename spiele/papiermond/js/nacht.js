@@ -34,7 +34,7 @@ function nachtBeginn() {
   A.verlauf = []; e.ausbauVorher = { ...S.ausbau };
   const gr = Math.min(1300, Math.round(Math.max(vonBlick.s, 200) * A.P * 2.08)), mond = B.mondBild({ ...e.mond, papier }, gr, e.raster), insel = B.inselBild(e.raster, gr);
   const zu = i => e.schnitte.findIndex(k => k.treffer.includes(i)), nr = e.schnitte.map(() => 0);
-  const N = A.N = { e, F, mal: F.l, rp, wasser, t: 0, eile: 1, vonBlick, mond, licht: Y.lichtTextur(e.raster), warTag, naechster: 0, tau: 0, pops: [], tropfen: [], funken: [], kette: 0, von: null, nach: null, weg: 1, flaeche: e.raster.wem.reduce((a, x) => a + (x >= 0), 0) / (e.raster.wem.length * .785) };
+  const N = A.N = { e, F, mal: F.l, rp, wasser, t: 0, eile: 1, vonBlick, mond, licht: Y.lichtTextur(e.raster), haken: G.haken(e.raster), warTag, naechster: 0, tau: 0, pops: [], tropfen: [], funken: [], kette: 0, von: null, nach: null, weg: 1, flaeche: e.raster.wem.reduce((a, x) => a + (x >= 0), 0) / (e.raster.wem.length * .785) };
   N.auf = e.vorher.filter(p => ['auf', 'mit'].includes(e.status[p.id])).map(p => ({ p, w: K.winkel(p.x, p.y), k: zu(p.id) })).sort((a, b) => a.w - b.w);
   for (const a of N.auf) a.n = ++nr[a.k];
   N.offen = new Map(N.auf.map(a => [a.p.id, a]));
@@ -116,7 +116,7 @@ export function nachtZeichnen(dt, echt = dt) {
   if (a < .5) { if (a < .3) Pa.unterlage(bogenJetzt(), { x: mx, y: my, s: r }, { a: 1 - a / .3, hoch: a * 4, loch: Math.max(0, 1 - a * 9) }); }
   Z.mond({ uB: Z.tex(N.mond), uLicht: N.licht, uMond: M, uHell: hell, uZeiger: v.zeiger, uKraft: 1, uO: [mx, my], uG: r * 2.08, uDreh: pendel * 1.6, uNacht: a });
   if (a < .35) Pa.liegend(bogenJetzt(), { x: mx, y: my, s: r }, 1, 1 - a / .35);
-  if (N.insel && t < N.t1 + 700) { const z = Math.max(0, (t - 180) / (N.t1 + 350)); if (z < 1) { if (!N.fallton) { N.fallton = 1; K.geraeusch('auf', { v: .6, h: .3 }); } const g = r * 2.08; Z.bild(N.insel, mx - g / 2 + Math.sin(z * 6) * 14, my - g / 2 + z * z * H * .5, g, g, { a: 1 - z * z, dreh: z * .5 }); } }
+  if (N.insel && t < N.t1 + 700) { const z = Math.max(0, (t - 180) / (N.t1 + 350)); if (z < 1) { if (!N.fallton) { N.fallton = 1; K.geraeusch('auf', { v: .6, h: .3 }); } const g = r * 2.08; Z.bild(N.insel, mx - g / 2 + Math.sin(z * 8) * 24 * z, my - g / 2 + z * z * H * .6, g, g, { a: 1 - weich(.74, 1, z), dreh: z * .7 }); } }
   Y.vorn(v);
 
   // Tautropfen steigen aus den Blüten zum Zähler
@@ -127,7 +127,7 @@ export function nachtZeichnen(dt, echt = dt) {
   N.funken = N.funken.filter(f => { f.t += dt * N.eile / 1000; const z = f.t / f.d; if (z >= 1) return false; const x = f.x + f.vx * f.t, y = f.y + f.vy * f.t + 46 * f.t * f.t, g = f.g * (1 - z * z); Z.bild(Y.hofBild(), x - g / 2, y - g / 2, g, g, { farbe: f.f, plus: 1 }); return true; });
 
   // ---------- Überlage ----------
-  O.leeren(); if (a > .5) O.faden(m.mx, -4, mx - Math.sin(pendel * 1.6) * r, my - r * .99, .45 * weich(.5, 1, a));
+  O.leeren(); if (a > .5) O.haengen(m.mx, mx, my, r, pendel * 1.6, N.haken, .45 * weich(.5, 1, a));
   if (t > N.t3 && t < N.t4 && S.nacht < 5 && N.eile === 1) O.text('Tippen spult vor', W / 2, H - 42, 19, '#cfd8e2', .9);
   // Töne und Blüten, wenn der Zeiger sie trifft
   const oben = p => { const [x, y, k] = Y.punkt(v, p.x, p.y); return [x, y - Y.pflanzenGroesse(S, { ...v, rp: N.rp }, p) * k * .72]; };

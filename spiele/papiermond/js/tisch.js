@@ -8,12 +8,12 @@ import * as Y from './szene.js';
 import * as Pa from './papier.js';
 import { leinwand, rgb1 } from './malen.js';
 import { pflanzenBild, obenGroesse } from './pflanzen.js';
-import { A, $, T, falzeJetzt, klemme } from './kern.js';
+import { A, $, T, GROB, falzeJetzt, klemme } from './kern.js';
 import { sage, leiste, lehre } from './leiste.js';
 import { sichern } from './spiel.js';
 import * as O from './ueber.js';
 
-let bogen = null, alt = null, lagenJetzt = [], ecken = [], marken = [], loecher = [], weit = 1.04;
+let bogen = null, alt = null, lagenJetzt = [], ecken = [], marken = [], haufen = [], gefasst = 0, loecher = [], weit = 1.04;
 let griff = null, lauf = null, strich = null, stuecke = [], worte = [], funken = [], geist = null, geistZeit = 0, frisch = 0, gelandet = 999, davor = null, wirkung = null, umkreist = new Map();
 export const markenJetzt = () => marken, laeuft = () => !!lauf, beschaeftigt = () => !!(griff || strich), bogenJetzt = () => bogen, weitJetzt = () => weit;
 export const darfZurueck = () => !!A.verlauf.length;
@@ -37,6 +37,7 @@ function zeichenMalen(g, gr, m) { // Blüten und Bewohner sind auf das Papier ge
 }
 const ergebnis = () => { const { S } = A, t = T(), k = JSON.stringify([t.falze, t.schnitte, S.papier, S.nacht]); if (schein?.k !== k) schein = { k, e: R.scheinen(S, { falze: t.falze, schnitte: t.schnitte, papier: S.papier }) }; return schein.e; };
 let schein = null;
+export const getroffen = () => ergebnis().schnitte.some(k => k.treffer.length);
 export function markenLegen() {
   const { S } = A, f = falzeJetzt(), rp = R.radius(S), l = [];
   for (const p of S.pflanzen) {
@@ -44,6 +45,9 @@ export function markenLegen() {
     if (nah) { nah.alle.push(p); if (p.lv > nah.p.lv) nah.p = p; } else l.push({ x, y, art: p.art, zu, p, alle: [p] });
   }
   const rang = { p: 0, g: 1, b: 2, z: 3, u: 4, f: 5, k: 6, s: 7 };
+  // Liegen Blüten dicht beieinander, sagt eine Zahl, wie viele es sind, auch wenn sie sich nicht genau decken
+  haufen = []; for (const m of l.slice().sort((a, b) => b.alle.length - a.alle.length)) if (!m.zu && 'bz'.includes(m.art)) { const h = haufen.find(([o]) => Math.hypot(o.x - m.x, o.y - m.y) < rp * 1.05); if (h) h.push(m); else haufen.push([m]); }
+  haufen = haufen.map(h => { const o = h.reduce((a, m) => m.x - m.y > a.x - a.y ? m : a); return { x: o.x, y: o.y, n: h.reduce((a, m) => a + m.alle.length, 0) }; }).filter(h => h.n > 1);
   umkreist.clear(); marken = l.sort((a, b) => (a.zu ? 0 : 1) - (b.zu ? 0 : 1) || rang[a.art] - rang[b.art]);
 }
 function durchscheinen(k, gr) { // Wasser und Nebel scheinen durchs Papier, mitgefaltet
@@ -251,8 +255,9 @@ export function tischZeichnen(dt) {
   for (const m of marken) {
     if (g?.f && G.seite(g.f, [m.x, m.y]) > -mg / s * .5) continue; if (lauf) continue; const [x, y] = ort([m.x, m.y]);
     if (m.art === 'k') O.schild(x, y, m.p.braucht, '#3d1c52', auf); else if (m.art === 'u') O.schild(x, y, m.p.nr, '#143a57', auf);
-    else if (m.alle.length > 1 && m.art !== 's' && !m.zu) O.schild(x + mg * .42, y - mg * .42, m.alle.length, '#b8371c', auf);
+    else if (m.alle.length > 1 && !'sbz'.includes(m.art) && !m.zu) O.schild(x + mg * .42, y - mg * .42, m.alle.length, '#b8371c', auf);
   }
+  if (!lauf) for (const h of haufen) if (!(g?.f && G.seite(g.f, [h.x, h.y]) > -mg / s * .5)) { const [x, y] = ort([h.x, h.y]); O.schild(x + mg * .42, y - mg * .42, h.n, '#b8371c', auf); }
   if (g && !lauf) {
     O.ring(...ort(g.a), mg * .62, .35, g === griff); const z = g.f ? G.klappen(g.f, g.a) : g.a;
     if (g.auf) O.ring(...ort(g.b), mg * .78, 1, true); else if (g.f && g === griff) O.ring(...ort(z), mg * .6, .55);
@@ -260,12 +265,13 @@ export function tischZeichnen(dt) {
   }
   if (lauf?.art === 'druck') O.falzstrich(lauf.f, blick, klemme(lauf.t / lauf.d));
   if (strich || umkreist.size) { // Beim Umfahren leuchtet auf, was schon darin liegt
-    const p = strich?.length > 5 ? strich : null, r = R.radius(S) * .55; for (const m of marken) {
-      const drin = p && !m.zu && m.art !== 's' && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].filter(([x, y]) => G.inPoly(p, m.x + x, m.y + y)).length > 2, a = klemme((umkreist.get(m) || 0) + (drin ? 1 : -1) * dt / 130);
+    const p = strich?.length > 5 ? strich : null, r = R.radius(S) * .55; gefasst = 0; for (const m of marken) {
+      const drin = p && !m.zu && m.art !== 's' && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].filter(([x, y]) => G.inPoly(p, m.x + x, m.y + y)).length > 2, a = klemme((umkreist.get(m) || 0) + (drin ? 1 : -1) * dt / 130); if (drin && 'bzfku'.includes(m.art)) gefasst += m.alle.length;
       if (a > 0) { umkreist.set(m, a); O.glanz(...ort([m.x, m.y]), mg * .62 * (1.25 - .25 * a), a); A.dreck = true; } else umkreist.delete(m);
     }
   }
   if (strich && strich.length > 1) O.schnittlinie(strich.map(ort), schere, G.aufPapier(lagenJetzt, strich[0]) || G.aufPapier(lagenJetzt, strich[strich.length - 1]));
+  if (strich?.length > 5 && gefasst) { const [x, y] = ort(strich[strich.length - 1]); O.schild(x, y - (GROB ? 52 : 34), gefasst, '#b8371c', 1, 1.5); } // so viele hat die Schere schon umfasst
   worte = worte.filter(w => { w.t += dt; if (w.t > 1700) return false; O.wort(w, blick, s, F); return true; });
   if (geist?.art === 'kreis' && still && !strich) { geistZeit = (geistZeit + dt / 1000) % 3; const e = glatt(klemme((geistZeit - .4) / 1.7)), r = R.radius(S) * 1.45, l = []; for (let i = 0; i <= 40 * e; i++) { const w = i / 40 * 6.6 - 1.57; l.push(ort([geist.a[0] + Math.cos(w) * r, geist.a[1] + Math.sin(w) * r])); } if (l.length > 1) O.schnittlinie(l, geistZeit * 300, false, .7); O.hand(...(l[l.length - 1] || ort(geist.a)), geistZeit > .3 && geistZeit < 2.3 ? 1 : 0); }
   if (lauf && lauf.t >= lauf.d) { const l = lauf; lauf = null; A.dreck = true; l.fertig(); }

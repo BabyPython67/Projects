@@ -169,6 +169,12 @@ export function runden(poly) {
 }
 
 // Den fertigen Mond ausrechnen. wem[i]: -2 außerhalb, -1 Papier, sonst Nummer des Schnitts.
+// Wo der Faden den Mond hält: oben in der Mitte. Fehlt dort das Papier, an der höchsten Stelle links und rechts davon
+export function haken(raster) {
+  const { wem, N } = raster, hoch = [null, null]; for (let j = 0; j < N * .07; j++) if (wem[j * N + (N >> 1)] === -1) return [[0, -.99]];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (wem[j * N + i] === -1) { const x = -1 + (i + .5) * 2 / N, y = -1 + (j + .5) * 2 / N, k = x < 0 ? 0 : 1; if (Math.abs(x) > .06 && (!hoch[k] || y < hoch[k][1] - .001)) hoch[k] = [x, y]; }
+  return hoch.filter(Boolean).map(([x, y]) => [x, y + .012]);
+}
 export function mondRaster(mond, N = 160) {
   const { falze, schnitte } = mond, wem = new Int16Array(N * N).fill(-2);
   const kaesten = schnitte.map(s => {

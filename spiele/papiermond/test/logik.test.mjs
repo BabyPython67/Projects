@@ -115,3 +115,17 @@ test('Lagen wissen, welche Seite oben liegt', () => {
   const f = [{ nx: 1, ny: 0, d: .2 }, { nx: 0, ny: 1, d: 0 }]; assert.deepEqual(G.lagenMitSeite([]).map(l => l.h), [false]); assert.deepEqual(G.lagenMitSeite(f, 1).map(l => l.h), [false, true]); assert.deepEqual(G.lagenMitSeite(f).map(l => l.h), [false, true, false, true]);
 });
 test('sw.js passt zu den ausgelieferten Dateien', async () => { assert.equal(await readFile(new URL('../sw.js', import.meta.url), 'utf8'), await bauen(), 'npm run fassung vergessen'); });
+
+test('Ruhige Nächte zählen, seit der Wunsch auf der Liste steht. Ein voller Zähler aus einem alten Stand wird eingelöst', () => {
+  const s = leer(), e = { tau: 0, schnitte: [], status: {}, kette: 4, blueten: 4, raster: { wem: [], N: 0 } }; s.wunsch = [{ art: 'kette', ziel: 4, ist: 0, ok: 0 }, { art: 'kette', ziel: 90, ist: 0, ok: 0 }, { art: 'nacht', ziel: 9e9, ist: 0, ok: 0 }, { art: 'ruhig', ziel: 3, ist: 0, ok: 0 }, { art: 'land', ziel: 9e9, ist: 0, ok: 0 }];
+  s.land.ruhig = 5; assert.deepEqual(R.wuenschePruefen(s, e).map(w => w.art), ['kette']); const w = s.wunsch[3]; assert.equal(R.offeneWuensche(s)[2], w); assert.equal(w.ist, 0);
+  s.land.ruhig = 7; R.offeneWuensche(s); assert.equal(w.ist, 2); s.land.ruhig = 0; R.offeneWuensche(s); assert.equal(w.ist, 0); s.land.ruhig = 3; assert.deepEqual(R.wuenschePruefen(s, e), [w]);
+  const a = leer(); a.wunsch = [{ art: 'ruhig', ziel: 5, ist: 5, ok: 0 }]; a.land.ruhig = 0; assert.equal(R.wuenschePruefen(a, e).length, 1);
+});
+test('Jeder Wunsch hat eine kurze Fassung, jeder Ort einen eigenen Namen', async () => {
+  assert.deepEqual(Object.keys(R.WUNSCHKURZ).sort(), Object.keys(R.WUNSCHTEXT).sort()); const { ortsname } = await import('../js/gesicht.js'), l = Array.from({ length: 24 }, (_, i) => ortsname(i + 1)); assert.equal(new Set(l).size, 24, l.join(' ')); assert.ok(l.every(n => /^[A-ZÄÖÜ][a-zäöüß]+$/.test(n)));
+});
+test('Der Faden hält den Mond dort, wo Papier ist', () => {
+  assert.deepEqual(G.haken(G.mondRaster({ falze: [], schnitte: [] })), [[0, -.99]]);
+  const r = G.mondRaster({ falze: [], schnitte: [{ poly: [[-.4, -1.1], [.4, -1.1], [.4, -.3], [-.4, -.3]], tiefe: 0 }] }), h = G.haken(r); assert.equal(h.length, 2); assert.ok(h[0][0] < -.38 && h[1][0] > .38 && h.every(([x, y]) => y < -.85 && y > -1), JSON.stringify(h));
+});

@@ -54,7 +54,7 @@ export function stapelSzene(g, W, H, F, n, zeit, { x0 = 0, x1 = W, y0: boden = H
   const zeichneDing = d => {
     const h = d.h * s, x = cx + d.x * s;
     if (d.art === 'wolke') { const b = 2600 * s * (.7 + d.q); if (b < 9 || b > W * 2.4 || x < -b || x > W + b) return; const y = y0 - h; if (y > y0 - 4 || y < -b || !frei(x, b / 2, y - b * .2)) return; g.globalAlpha = min(1, (b - 9) / 30) * min(1, max(0, (W * 2.4 - b) / W)) * .9; g.drawImage(wolke(F, d.q * 3 | 0), x - b / 2, y - b * .2, b, b * .42); g.globalAlpha = 1; return; }
-    const berg = d.art === 'berg', hoch = d.art === 'halm' || d.art === 'moos' ? gross * 1.5 : gross * 1.15, breit = berg ? 0 : max(DING[d.art]?.[0] || 50, DING[d.art]?.[1] || 50) / 100 * h; if (h < 2.5 || h > hoch || (!berg && abs(x - cx) < B * .62 + breit) || x < -h || x > W + h) return;
+    const berg = d.art === 'berg', hoch = d.art === 'halm' || d.art === 'moos' ? gross * 1.5 : gross * 1.15, breit = berg ? 0 : max(DING[d.art]?.[0] || 50, DING[d.art]?.[1] || 50) / 100 * h; if (h < 2.5 || h > hoch || (!berg && abs(x - cx) < B * .62 + breit) || x < -h || x > W + h || x1 < W * .7 && x + breit > x1) return; // neben der Texttafel schaut nichts Angeschnittenes hervor
     const y = berg ? y0 + 6 : y0 + 2 + d.q * 7; if (!frei(x, max(breit, h * .2), y - h) ) return;
     const a = (berg ? 1 - fern : platzIst(x, breit) ? max(0, 1 - da * 5) : 1) * min(1, (h - 2.5) / 6) * min(1, (hoch - h) / (hoch * .25));
     if (d.art === 'kerze' || d.art === 'fuchs') { const c = pflanzenBild({ art: d.art === 'fuchs' ? 's' : 'b', lv: 1 + (d.q * 4 | 0), id: d.q * 50 | 0, ruht: 0 }, F, 1, min(420, h * 2), 'seite', 1); g.globalAlpha = a; g.drawImage(c, x - h * .5, y - h * .97, h, h); g.globalAlpha = 1; }

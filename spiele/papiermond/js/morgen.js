@@ -30,7 +30,7 @@ export function rat(e) { // woran es lag, das Teuerste zuerst
   if (n('verbrannt')) l.push([e.tau * .1, 'Ein Glimmerpilz stand im Licht und verging. Er will dicht daneben stehen.', 'Ein Glimmerpilz stand im Licht und verging.']);
   l.sort((a, b) => b[0] - a[0]); return l.slice(0, 2).map(x => [x[1], x[2] || x[1]]);
 }
-const faktor = x => Math.abs(x - Math.round(x)) < .0005 || x >= 100 ? zahl(x) : komma(x, x < 1 ? 3 : x < 10 ? 2 : 1); // immer drei Stellen: genau genug, dass man nachrechnen kann
+const faktor = x => Math.abs(x - Math.round(x)) < .0005 || x >= 100 ? zahl(x) : komma(x, x < 10 ? 2 : 1); // zwei Stellen lesen sich schnell und reichen zum Nachrechnen
 const malText = (e, S) => { const l = ['Papier', S.falze ? 'Blatt' : '', e.ausbauVorher.licht ? 'Mondlicht' : '', ['wind', 'wald'].some(x => R.eig(S, x)) ? 'Land' : ''].filter(Boolean); return l.join(', '); };
 
 let letzter = null, uhren = [], fertigMachen = null;
@@ -105,7 +105,7 @@ function zeigenStart(e, knopf) {
     if (e.besser) return vor(e.besser.plan, e.besser.wert);
     let b = null; const ende = performance.now() + 700; do { const z = besterZug(t, Math.random, { kandidaten: 34, breite: 2, anlaeufe: 1 }); if (!b || z.e.tau > b.e.tau) b = z; } while (performance.now() < ende);
     const wert = R.scheinen(t, { falze: b.plan.falze, schnitte: b.plan.schnitte.map(poly => ({ poly, tiefe: b.plan.falze.length })), papier: t.papier }).tau;
-    if (wert <= e.tau * 1.03) { knopf.textContent = 'Besser hätte ich es auch nicht gekonnt'; return; }
+    if (wert <= e.tau * 1.03) { knopf.textContent = 'Besser ging es kaum'; const r = document.querySelector('#morgen .rat'); if (r) r.innerHTML = '<p class="gut">Mehr war in dieser Nacht nicht drin.</p>'; return; }
     vor((e.besser = { plan: b.plan, wert }).plan, wert);
   }, e.besser ? 0 : 40);
 }

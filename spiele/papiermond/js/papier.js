@@ -72,11 +72,12 @@ export function geklappt(b, v, f, biegung, { stapel = 1, sicht = 1, a = 1 } = {}
   for (const [k, o] of [[1.6, .2], [.8, .26]]) Z.streifen(feld.subarray(0, n * 8), n, { ...schatten, uSchatten: o * a, uVers: [4 * k, 9 * k], uBias: 3.4 });
   const t = max(.7, v.s * .0042); if (a === 1) for (let i = min(4, stapel); i > 0; i--) Z.streifenNochmal(n, { uB: bild, uFarbe: [.7, .63, .53, 1], uVers: [i * t * .35, i * t] });
   Z.streifenNochmal(n, { uB: bild, uFarbe: [1, 1, 1, a] });
-  // Klappe: erst ihr Schatten (je höher, desto weiter und weicher), dann sie selbst
-  n = zeilen(f, b.weit, von, w, biegung.enge, biegung, v); const s = v.s; let hub = 0; for (let i = 3; i < n * 8; i += 8) hub = max(hub, feld[i]);
+  // Klappe: erst das Stück, das unter der Rolle hochsteigt, damit auch darauf Schatten fällt, dann ihr Schatten (je höher, desto weiter und weicher), dann sie selbst
+  if (von < 0) { n = zeilen(f, b.weit, von, 0, biegung.enge, biegung, v); const l = feld.subarray(0, n * 8); if (a === 1) for (let i = min(4, stapel); i > 0; i--) Z.streifen(l, n, { uB: bild, uFarbe: [.7, .63, .53, 1], uVers: [i * t * .35, i * t] }); n = zeilen(f, b.weit, von - .012, 0, biegung.enge, biegung, v); Z.streifen(feld.subarray(0, n * 8), n, { uB: bild, uFarbe: [1, 1, 1, a] }); } // greift ein wenig über, sonst blitzt an der Naht der Rand durch
+  n = zeilen(f, b.weit, max(von, 0), w, biegung.enge, biegung, v); const s = v.s; let hub = 0; for (let i = 3; i < n * 8; i += 8) hub = max(hub, feld[i]);
   // Viele hauchdünne Abzüge dicht nebeneinander ergeben einen weichen Verlauf statt Streifen
   const zuege = Z.sparsam() ? 5 : max(4, min(20, Math.ceil(hub * s * .66 / 2.5))), je = 1 - (1 - .46 * sicht * a) ** (1 / zuege);
-  for (let i = 0; i < zuege; i++) { const e = (i + .5) / zuege; Z[i ? 'streifenNochmal' : 'streifen'](...(i ? [] : [feld.subarray(0, n * 8)]), n, { ...schatten, uSchatten: je, uVers: [0, 2], uHub: [(.04 + .26 * e) * s, (.12 + .56 * e) * s], uBias: 3 + 2 * e }); }
+  for (let i = 0; i < zuege; i++) { const e = (i + .5) / zuege; Z[i ? 'streifenNochmal' : 'streifen'](...(i ? [] : [feld.subarray(0, n * 8)]), n, { ...schatten, uSchatten: je, uVers: [0, 0], uHub: [(.04 + .26 * e) * s, (.12 + .56 * e) * s], uBias: 3 + 2 * e }); }
   Z.streifenNochmal(n, { uB: bild, uFarbe: [1, 1, 1, a], uUnten: unten, uZwei: 1 });
 }
 // Ein ausgeschnittenes Stück: biegt sich, dreht sich, segelt davon. e läuft 0..1
