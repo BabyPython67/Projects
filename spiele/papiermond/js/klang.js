@@ -112,7 +112,7 @@ export function plattenspieler(loecher, dauer = 22, v = .13) {
   }, 180) };
 }
 export function notenAus(loecher) {
-  const l = loecher.slice().sort((a, b) => b.a - a.a).slice(0, 48).map(o => ({ w: winkel(o.x, o.y), m: tonFuer(Math.hypot(o.x, o.y)), x: o.x, v: Math.min(1, .5 + o.a * 12) }));
+  const l = loecher.slice().sort((a, b) => b.a - a.a).slice(0, 48).map(o => ({ w: winkel(o.x, o.y), m: tonFuer(Math.hypot(o.x, o.y)), x: o.x, y: o.y, v: Math.min(1, .5 + o.a * 12) }));
   return l.sort((a, b) => a.w - b.w);
 }
 export const winkel = (x, y) => ((Math.atan2(y, x) / (Math.PI * 2) + 1.25) % 1);

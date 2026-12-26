@@ -49,7 +49,7 @@ for (const [name, w, h, t] of [['kleines Handy', 360, 640, true], ['Handy quer',
 for (const [w, h] of [[390, 844], [844, 390], [1180, 820]]) for (const n of [7, 57, 187]) test(`Lesbar und gut zu treffen, ohne Eigenbewegung: ${w}×${h}, Nacht ${n}`, { timeout: 110000 }, async () => {
   const o = await seite(w, h, true, { reducedMotion: 'reduce' }), { p, H } = o, gut = async wo => { const r = await lesbar(p); assert.deepEqual([r.schlecht, r.klein], [[], []], wo); assert.equal(await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity).length), 0, wo + ': bewegt sich'); };
   if (n === 7) { await p.goto(URL0); await gut('Titel'); } await einlegen(o, stand(n)); if (n === 187) { await p.locator('#feier .haupt').waitFor({ timeout: 60000 }); await gut('Finale'); await H.tippen('#feier .haupt'); } await H.boegenZu(); await H.bereit(); await gut('Tisch');
-  for (const k of ['#k-tau', '#k-blatt', '#k-himmel', '#k-menue']) { await H.tippen(k); await gut(k); await H.tippen('.zu'); }
+  for (const k of ['#k-tau', '#k-blatt', '#k-himmel', '#k-menue']) { await H.tippen(k); await gut(k); if (k === '#k-himmel') { await H.tippen('.monde button:first-child'); await gut('ein Mond'); } await H.tippen('.zu'); }
   await H.nacht(); await H.warte(300); await gut('Morgen'); assert.deepEqual(o.fehler, []); await o.x.close();
 });
 test('Die gezeigte Rechnung am Morgen ergibt genau den Ertrag', { timeout: 120000 }, async () => {

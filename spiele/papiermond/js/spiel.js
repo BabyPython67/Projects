@@ -17,6 +17,7 @@ import * as Ti from './tisch.js';
 import { hochMitIhm, nachtZeichnen, nachtMasse, nachtEnde } from './nacht.js';
 import { papierNehmen, finale, letzterMorgen, platzSuchen, tagesMeister } from './morgen.js';
 import { startBauen, startZeichnen } from './titel.js';
+import { landschaft, landZu } from './ansicht.js';
 
 const speicher = (() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem() { throw 0; } }; } })();
 const cv = $('bild');
@@ -66,10 +67,15 @@ function weiterOderTisch() { tischAuf(); if (A.S.falze >= R.MOND_FALZE && !A.S.e
 function offenes() { const { S } = A; if (begruessen()) return; if (S.wahl) bogenAuf('weiter'); else if (S.angebot.length && !T().falze.length && !T().schnitte.length && !S.tag?.offen && !bogenOffen()) bogenAuf('papier'); }
 export function weiterziehen(nr, e) { if (!R.weiterziehen(A.S, nr, e)) return; sichern(); $('bogen').scrollTop = 0; bogenZu(); K.stimmung(A.S.land.nr); tischAuf(); offenes(); }
 
+// ---------- Standbilder ----------
+// Die große Bühne malt kurz etwas anderes und steht danach wieder da wie vorher
+function standbild(malen) { const c = malen(); schaerfeSetzen(); szenenWechsel(); if (A.modus === 'start') startBauen(); if (A.N) nachtMasse(); return c; }
+export const mondUeberLand = (o, b, h, p = 1) => standbild(() => landschaft(cv, landZu(A.S, o), o, b, h, { p, r: b * .27, my: b * .31, R: b * .5, gy: h * .755 }));
+export const neuesLand = (s, o, b, h, p = 1) => standbild(() => landschaft(cv, s, o, b, h, { p, r: b * .19, my: b * .215, R: b * .45, gy: h * .7, kipp: .62, hell: .55 }));
 export async function teilen(mond, text) {
-  const gr = 1080, a = leinwand(gr, gr), g = a.getContext('2d'), F = B.FARBEN[((mond.land || 1) - 1) % 7]; g.drawImage(B.himmelBild(gr, gr, F, mond.nacht || 1), 0, 0);
-  const l = g.createRadialGradient(540, 500, 200, 540, 500, 620); l.addColorStop(0, F.l + 'aa'); l.addColorStop(1, F.l + '00'); g.fillStyle = l; g.fillRect(0, 0, gr, gr); g.drawImage(B.miniMond(mond, 800), 140, 100);
-  g.fillStyle = F.l; g.font = `400 46px ${O.SCHRIFT}`; g.textAlign = 'center'; g.fillText(text, 540, 980, 1000); g.font = `30px ${O.SCHRIFT}`; g.fillText('Papiermond', 540, 1032);
+  const a = leinwand(1080, 1350), g = a.getContext('2d'), F = B.FARBEN[((mond.land || 1) - 1) % 7]; g.drawImage(mondUeberLand(mond, 1080, 1350), 0, 0);
+  const v = g.createLinearGradient(0, 1060, 0, 1350); v.addColorStop(0, F.h[0] + '00'); v.addColorStop(.75, F.h[0] + 'e6'); g.fillStyle = v; g.fillRect(0, 1060, 1080, 290);
+  g.fillStyle = F.l; g.textAlign = 'center'; g.font = '64px Schnitt'; g.fillText(text, 540, 1252, 1000); g.font = `30px ${O.SCHRIFT}`; g.globalAlpha = .85; g.fillText('Papiermond', 540, 1306);
   const b = await new Promise(j => a.toBlob(j, 'image/png')), d = new File([b], 'papiermond.png', { type: 'image/png' });
   try { if (navigator.canShare?.({ files: [d] })) return void await navigator.share({ files: [d], text }); } catch { return; }
   const u = URL.createObjectURL(b), x = document.createElement('a'); x.href = u; x.download = 'papiermond.png'; x.click(); setTimeout(() => URL.revokeObjectURL(u), 5000);
@@ -83,7 +89,7 @@ for (const [k, f] of Object.entries({
 })) $(k).onclick = f;
 
 export const spiel = {
-  get S() { return A.S; }, get N() { return A.N; }, jetzt, sichern, leiste, sage, teilen, weiterziehen,
+  get S() { return A.S; }, get N() { return A.N; }, jetzt, sichern, leiste, sage, teilen, weiterziehen, mondUeberLand, neuesLand,
   gekauft() {
     const { S } = A; if (A.N === null) { szenenWechsel(); Ti.einpassen(); Ti.neuMalen(); if (A.werk === 'schneiden' && !T().schnitte.length && T().falze.length < R.falzeFrei(S)) A.werk = 'falten'; leiste(); lehre(); if (!bogenOffen()) neueArten(); else spaeterNeu = true; } else if (letzterMorgen()) leiste();
     sichern();

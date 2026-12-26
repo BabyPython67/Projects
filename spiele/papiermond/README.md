@@ -177,8 +177,8 @@ Bis zur Veröffentlichung fehlt: eine Runde auf einem echten iPad mit Ohren, vie
 
 ## Bilder, Klänge, Schrift
 
-- Alle Bilder und Icons malt das Spiel selbst (`js/bild.js`, `werkzeug/icons.mjs`).
-- Papiergeräusche: Kenney, [RPG Sounds](https://opengameart.org/content/50-rpg-sound-effects) und [Casino Audio](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips), Lizenz CC0. Nach MP3 gewandelt, siehe `klang/LIZENZ.txt`. Spieluhr, Wind und Grundton erzeugt `js/klang.js`.
+- Alle Bilder und Icons malt das Spiel selbst (`js/ort.js`, `js/pflanzen.js`, `js/bild.js`, `werkzeug/icons.mjs`).
+- Alle Klänge sind Aufnahmen: Vibraphon, Buchseiten, Papier und drei echte Nächte. Alle sind gemeinfrei, CC0 oder ohne Einschränkung freigegeben. Jede Datei mit Aufnahme, Quelle und Lizenz steht in [klang/QUELLEN.md](klang/QUELLEN.md). Geschnitten werden sie mit `werkzeug/klang_schneiden.py`.
 - Schriften: Averia Serif Libre von Dan Sayers (`fonts/OFL-Averia.txt`) für Sätze und Londrina Solid von Marcelo Magalhães (`fonts/OFL-Londrina.txt`, [Quelle](https://github.com/marcelommp/Londrina-Typeface)) für Zahlen und Überschriften, beide SIL Open Font License 1.1, bezogen über Fontsource.
 
 ## Aufbau

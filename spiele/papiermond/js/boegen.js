@@ -5,6 +5,7 @@ import * as K from './klang.js';
 import * as G from './geo.js';
 import * as D from './stand.js';
 import * as M from './schmuck.js';
+import { hofBild } from './szene.js';
 import { laterne } from './leiste.js';
 import { $, zahl, komma } from './kern.js';
 
@@ -76,13 +77,19 @@ const ARTEN = {
     b.innerHTML = kopf('Dein Himmel') + (s.falze >= 2 ? `<div class="tagesmond"><div><b>Mond des Tages</b><small>${t?.best ? `Bestwert ${zahl(t.best)}. ` : ''}${rest > 0 ? `Heute für alle dasselbe Land. Noch ${rest} ${rest === 1 ? 'Versuch' : 'Versuche'}.` : 'Morgen gibt es ein neues Land.'}</small></div>${rest > 0 && !s.tag?.offen && !sp.N ? '<button class="haupt" id="tag">Schneiden</button>' : ''}</div>` : '') + (l.length ? '<div class="monde"></div><p class="klein">Tipp einen Mond an, dann spielt er sein Lied.</p>' : '<p>Hier hängen bald deine Monde.</p>');
     const m = b.querySelector('.monde'); if (m) l.forEach((o, i) => m.append(mondKnopf(o, () => bogenAuf('mond', o), i))); const k = $('tag'); if (k) k.onclick = () => sp.tag();
   },
-  mond(b, o) {
-    const r = G.mondRaster(o, 160), l = G.loecher(r), n = K.notenAus(l);
-    b.innerHTML = kopf(`Nacht ${o.nacht}`) + `<canvas class="gross" width="900" height="900"></canvas><p class="mitte">Land ${o.land}, ${zahl(o.tau)} Tau, längste Kette ${o.kette}, ${l.length} Löcher.</p><div class="reihe"><button class="neben" id="lieb"></button><button class="neben" id="bildchen">Bild teilen</button><button class="haupt" id="alle">Alle Monde</button></div>`;
-    const c = b.querySelector('.gross').getContext('2d'), F = B.FARBEN[(o.land - 1) % 7], bild = B.miniMond(o, 700), lieb = $('lieb'), zeig = () => { lieb.textContent = o.lieb ? 'Bleibt für immer' : 'Aufheben'; }; zeig();
+  mond(b, o) { // hängt über dem Land von damals und spielt sein Lied
+    const l = G.loecher(G.mondRaster(o, 160)), n = K.notenAus(l), BR = 700, HO = 875, r = BR * .27, my = BR * .31;
+    b.innerHTML = kopf(`Nacht ${o.nacht}`) + `<div class="neuland"><canvas class="gross" width="${BR}" height="${HO}"></canvas><div><p class="mitte">Land ${o.land}, ${zahl(o.tau)} Tau, längste Kette ${o.kette}, ${l.length} ${l.length === 1 ? 'Loch' : 'Löcher'}.</p><div class="reihe"><button class="neben" id="lieb"></button><button class="neben" id="bildchen">Bild teilen</button><button class="haupt" id="alle">Alle Monde</button></div></div></div>`;
+    const c = b.querySelector('.gross').getContext('2d'), F = B.FARBEN[(o.land - 1) % 7], bild = sp.mondUeberLand(o, BR, HO), lieb = $('lieb'), zeig = () => { lieb.textContent = o.lieb ? 'Bleibt für immer' : 'Aufheben'; }; zeig();
     lieb.onclick = () => { o.lieb = o.lieb ? 0 : 1; zeig(); sp.sichern(); }; $('bildchen').onclick = () => sp.teilen(o, `Mein Papiermond aus Nacht ${o.nacht}`); $('alle').onclick = () => bogenAuf('himmel');
-    K.wecken(); K.plattenspieler(null); let t0 = 0, pos = 0; const hof = c.createRadialGradient(450, 450, 200, 450, 450, 450); hof.addColorStop(0, F.l + 'aa'); hof.addColorStop(1, F.l + '00');
-    const lauf = t => { if (offen !== 'mond') return; t0 ||= t + 500; const w = Math.max(0, (t - t0) / 9000); while (pos < n.length && n[pos].w <= w) { K.zunge(n[pos].m, { v: .45 * n[pos].v, x: n[pos].x }); pos++; } c.clearRect(0, 0, 900, 900); c.fillStyle = hof; c.fillRect(0, 0, 900, 900); c.drawImage(bild, 100, 100); if (w < 1) { const a = (w - .25) * Math.PI * 2; c.strokeStyle = F.f[0]; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(450, 450); c.lineTo(450 + Math.cos(a) * 336, 450 + Math.sin(a) * 336); c.stroke(); } if (w < 1.05) takt = requestAnimationFrame(lauf); }; takt = requestAnimationFrame(lauf);
+    K.wecken(); K.plattenspieler(null); let t0 = 0, pos = 0; const klingt = [], hof = hofBild(); c.drawImage(bild, 0, 0);
+    const lauf = t => {
+      if (offen !== 'mond') return; t0 ||= t + 700; const w = Math.max(0, (t - t0) / 9000); while (pos < n.length && n[pos].w <= w) { K.zunge(n[pos].m, { v: .45 * n[pos].v, x: n[pos].x }); klingt.push({ ...n[pos], t }); pos++; }
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.drawImage(bild, 0, 0);
+      if (w > 0 && w < 1) { const a = (w - .25) * Math.PI * 2, g = c.createLinearGradient(BR / 2, my, BR / 2 + Math.cos(a) * r, my + Math.sin(a) * r); g.addColorStop(0, F.l + '00'); g.addColorStop(1, F.l); c.strokeStyle = g; c.lineWidth = 3; c.beginPath(); c.moveTo(BR / 2, my); c.lineTo(BR / 2 + Math.cos(a) * r, my + Math.sin(a) * r); c.stroke(); }
+      c.globalCompositeOperation = 'lighter'; for (const k of klingt) { const z = (t - k.t) / 900; if (z > 1) continue; const g = 60 + 90 * z; c.globalAlpha = (1 - z) ** 2; c.drawImage(hof, BR / 2 + k.x * r - g / 2, my + k.y * r - g / 2, g, g); }
+      if (w < 1.15) takt = requestAnimationFrame(lauf);
+    }; takt = requestAnimationFrame(lauf);
   },
   weiter(b, w = { schritt: 1, nr: -1 }) {
     const s = S();
@@ -90,9 +97,9 @@ const ARTEN = {
       b.innerHTML = kopf('Dieses Land blüht. Zieh weiter.', false) + '<p>Such einen deiner Monde aus. Er wird zur Landkarte: Wo du geschnitten hast, steht im nächsten Land Wasser. Dort wächst nichts, aber Licht auf Wasser schwächt den Mond nicht.</p><div class="monde"></div>'; const m = b.querySelector('.monde');
       s.album.map((o, i) => [o, i]).filter(([o]) => o.land === s.land.nr || o.lieb).reverse().slice(0, 24).forEach(([o, i], n) => m.append(mondKnopf(o, () => { bogenAuf('weiter', { schritt: 2, nr: i }); }, n)));
     } else {
-      const probe = { ...s, tag: null, land: { ...s.land, nr: s.land.nr + 1, wasser: s.album[w.nr] } };
-      b.innerHTML = kopf('Dein nächstes Land', false) + '<canvas class="gross" width="700" height="700"></canvas><p class="mitte">Welche Eigenheit soll es haben?</p><div class="ausbau">' + s.wahl.eig.map(e => `<button class="kauf wahl" data-e="${e}"><b>${R.EIGENHEITEN[e].name}</b><small>${R.EIGENHEITEN[e].text}</small></button>`).join('') + '</div><div class="reihe"><button class="neben" id="anders">Anderen Mond wählen</button></div>';
-      b.scrollTop = 0; b.querySelector('.gross').getContext('2d').drawImage(B.landBild(probe, 700), 0, 0); $('anders').onclick = () => bogenAuf('weiter'); for (const q of b.querySelectorAll('.kauf')) q.onclick = () => sp.weiterziehen(w.nr, q.dataset.e);
+      const probe = { ...s, tag: null, nebel: [], pflanzen: [], land: { ...s.land, nr: s.land.nr + 1, wasser: s.album[w.nr] } };
+      b.innerHTML = kopf('Dein nächstes Land', false) + '<div class="neuland"><div class="ausblick"></div><div><p class="mitte">Welche Eigenheit soll es haben?</p><div class="ausbau">' + s.wahl.eig.map(e => `<button class="kauf wahl" data-e="${e}"><b>${R.EIGENHEITEN[e].name}</b><small>${R.EIGENHEITEN[e].text}</small></button>`).join('') + '</div><div class="reihe"><button class="neben" id="anders">Anderen Mond wählen</button></div></div></div>';
+      b.scrollTop = 0; b.querySelector('.ausblick').append(sp.neuesLand(probe, s.album[w.nr], 700, 620)); $('anders').onclick = () => bogenAuf('weiter'); for (const q of b.querySelectorAll('.kauf')) q.onclick = () => sp.weiterziehen(w.nr, q.dataset.e);
     }
   },
   neu(b, a) { const t = R.ARTEN[a]; b.innerHTML = kopf(t.name, false) + `<div class="vorstellung"></div><p class="mitte">${t.text}</p><div class="reihe"><button class="haupt" data-zu>Verstanden</button></div>`; b.querySelector('.vorstellung').append(M.artBild(S(), a, 320)); },
@@ -101,7 +108,7 @@ const ARTEN = {
   tabs(b) { b.innerHTML = kopf('Dein Mond hängt in einem anderen Fenster', false) + '<p>Dort wird gerade gespielt. Hier geht es mit dem Stand von dort weiter.</p><div class="reihe"><button class="haupt" id="hier">Hier weiterspielen</button></div>'; $('hier').onclick = () => location.reload(); },
   menue(b) {
     const s = S(), t = s.opt.ton, ton = t === 0 ? 'aus' : t < 1 ? 'leise' : 'an';
-    b.innerHTML = kopf('Papiermond') + `<button class="schalter" id="ton"><span>Ton</span><i>${ton}</i></button><button class="schalter" id="fibel"><span>Was hier wächst</span><i>nachlesen</i></button><button class="schalter" id="sich"><span>Sicherungscode</span><i>kopieren oder einspielen</i></button><button class="schalter" id="app"><span>Auf den Home-Bildschirm</span><i>so geht es</i></button><button class="schalter" id="weg"><span>Von vorn anfangen</span><i></i></button><p class="klein">Nacht ${s.nacht}, Land ${s.land.nr}. Längste Kette ${s.best.kette}, bester Mond ${zahl(s.best.tau)} Tau.</p><p class="klein">Papiergeräusche: Kenney (CC0). Schriften: Averia Serif Libre von Dan Sayers und Londrina Solid von Marcelo Magalhães (beide OFL).</p>`;
+    b.innerHTML = kopf('Papiermond') + `<button class="schalter" id="ton"><span>Ton</span><i>${ton}</i></button><button class="schalter" id="fibel"><span>Was hier wächst</span><i>nachlesen</i></button><button class="schalter" id="sich"><span>Sicherungscode</span><i>kopieren oder einspielen</i></button><button class="schalter" id="app"><span>Auf den Home-Bildschirm</span><i>so geht es</i></button><button class="schalter" id="weg"><span>Von vorn anfangen</span><i></i></button><p class="klein">Nacht ${s.nacht}, Land ${s.land.nr}. Längste Kette ${s.best.kette}, bester Mond ${zahl(s.best.tau)} Tau.</p><p class="klein">Klänge: Aufnahmen der University of Iowa, von Alfredo Costa Monteiro und aus der Sammlung radio aporee. Schriften: Averia Serif Libre von Dan Sayers und Londrina Solid von Marcelo Magalhães (beide OFL).</p>`;
     $('ton').onclick = () => { K.wecken(); sp.ton(t === 1 ? .4 : t > 0 ? 0 : 1); bogenAuf('menue'); }; $('fibel').onclick = () => bogenAuf('fibel'); $('sich').onclick = () => bogenAuf('sicherung'); $('app').onclick = () => bogenAuf('app');
     let sicher = false; $('weg').onclick = e => { const i = e.currentTarget.querySelector('i'); if (!sicher) { sicher = true; i.innerHTML = '<span class="schlecht">Alles löschen? Noch einmal tippen</span>'; return; } bogenZu(); sp.uebernehmen(R.neuesSpiel((Math.random() * 2 ** 31) | 0, sp.jetzt())); };
   },
@@ -118,4 +125,4 @@ const ARTEN = {
     let neu = null; $('los').onclick = async e => { const k = e.currentTarget, m = $('meldung'); if (neu) { bogenZu(); sp.uebernehmen(neu); sp.sage('Willkommen zurück.'); return; } try { neu = await D.codeEin($('ein').value); m.className = 'klein'; m.textContent = `Gefunden: Nacht ${neu.nacht}, Land ${neu.land.nr}, ${neu.falze} Falze. Er ersetzt den Stand auf diesem Gerät.`; k.textContent = 'Ja, ersetzen'; } catch (f) { m.className = 'klein schlecht'; m.textContent = f.message; } }; $('ein').oninput = () => { neu = null; $('los').textContent = 'Diesen Stand laden'; $('meldung').textContent = ''; };
   }
 };
-function mondKnopf(o, f, i = 0) { const k = document.createElement('button'), c = B.miniMond(o, 200); k.style.setProperty('--n', Math.min(i, 20)); k.append(c, `Nacht ${o.nacht}`); k.onclick = f; return k; }
+function mondKnopf(o, f, i = 0) { const k = document.createElement('button'), c = B.miniMond(o, 200); k.style.setProperty('--n', Math.min(i, 20)); k.style.setProperty('--tief', [10, 26, 16, 30, 12, 22, 8][i % 7] + 'px'); k.append(c, `Nacht ${o.nacht}`); k.onclick = f; return k; }
