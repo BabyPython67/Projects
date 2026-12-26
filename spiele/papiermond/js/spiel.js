@@ -321,7 +321,7 @@ function nachtBeginn() {
 function nachtMasse() {
   const quer = W > H * 1.05, R1 = quer ? Math.min(W * .34, H * .62) : Math.min(W * .46, H * .34), r = quer ? H * .2 : Math.min(W * .34, H * .18);
   const mx = quer ? W * .36 : W / 2;
-  N.m = { R: R1, q: .42, gx: mx, gy: quer ? H * .73 : H * .7, r, mx, my: quer ? H * .27 : H * .31 }; N.strahl = null;
+  N.m = { R: R1, q: .42, gx: mx, gy: quer ? H * .73 : H * .7, r, mx, my: quer ? H * .27 : H * .31 }; N.strahl = N.hinten = null;
 }
 function strahlBild() { // Lichtsäulen einmal malen, dann nur noch einblenden
   const h = .5 * P, g0 = B.leinwand(W * h, H * h), g = g0.getContext('2d'), m = N.m; g.scale(h, h); g.globalCompositeOperation = 'lighter';
@@ -335,14 +335,15 @@ function nachtZeichnen(dt) {
   if (N.ziel) { const d = N.ziel - (N.hub || 0); N.hub = Math.abs(d) < .5 || ruhe ? N.ziel : (N.hub || 0) + d * .16; if (N.hub !== N.ziel) requestAnimationFrame(() => { dreck = true; }); c.translate(0, N.hub); }
   const auf = weich(N.t1, N.t2, t), hell = weich(N.t2 - 150, N.t3, t), st = Math.max(0, Math.min(1, (t - N.t3) / N.dauer)), leucht = Math.min(1.25, .55 + e.hell * .24);
   if (auf < 1) { c.fillStyle = `rgba(4,9,18,${.42 * (1 - auf)})`; c.fillRect(0, 0, W, H); }
-  if (t > N.t3 && t < N.t4 && S.nacht < 5 && N.eile === 1) schrift('Tippen spult vor', W / 2, H - 46, 18, '#b9c3cf');
-  // Land als schwebende Scheibe aus Papierlagen
+  // Land als schwebende Scheibe aus Papierlagen. Steht alles, wird der Hintergrund einmal gemerkt.
+  const steht = t >= N.t3 && !N.hub; if (steht && N.hinten) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(N.hinten, 0, 0); c.scale(P, P); } else {
   c.save(); c.globalAlpha = auf; c.translate(m.gx, m.gy + (1 - auf) * 60);
   for (let i = 5; i >= 1; i--) { c.fillStyle = B.misch(F.b, '#04070f', .3 + i * .11); c.beginPath(); c.ellipse(0, i * m.R * .022, m.R * (1 - i * .035), m.R * m.q * (1 - i * .02), 0, 0, 7); c.fill(); }
   c.save(); c.scale(1, m.q); c.drawImage(N.land, -m.R * 1.04, -m.R * 1.04, m.R * 2.08, m.R * 2.08); c.fillStyle = 'rgba(3,8,18,.2)'; c.beginPath(); c.arc(0, 0, m.R * .995, 0, 7); c.fill();
   c.globalCompositeOperation = 'lighter'; c.globalAlpha = auf * hell * .5 * leucht; c.drawImage(N.licht, -m.R * 1.04, -m.R * 1.04, m.R * 2.08, m.R * 2.08); c.restore(); c.restore();
   // Nebelbänke
   for (const n of e.nebelVorher) { const x = m.gx + n.x * m.R, y = m.gy + n.y * m.R * m.q, r = n.r * m.R * 1.2, v = c.createRadialGradient(0, 0, 0, 0, 0, r); v.addColorStop(0, 'rgba(190,200,215,.6)'); v.addColorStop(1, 'rgba(190,200,215,0)'); c.save(); c.globalAlpha = auf; c.translate(x, y - 6); c.scale(1, .5); c.fillStyle = v; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.restore(); }
+  if (steht) { N.hinten = B.leinwand(cv.width, cv.height); N.hinten.getContext('2d').drawImage(cv, 0, 0); } }
   // Pflanzen, hinten zuerst
   const gr = Math.max(30, N.rp * m.R * 3.9), offen = new Map(N.auf.map(a => [a.p.id, a]));
   if (auf > .02) for (const p of e.vorher.slice().sort((a, b) => a.y - b.y)) {
@@ -358,9 +359,10 @@ function nachtZeichnen(dt) {
   c.globalAlpha = 1; if (hell > 0) { N.strahl ||= strahlBild(); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, hell * leucht * .9); c.drawImage(N.strahl, 0, 0, W, H); c.restore(); }
   // Der Mond: vom Tisch in den Himmel
   const bs = N.vonBlick, s = bs.s + (m.r - bs.s) * auf, x = bs.x + (m.mx - bs.x) * auf, y = bs.y + (m.my - bs.y) * auf - Math.sin(auf * 3.14) * 20;
-  if (hell > 0) { const g = c.createRadialGradient(x, y, s * .5, x, y, s * 2.7); g.addColorStop(0, F.l + '88'); g.addColorStop(1, F.l + '00'); c.globalAlpha = hell * leucht * .75; c.fillStyle = g; c.fillRect(x - s * 3, y - s * 3, s * 6, s * 6); c.globalAlpha = hell; c.fillStyle = '#fffaea'; c.beginPath(); c.arc(x, y, s * .985, 0, 7); c.fill(); }
+  if (hell > 0) { N.hof ||= (() => { const l = B.leinwand(256, 256), h = l.getContext('2d'), g = h.createRadialGradient(128, 128, 21.3, 128, 128, 115.2); g.addColorStop(0, F.l + '88'); g.addColorStop(1, F.l + '00'); h.fillStyle = g; h.fillRect(0, 0, 256, 256); return l; })(); c.globalAlpha = Math.min(1, hell * leucht * .75); c.drawImage(N.hof, x - s * 3, y - s * 3, s * 6, s * 6); c.globalAlpha = hell; c.fillStyle = '#fffaea'; c.beginPath(); c.arc(x, y, s * .985, 0, 7); c.fill(); }
   c.globalAlpha = 1; const g = s * 2.08; c.drawImage(N.mond, x - g / 2, y - g / 2, g, g);
   if (N.insel && t < N.t1 + 500) { const z = Math.max(0, (t - 180) / (N.t1 + 200)); if (z < 1) { N.inselStueck ||= (() => { const l = B.leinwand(N.mond.width, N.mond.width), h = l.getContext('2d'); const q = l.width * N.wv / 1.04; h.drawImage(N.mitInseln, (l.width - q) / 2, (l.width - q) / 2, q, q); h.globalCompositeOperation = 'destination-in'; h.drawImage(N.insel, 0, 0); return l; })(); if (!N.fallton) { N.fallton = 1; K.geraeusch('auf2', { v: .6, h: .4 }); } c.save(); c.globalAlpha = 1 - z * z; c.translate(x, y + z * z * H * .5); c.rotate(z * .5); c.drawImage(N.inselStueck, -g / 2, -g / 2, g, g); c.restore(); } }
+  if (t > N.t3 && t < N.t4 && S.nacht < 5 && N.eile === 1) schrift('Tippen spult vor', W / 2, H - 46, 18, '#b9c3cf');
   // Der Zeiger der Spieluhr
   if (st > 0 && st < 1) { const w = (st - .25) * Math.PI * 2, cw = Math.cos(w), sw = Math.sin(w); c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.strokeStyle = F.l; c.globalAlpha = .9; c.lineWidth = 2; c.beginPath(); c.moveTo(m.mx, m.my); c.lineTo(m.mx + cw * m.r, m.my + sw * m.r); c.stroke(); c.globalAlpha = .28; c.lineWidth = 5; c.beginPath(); c.moveTo(m.gx, m.gy); c.lineTo(m.gx + cw * m.R, m.gy + sw * m.R * m.q); c.stroke(); c.restore(); }
   // Töne und Blüten, wenn der Zeiger sie trifft
@@ -392,11 +394,13 @@ let letzterMorgen = null;
 function morgen() {
   const e = N.e, tag = e.tag, h = $('morgen'); letzterMorgen = e; const tipps = rat(e);
   const rekord = !tag && S.nacht > 4 && e.tau >= S.best.tau && e.tau;
-  h.innerHTML = `<div class="lauf"><h2>${tag ? `${zahl(e.tau)} im Mond des Tages` : `${zahl(e.tau)} Tau${rekord ? ', so viel wie noch nie' : ''}`}</h2>
+  // Bei vielen Schnitten steht der Rat vor der Rechnung, sonst rutscht er aus der Karte
+  const viele = e.schnitte.length > 4, ratHtml = `<div class="rat">${tipps.length ? tipps.map(t => `<p>${t}</p>`).join('') : '<p class="gut">Sauber geschnitten.</p>'}${tag ? '<p id="meister" class="klein">Ich rechne nach, was möglich war …</p>' : ''}</div>`;
+  h.innerHTML = `<div class="lauf"><h2>${tag ? `${zahl(e.tau)} im Mond des Tages` : `${zahl(e.tau)} Tau${rekord ? ', so viel wie noch nie' : ''}`}</h2>${viele ? ratHtml : ''}
     ${e.schnitte.map((k, i) => `<div class="zeile"><span>Schnitt ${i + 1}: ${k.treffer.length ? `${k.treffer.length} ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}` : 'nur Boden'}${k.geweckt.length ? ', <span class="schlecht">Kette gerissen</span>' : ''}</span><b>${k.treffer.length ? `${zahl(k.summe)} × ${String(k.kette).replace('.', ',')}` : '–'}</b></div>`).join('')}
     <div class="zeile"><span>Leuchtkraft ${e.neu?.length ? `· ${e.neu.length} ${e.neu.length === 1 ? 'neuer Keim' : 'neue Keime'}` : ''}</span><b>×${e.hell.toFixed(1).replace('.', ',')}</b></div>
     ${tag ? '' : `<div class="zeile"><span>${malText(e)}</span><b>×${e.mal / e.hell < 10 ? (e.mal / e.hell).toFixed(2).replace('.', ',') : zahl(e.mal / e.hell)}</b></div>`}
-    <div class="rat">${tipps.length ? tipps.map(t => `<p>${t}</p>`).join('') : '<p class="gut">Sauber geschnitten.</p>'}${tag ? '<p id="meister" class="klein">Ich rechne nach, was möglich war …</p>' : ''}</div>
+    ${viele ? '' : ratHtml}
     ${tag && e.gab ? `<p class="gut">Dafür kommen ${zahl(e.gab)} Tau in dein Land.</p>` : ''}</div><div id="papierwahl"></div><div class="reihe" id="m-knoepfe"></div>`;
   const r = $('m-knoepfe'), knopf = (t, f, k = 'neben') => { const b = document.createElement('button'); b.className = k; b.textContent = t; b.onclick = f; r.append(b); return b; };
   if (!tag && S.nacht > 3) knopf('Was wäre gegangen?', b => zeigenStart(e, b.target));
