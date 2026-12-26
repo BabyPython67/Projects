@@ -19,7 +19,7 @@ let U = null;
 export function umziehen({ alt, mond, danach }) {
   const { S } = A, raster = G.mondRaster(mond, 200), l = $('ankunft');
   U = { t: A.ruhe ? LAND : 0, eile: 1, alt, danach, bild: B.mondBild(mond, Math.min(1300, Math.round(A.blick.s * A.P * 2.08)), raster), licht: Y.lichtTextur(raster), noten: K.notenAus(G.loecher(raster)).slice(0, 9) };
-  l.innerHTML = `<b>Land ${S.land.nr}</b><span>${esc(S.land.eig.map(e => R.EIGENHEITEN[e].name).join(' und '))}</span>`; l.hidden = true; A.modus = 'umzug'; K.padLaut(1.3);
+  l.innerHTML = `<b>Land ${S.land.nr}</b><span>${esc(S.land.eig.map(e => R.EIGENHEITEN[e].name).join(' und '))}</span>`; l.hidden = true; A.modus = 'umzug'; K.padLaut(1.3); $('ui').style.transition = 'none'; // die Bedienung verschwindet sofort, sonst blitzt sie über dem alten Land auf
   if (!A.ruhe) K.geraeusch('hoch', { v: .6, in: .3 });
 }
 const schneller = () => { if (!U) return; if (U.t < LAND) U.eile = 4; else { U.t = Math.max(U.t, ZURUECK); U.eile = 2; } };
@@ -33,7 +33,7 @@ export function umzugZeichnen(dt) {
   const v = { gx: lerp(b.x, m.gx, k), gy: lerp(b.y, m.gy, k), R: lerp(b.s, m.R, k), kipp: k, leucht: .95 * k, rund: k, zeiger: -1, dunkel: lerp(.62, .95, k), zeit: uhr, licht: U.licht, mx: m.mx, my: m.my, r: m.r, ox: 0, oy: 0, schein: .3 };
   Z.leeren(0, 0, 0); if (auf > 0) { Y.hintergrund(v); Y.boden(v); Y.bueschel(v); if (k > .02) Y.pflanzen(S.pflanzen.slice().sort((p, q) => p.y - q.y).map(p => ({ p, offen: 0, hell: .3 * k, gr: k })), S, v); if (auf < 1) Z.fuellen(.01, .02, .05, 1 - auf); }
   // Das alte sinkt weg
-  if (U.alt && flug < 1) { const g = 1 - flug * .12, x = W * (1 - g) / 2, y = flug * flug * H * 1.15; Z.bild(U.alt, x, y, W * g, H * g, { a: 1 - flug ** 4, dreh: flug * .07 }); }
+  if (U.alt && flug < 1) { const g = 1 + flug * flug * .85; Z.bild(U.alt, W * (1 - g) / 2, 0, W * g, H * g, { a: 1 - flug ** 1.6 }); } // das alte Land sinkt nach unten weg, ohne dass je ein Bildrand zu sehen ist
   // Der Mond löst sich vom Himmel, wird groß, sein Licht geht aus, und er liegt
   if (fort < 1 && !A.ruhe) {
     const steig = Math.sin(flug * Math.PI) * m.r * .3, x = lerp(m.mx, b.x, flug), y = lerp(m.my, b.y, flug) - steig, r = lerp(m.r, b.s * 1.2, flug) * lerp(1, 1 / 1.2, liegt), g = r * 2.08, tief = b.s * (2.3 + (1 - liegt) * .5);
@@ -47,5 +47,5 @@ export function umzugZeichnen(dt) {
   if (da('noten')) U.noten.forEach((n, i) => K.zunge(n.m, { v: .22, x: n.x, in: i * .09, weich: .5, lang: 1.6 }));
   if (da('titel')) { $('ankunft').hidden = false; $('ankunft').classList.remove('weg'); }
   if (da('weg')) $('ankunft').classList.add('weg');
-  if (t >= (A.ruhe ? ZURUECK : ENDE)) { const u = U; U = null; O.leeren(); $('ankunft').hidden = true; Z.weg(u.bild, u.alt); Z.wegT(u.licht); K.padLaut(1); u.danach(); }
+  if (t >= (A.ruhe ? ZURUECK : ENDE)) { const u = U; U = null; O.leeren(); $('ankunft').hidden = true; $('ui').style.transition = ''; Z.weg(u.bild, u.alt); Z.wegT(u.licht); K.padLaut(1); u.danach(); }
 }

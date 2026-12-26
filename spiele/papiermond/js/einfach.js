@@ -124,21 +124,31 @@ export function strahl(u) {
 
 // ---------- Gefaltetes Papier: das Netz aus papier.js, Zeile für Zeile ----------
 export function streifen(daten, n, u) { streifenDaten = daten; streifenNochmal(n, u); }
+let dunst = null; // Hier entsteht alles Durchscheinende am Stück, sonst sieht man, dass es aus Streifen besteht. Schatten halb so fein
 export function streifenNochmal(n, u) {
   const d = streifenDaten, c = u.uB, [vx, vy] = u.uVers || [0, 0], [hx, hy] = u.uHub || [0, 0], F = u.uFarbe || [1, 1, 1, 1], schatten = u.uSchatten > 0;
-  g.save(); g.globalAlpha = schatten ? u.uSchatten : F[3];
-  for (let i = 0; i + 3 < n; i += 2) {
-    const e = [0, 1, 2, 3].map(k => { const o = (i + k) * 8, h = d[o + 3]; return [d[o] + vx + hx * h, d[o + 1] + vy + hy * h, d[o + 4], d[o + 5], d[o + 6], d[o + 7]]; }), [p, q, r, s] = e;
-    // Aus drei Ecken die Abbildung Bild -> Schirm
-    const u1 = q[2] - p[2], v1 = q[3] - p[3], u2 = r[2] - p[2], v2 = r[3] - p[3], det = u1 * v2 - u2 * v1; if (Math.abs(det) < 1e-9) continue;
+  const wohin = g, breit = schatten ? 1 : .5, einzeln = schatten || F[3] < .995, f = schatten ? .5 : P, w = Math.ceil(W * f), h = Math.ceil(H * f);
+  if (einzeln) { dunst ||= document.createElement('canvas').getContext('2d'); if (dunst.canvas.width !== w || dunst.canvas.height !== h) { dunst.canvas.width = w; dunst.canvas.height = h; } g = dunst; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(f, 0, 0, f, 0, 0); }
+  g.save(); g.globalAlpha = 1;
+  // Aus drei Ecken die Abbildung Bild -> Schirm; ecken umreißen, was davon zu sehen ist, eine Spur größer, sonst blitzen Nähte
+  const zieh = (p, q, r, ecken) => {
+    const u1 = q[2] - p[2], v1 = q[3] - p[3], u2 = r[2] - p[2], v2 = r[3] - p[3], det = u1 * v2 - u2 * v1; if (Math.abs(det) < 1e-9) return;
     const ax = ((q[0] - p[0]) * v2 - (r[0] - p[0]) * v1) / det, ay = ((q[1] - p[1]) * v2 - (r[1] - p[1]) * v1) / det, bx = ((r[0] - p[0]) * u1 - (q[0] - p[0]) * u2) / det, by = ((r[1] - p[1]) * u1 - (q[1] - p[1]) * u2) / det;
+    g.save(); g.beginPath(); ecken.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.clip(); g.transform(ax, ay, bx, by, p[0] - ax * p[2] - bx * p[3], p[1] - ay * p[2] - by * p[3]);
+    const hinten = p[5] > .5; g.drawImage(schatten ? riss(c) : gefaerbt(hinten && u.uZwei ? u.uUnten : c, [0, 1, 2].map(k => F[k] * min(1.12, p[4]) * (hinten && !u.uZwei ? [.93, .83, .7][k] : 1)), 700), 0, 0, 1, 1); g.restore();
+  };
+  for (let i = 0; i + 3 < n; i += 2) {
+    const [p, q, r, s] = [0, 1, 2, 3].map(k => { const o = (i + k) * 8, h = d[o + 3]; return [d[o] + vx + hx * h, d[o + 1] + vy + hy * h, d[o + 4], d[o + 5], d[o + 6], d[o + 7]]; });
     if (Math.hypot(r[0] - p[0], r[1] - p[1]) < .05 && Math.hypot(s[0] - q[0], s[1] - q[1]) < .05) continue;
-    g.save(); g.beginPath(); const mx = (p[0] + q[0] + r[0] + s[0]) / 4, my = (p[1] + q[1] + r[1] + s[1]) / 4; // eine Spur größer, sonst blitzen Nähte
-    const nx = r[0] - p[0], ny = r[1] - p[1], nl = Math.hypot(nx, ny) || 1, sx = nx / nl * .5, sy = ny / nl * .5; void mx; void my; g.moveTo(p[0] - sx, p[1] - sy); g.lineTo(q[0] - sx, q[1] - sy); g.lineTo(s[0] + sx, s[1] + sy); g.lineTo(r[0] + sx, r[1] + sy); g.closePath(); g.clip();
-    g.transform(ax, ay, bx, by, p[0] - ax * p[2] - bx * p[3], p[1] - ay * p[2] - by * p[3]);
-    const hinten = p[5] > .5, hell = p[4]; g.drawImage(schatten ? riss(c) : gefaerbt(hinten && u.uZwei ? u.uUnten : c, [0, 1, 2].map(k => F[k] * min(1.12, hell) * (hinten && !u.uZwei ? [.93, .83, .7][k] : 1)), 700), 0, 0, 1, 1); g.restore();
+    // Läuft der Streifen schräg zu, teilen ihn Spalten: So bleibt der Rand glatt
+    const schief = Math.hypot(p[0] + s[0] - q[0] - r[0], p[1] + s[1] - q[1] - r[1]), m = Math.max(1, min(9, Math.ceil(schief / 1.1))), auf = (a, b, t) => a.map((x, k) => k > 3 ? x : x + (b[k] - x) * t);
+    for (let k = 0; k < m; k++) {
+      const a = auf(p, q, k / m), b = auf(p, q, (k + 1) / m), c = auf(r, s, k / m), d = auf(r, s, (k + 1) / m), nx = c[0] - a[0], ny = c[1] - a[1], nl = Math.hypot(nx, ny) || 1, sx = nx / nl * breit, sy = ny / nl * breit, tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1, ux = tx / tl * .5, uy = ty / tl * .5;
+      zieh(a, b, c, [[a[0] - sx - ux, a[1] - sy - uy], [b[0] - sx + ux, b[1] - sy + uy], [d[0] + sx + ux, d[1] + sy + uy], [c[0] + sx - ux, c[1] + sy - uy]]);
+    }
   }
-  g.restore();
+  g.restore(); g = wohin;
+  if (einzeln) { g.save(); g.globalAlpha = schatten ? u.uSchatten : F[3]; g.drawImage(dunst.canvas, 0, 0, w / f, h / f); g.restore(); }
 }
 
 // ---------- Sterne, Staub, Büschel ----------

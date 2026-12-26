@@ -73,8 +73,10 @@ export function geklappt(b, v, f, biegung, { stapel = 1, sicht = 1, a = 1 } = {}
   const t = max(.7, v.s * .0042); if (a === 1) for (let i = min(4, stapel); i > 0; i--) Z.streifenNochmal(n, { uB: bild, uFarbe: [.7, .63, .53, 1], uVers: [i * t * .35, i * t] });
   Z.streifenNochmal(n, { uB: bild, uFarbe: [1, 1, 1, a] });
   // Klappe: erst ihr Schatten (je höher, desto weiter und weicher), dann sie selbst
-  n = zeilen(f, b.weit, von, w, biegung.enge, biegung, v); const s = v.s;
-  for (const [x, y, o, q] of [[.18, .42, .2, 4.2], [.3, .66, .16, 5], [.06, .2, .2, 3.2]]) Z.streifen(feld.subarray(0, n * 8), n, { ...schatten, uSchatten: o * sicht * a, uVers: [0, 2], uHub: [x * s, y * s], uBias: q });
+  n = zeilen(f, b.weit, von, w, biegung.enge, biegung, v); const s = v.s; let hub = 0; for (let i = 3; i < n * 8; i += 8) hub = max(hub, feld[i]);
+  // Viele hauchdünne Abzüge dicht nebeneinander ergeben einen weichen Verlauf statt Streifen
+  const zuege = Z.sparsam() ? 5 : max(4, min(20, Math.ceil(hub * s * .66 / 2.5))), je = 1 - (1 - .46 * sicht * a) ** (1 / zuege);
+  for (let i = 0; i < zuege; i++) { const e = (i + .5) / zuege; Z[i ? 'streifenNochmal' : 'streifen'](...(i ? [] : [feld.subarray(0, n * 8)]), n, { ...schatten, uSchatten: je, uVers: [0, 2], uHub: [(.04 + .26 * e) * s, (.12 + .56 * e) * s], uBias: 3 + 2 * e }); }
   Z.streifenNochmal(n, { uB: bild, uFarbe: [1, 1, 1, a], uUnten: unten, uZwei: 1 });
 }
 // Ein ausgeschnittenes Stück: biegt sich, dreht sich, segelt davon. e läuft 0..1

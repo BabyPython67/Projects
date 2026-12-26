@@ -1,5 +1,5 @@
 // Erzeugt von werkzeug/fassung.mjs, nicht von Hand ändern
-const FASSUNG = 'papiermond-188a79da2d10';
+const FASSUNG = 'papiermond-f4b70df3fa43';
 const DATEIEN = ["./","index.html","stil.css","manifest.webmanifest","js/ansicht.js","js/bild.js","js/boegen.js","js/bot.js","js/buehne.js","js/einfach.js","js/feier.js","js/geo.js","js/gesicht.js","js/kern.js","js/klang.js","js/leiste.js","js/malen.js","js/morgen.js","js/nacht.js","js/ort.js","js/papier.js","js/pflanzen.js","js/regeln.js","js/schmuck.js","js/spiel.js","js/stand.js","js/stapel.js","js/szene.js","js/tisch.js","js/titel.js","js/ueber.js","js/umzug.js","js/vergleich.js","fonts/averia-serif-libre-latin-400-normal.woff2","fonts/averia-serif-libre-latin-700-normal.woff2","fonts/londrina-solid-latin-400-normal.woff2","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maske.png","klang/kauz.mp3","klang/nacht-wald.mp3","klang/nacht-wiese.mp3","klang/nacht-wind.mp3","klang/schnipp.mp3","klang/vibra.mp3","klang/weich.mp3"];
 // Jede Fassung wird als Ganzes geladen, am HTTP-Cache vorbei. Erst wenn alles da ist, übernimmt sie.
 self.addEventListener('install', e => e.waitUntil(caches.open(FASSUNG).then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' })))).then(() => self.skipWaiting())));

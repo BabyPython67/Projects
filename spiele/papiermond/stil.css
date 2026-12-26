@@ -46,7 +46,7 @@ header{grid-area:k;display:flex;gap:8px;align-items:center;min-width:0}
 #tau-punkt{width:10px;height:10px;border-radius:50%;background:var(--licht);box-shadow:0 0 0 4px color-mix(in srgb,var(--licht) 30%,#0000);margin-left:3px}
 .rund{width:48px;height:48px;display:grid;place-items:center;flex:none}.rund svg{color:var(--licht)}
 .rund:disabled{opacity:.4}
-header.eng{gap:5px}header.eng .wert{font-size:20px;padding:2px 9px 0 7px;gap:5px}header.enger .wert{font-size:18px;padding:2px 8px 0}header.enger .tropfen,header.enger .stapel{display:none}
+header.eng{gap:5px}header.eng .wert{font-size:20px;padding:2px 9px 0 7px;gap:5px}header.enger .wert{font-size:18px;padding:2px 9px 0 7px;gap:4px}header.enger .tropfen{width:16px;height:18px}header.enger .stapel{width:15px}header.enger #tau-punkt{position:absolute;right:3px;top:6px;width:8px;height:8px;margin:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--licht) 30%,var(--karte))}header.enger .rund{width:44px}
 #hinweis{grid-area:h;text-align:center;font-size:var(--t3);line-height:1.28;padding:12px 6px 4px;min-height:66px;text-wrap:balance;text-shadow:0 1px 3px #000c,0 0 18px #000c;max-width:32em;justify-self:center}
 #hinweis.kurz{color:var(--licht)}
 #feld{grid-area:f;min-height:0}
@@ -55,7 +55,7 @@ footer{grid-area:l;display:grid;gap:9px;justify-items:center;min-width:0;grid-te
 .wz{flex:1 1 0;min-width:0;display:grid;grid-template:"i t" auto "i n" auto / auto minmax(0,1fr);align-items:center;column-gap:10px;padding:6px 12px 7px;min-height:58px;font-size:21px;line-height:1;text-align:left;color:var(--leise)}
 .wz svg{grid-area:i;width:30px;height:30px}.wz span{grid-area:t}
 .wz.an{background:var(--faser),linear-gradient(175deg,#fff8e8,#e9d9b6);color:var(--tinte)}
-.wz:disabled:not(.an){color:color-mix(in srgb,var(--leise) 62%,var(--karte))}
+.wz[aria-disabled=true]:not(.an){color:color-mix(in srgb,var(--leise) 72%,var(--karte))}
 .kerben{grid-area:n;display:flex;gap:4px;height:10px;font-style:normal;min-width:0}.kerben:has(i:nth-of-type(7)){gap:2px}
 .kerben i{flex:0 1 11px;min-width:3px;height:10px;clip-path:polygon(0 0,100% 0,50% 100%);background:color-mix(in srgb,currentColor 24%,#0000)}.kerben i.an{background:var(--licht)}.wz.an .kerben i.an{background:#b8371c}
 #wuensche{display:grid;gap:4px;width:min(100%,420px);padding:9px 13px 8px;background:var(--faser),color-mix(in srgb,var(--karte) 86%,#0000);clip-path:var(--kante)}#wuensche:empty{display:none}
@@ -78,14 +78,18 @@ h2{font-size:32px;line-height:1.05;text-wrap:balance}h3{font-size:23px;line-heig
 .lauf{overflow:auto;min-height:90px;margin:0 -16px;padding:0 16px;flex:0 1 auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.lauf.mehr{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0000);mask-image:linear-gradient(#000 calc(100% - 34px),#0000)}#papierwahl,#m-knoepfe{flex:none}#morgen h3{margin:12px 0 8px}
 .ertrag{display:flex;align-items:baseline;gap:10px}.ertrag b,.riesig{font-size:62px;line-height:.95;background:linear-gradient(#fffdf4,var(--licht) 55%,var(--warm));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--licht) 45%,#0000))}.ertrag span{font:400 26px Schnitt,Averia,serif;color:var(--licht)}
 .dazu{color:var(--gruen);line-height:1.3}.dazu .rekord{color:var(--warm)}.dazu span+span{margin-left:14px}
-.rechnung{container-type:inline-size;display:grid;gap:2px 18px;margin:8px 0 0}.rechnung.viele{grid-template-columns:1fr 1fr}.rechnung.viele .mal{grid-column:1/-1}
+.rechnung{container-type:inline-size;display:grid;gap:2px 18px;margin:8px 0 0}.rechnung.viele{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.rechnung.viele .mal{grid-column:1/-1}
 .zeile{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:11px;align-items:center;min-height:38px;opacity:.28;transition:opacity .3s}
 .zeile.da,.fertig .zeile{opacity:1}.zeile.leer.da,.fertig .zeile.leer{opacity:.7}
 .zeile>b{font-size:23px;white-space:nowrap}.zeile em{font-style:normal;display:block;font-size:var(--t1);color:var(--leise);line-height:1.2}.zeile em.schlecht{color:var(--rot)}.mal>b{color:var(--licht)}.zeile>b{text-align:right}.zeile>b small{display:block;font:400 13px/1 Averia,Georgia,serif;color:var(--leise);margin-top:1px}
 .zeile>b small.schlecht{color:var(--rot)}.zeile .bl{display:none;width:17px;height:17px;margin:0 0 -2px 4px;background:var(--warm);-webkit-mask:var(--bluete) center/contain no-repeat;mask:var(--bluete) center/contain no-repeat}
+@container (min-width:326px) and (max-width:430px){.viele .zeile.mal.mit{grid-column:auto;gap:5px;grid-template-columns:20px minmax(0,1fr) auto}.mit>span{font-size:15px}.viele .mit>b{font-size:17px}.viele .mit .mondlein{width:18px;height:18px;margin:0 1px}}
 /* Viele Schnitte auf schmalem Raum: eine Blüte statt des Worts, damit zwei Spalten nebeneinander passen */
 @container (max-width:430px){.viele .wort{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.viele .bl{display:inline-block}.viele small.hinweis{display:none}}
 .viele .zeile{grid-template-columns:26px minmax(0,1fr) auto;gap:8px;min-height:32px}.viele .zeile>b{font-size:19px}.viele .form{width:26px;height:26px}
+@container (max-width:340px){.viele .zeile,.viele .zeile.mal.mit{grid-template-columns:21px minmax(0,1fr) auto;gap:7px}#morgen .viele :is(.form,.mondlein,.blaettlein){width:19px;height:19px;margin:0 1px}.viele .zeile:not(.mal)>span{white-space:nowrap}#morgen .viele .zeile>b{font-size:17px}.viele .bl{width:14px;height:14px;margin-left:3px}}
+/* Kleines Handy: Leuchtkraft und Papier nebeneinander, ihre Zeichen genügen */
+#morgen.knapp .viele .mal{grid-column:auto}#morgen.knapp .viele .mal>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#morgen.knapp .viele .mal>b{grid-column:3}#morgen.knapp .viele .zeile{min-height:28px}#morgen.knapp .rat{margin-top:3px}#morgen.knapp .hinweis{display:none}#morgen.knapp h3{margin:5px 0 3px}#morgen.knapp .ertrag b{font-size:40px}#morgen.knapp .pap{min-height:80px;font-size:14px;line-height:1.14}
 .form{width:34px;height:34px;overflow:visible}.form path{fill:color-mix(in srgb,var(--licht) 24%,var(--karte));stroke:color-mix(in srgb,var(--licht) 50%,var(--karte));stroke-width:3;stroke-linejoin:round;transition:fill .3s}.da .form path,.fertig .form path{fill:#fff6de;stroke:var(--licht);filter:drop-shadow(0 0 7px var(--licht))}.leer .form path{fill:color-mix(in srgb,var(--licht) 30%,var(--karte))!important;filter:none!important}
 .mondlein{width:28px;height:28px;margin:0 3px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fffaf0,var(--licht) calc(30% + var(--hell)*40%),var(--warm));box-shadow:0 0 calc(3px + var(--hell)*16px) var(--licht);--hell:.5}
 .blaettlein{width:24px;height:26px;margin:0 5px;background:linear-gradient(135deg,#0000 7px,#f6ead0 7px 60%,#dcc99c);clip-path:polygon(30% 0,100% 0,100% 100%,0 100%,0 28%)}
@@ -93,7 +97,7 @@ h2{font-size:32px;line-height:1.05;text-wrap:balance}h3{font-size:23px;line-heig
 .reihe{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.reihe .neben{flex:1 1 auto;background:var(--faser),color-mix(in srgb,var(--karte2) 72%,var(--dunst))}
 .gut{color:var(--gruen)}.schlecht{color:var(--rot)}
 /* Viel zu erzählen: dichter gesetzt, dann höher */
-#morgen.eng{padding-top:12px}.eng .ertrag b{font-size:52px}.eng .rechnung{margin-top:4px;gap:0 16px}.eng .zeile{min-height:32px}.eng .zeile>b{font-size:20px}.eng .form{width:27px;height:27px}.eng .mondlein{width:23px;height:23px;margin:0 5px}.eng .blaettlein{width:20px;height:22px;margin:0 7px}.eng .zeile em{display:inline;margin-left:7px}.eng .viele .zeile em{display:block;margin:0}.eng .rat{margin-top:6px;line-height:1.28}#morgen.eng h3{margin:9px 0 5px}.eng .pap{min-height:96px;padding-top:10px}.eng .reihe{margin-top:10px}
+#morgen.eng{padding-top:12px}.eng .ertrag b{font-size:52px}.eng .rechnung{margin-top:4px;gap:0 12px}.eng .zeile{min-height:32px}.eng .zeile>b{font-size:20px}.eng .form{width:27px;height:27px}.eng .mondlein{width:23px;height:23px;margin:0 5px}.eng .blaettlein{width:20px;height:22px;margin:0 7px}.eng .zeile em{display:inline;margin-left:7px}.eng .viele .zeile em{display:block;margin:0}.eng .rat{margin-top:6px;line-height:1.28}#morgen.eng h3{margin:9px 0 5px}.eng .pap{min-height:96px;padding-top:10px}.eng .reihe{margin-top:10px}
 #morgen.hoch{max-height:86%}
 
 /* Drei echte Bögen: das einzige helle Papier auf dunklem Grund */
@@ -125,7 +129,7 @@ h2{font-size:32px;line-height:1.05;text-wrap:balance}h3{font-size:23px;line-heig
 .kann .preis,.faellt{background:var(--faser),linear-gradient(170deg,#fff8e6,var(--licht) 50%,var(--warm));color:var(--tinte)}
 .kauf:not(.kann)>b{color:color-mix(in srgb,var(--hell) 80%,#0000)}.kann:active .preis{transform:scale(.92) rotate(-3deg)}
 .faellt{position:fixed;z-index:9;font-family:Schnitt,Averia,serif;pointer-events:none;animation:faellt .72s cubic-bezier(.5,0,.9,.6) forwards}@keyframes faellt{25%{transform:translateY(-8px) rotate(-7deg)}to{transform:translate(-30px,62vh) rotate(58deg);opacity:.2}}
-.wahl{padding:13px 16px;background:var(--faser),color-mix(in srgb,var(--karte2) 72%,var(--dunst));clip-path:var(--kante)}.wahl>b,.wahl small{grid-area:auto}.ausbau{gap:9px}.quer.ausbau{gap:0}
+.wahl{padding:13px 16px;background:var(--faser),linear-gradient(174deg,#fffaf0,#efe0be);clip-path:var(--kante);transition:transform .16s var(--takt)}.wahl:active{transform:scale(.975)}.kauf.wahl>b{color:var(--tinte)}.kauf.wahl small{color:#4b3523}.wahl>b,.wahl small{grid-area:auto}.ausbau{gap:9px}.quer.ausbau{gap:0}
 
 #turm{width:calc(100% + 36px);height:auto;display:block;margin:0 -18px 12px}
 .eigen{color:var(--leise)}.eigen b{color:var(--licht);font:400 21px Schnitt,Averia,serif;margin-right:5px}
@@ -144,7 +148,7 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
 /* ---------- Wunsch erfüllt, Ende ---------- */
 #feier{position:fixed;inset:0;z-index:4;background:var(--nacht);animation:blende .4s;overflow:hidden}#feier canvas{position:absolute;inset:0;width:100%;height:100%}
 .feiertext{position:absolute;left:0;right:0;top:61%;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:clamp(4px,1.2vh,12px);padding:6px calc(24px + var(--r)) calc(16px + var(--u)) calc(24px + var(--l));color:var(--hell);overflow:auto;isolation:isolate}
-#feier h2{font-size:clamp(32px,8.4vw,54px)}#feier p{font-size:var(--t3);max-width:26em;text-wrap:balance}#feier .dick{font:400 clamp(52px,min(15vw,11vh),110px)/1 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;text-shadow:0 0 40px color-mix(in srgb,var(--licht) 45%,#0000);animation:legen .5s 1.2s var(--takt) backwards}#feier .dick+p{animation:blende .5s 1.5s backwards}#feier .nacht{position:absolute;left:50%;bottom:calc(5vh + var(--u));translate:-50%;padding:4px 26px 2px;font:400 clamp(30px,5vw,52px)/1.15 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;background:var(--faser),#0f1a33;clip-path:var(--kante);transition:opacity .6s;max-width:none}#feier .nacht.weg{opacity:0}#feier .nacht:empty{display:none}
+#feier h2{font-size:clamp(32px,8.4vw,54px)}#feier.landfest h2{color:var(--licht);animation:legen .6s .3s var(--takt) backwards}#feier.landfest .dick{font-size:clamp(40px,min(11vw,8vh),84px)}#feier p{font-size:var(--t3);max-width:26em;text-wrap:balance}#feier .dick{font:400 clamp(52px,min(15vw,11vh),110px)/1 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;text-shadow:0 0 40px color-mix(in srgb,var(--licht) 45%,#0000);animation:legen .5s 1.2s var(--takt) backwards}#feier .dick+p{animation:blende .5s 1.5s backwards}#feier .nacht{position:absolute;left:50%;bottom:calc(5vh + var(--u));translate:-50%;padding:4px 26px 2px;font:400 clamp(30px,5vw,52px)/1.15 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;background:var(--faser),#0f1a33;clip-path:var(--kante);transition:opacity .6s;max-width:none}#feier .nacht.weg{opacity:0}#feier .nacht:empty{display:none}
 #feier .haupt{flex:none;margin-top:clamp(4px,1.4vh,14px);min-width:180px}#feier.da .feiertext>*{animation:blende .9s backwards}#feier.ende{background:#02040b}
 
 #ankunft{position:fixed;left:50%;top:21%;translate:-50%;z-index:2;display:grid;justify-items:center;padding:8px 34px 12px;color:var(--hell);background:var(--faser),color-mix(in srgb,var(--karte) 90%,#0000);clip-path:var(--kante);animation:legen .6s var(--takt) backwards;transition:opacity .35s;pointer-events:none;text-align:center}#ankunft[hidden]{display:none}#ankunft.weg{opacity:0}@media(max-height:500px){#ankunft{top:7%;padding:4px 26px 7px}}#ankunft b{font:400 clamp(38px,9vh,86px)/1.02 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap}#ankunft span{font-size:var(--t3)}
@@ -152,7 +156,7 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
 /* ---------- Titel ---------- */
 #start{position:fixed;inset:0;z-index:6;display:grid;place-items:end center;padding:calc(20px + var(--o)) 24px calc(5vh + var(--u));text-align:center;background:linear-gradient(#0000 40%,color-mix(in srgb,var(--nacht) 88%,#0000) 84%)}
 #start>div{display:grid;gap:12px;justify-items:center}
-#start h1{font-size:clamp(68px,20vw,150px);line-height:.86;color:var(--licht);text-shadow:0 3px 0 #0007,0 0 60px color-mix(in srgb,var(--licht) 45%,#0000)}
+#start h1{font-size:clamp(68px,20vw,150px);line-height:.86;padding-bottom:.13em;color:var(--licht);text-shadow:0 3px 0 #0007,0 0 60px color-mix(in srgb,var(--licht) 45%,#0000)}
 #start p{font-size:var(--t3);max-width:21em;text-wrap:balance;text-shadow:0 1px 4px #000c}#start small{color:var(--leise);font-size:var(--t1)}#start .haupt{min-width:220px;flex:none;font-size:27px;min-height:62px}
 
 /* ---------- Quer: links das Blatt, rechts die Bedienung ---------- */
@@ -163,7 +167,8 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
   #hinweis{text-align:left;justify-self:stretch;text-wrap:pretty;align-self:start;min-height:84px;padding-top:18px}
   footer{align-self:end;justify-items:stretch;gap:12px}
   #werkzeug,#zuege,#wuensche{width:100%}#zuege{flex-wrap:wrap}#zuege .neben{flex:1 0 100%;order:2}#zuege .haupt{flex:1 1 60%}
-  #papierzeile{text-align:left}#wuensche{gap:9px;margin-bottom:6px;padding:14px 16px 13px}#wuensche .laterne{grid-template-columns:19px minmax(0,1fr);row-gap:0;align-items:start}#wuensche .laterne b{grid-column:2}
+  #papierzeile{text-align:left;order:1}#werkzeug{order:2}#zuege{order:3}#k-lage.frei[hidden]{display:block!important;visibility:hidden} /* ihr Platz bleibt frei, damit beim Schneiden kein Knopf wegrückt */
+  #wuensche{gap:9px;margin-bottom:6px;padding:14px 16px 13px}#wuensche .laterne{grid-template-columns:19px minmax(0,1fr);row-gap:0;align-items:start}#wuensche .laterne b{grid-column:2}
   #morgen{left:auto;top:calc(12px + var(--o));bottom:auto;right:calc(18px + var(--r));width:clamp(330px,36vw,470px);max-height:calc(100% - 38px - var(--o) - var(--u));transform-origin:100% 50%;animation-name:aufschlagen}
   @keyframes aufschlagen{from{transform:perspective(1300px) rotateY(-54deg);opacity:0}60%{opacity:1}}
   #decke{place-items:center}
