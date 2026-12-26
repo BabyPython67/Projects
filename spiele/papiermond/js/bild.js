@@ -1,6 +1,7 @@
 // Alles Gemalte: Papier, Pflanzen, Land. Ein Stil: Scherenschnitt bei Nacht.
 import { lagen, schnittBilder, mondRaster, SCHEIBE } from './geo.js';
 import { imWasser, wasser, radius } from './regeln.js';
+import { leinwand, rauschen, misch, faserMuster } from './malen.js';
 
 export const FARBEN = [ // je Land: Himmel oben/unten, Boden, Boden hell, Wasser, zwei Blütenfarben, Licht
   { h: ['#0a1424', '#1d3a4a'], b: '#12302f', bh: '#2b5a4c', w: '#0d2b45', f: ['#ff8a5c', '#ffc37a'], l: '#ffe2a6' },
@@ -14,20 +15,7 @@ export const farben = s => FARBEN[(s.land.nr - 1) % FARBEN.length];
 export const PAPIER = { schreib: ['#efe5cf', '#dfd2b6'], seide: ['#f3dfdc', '#e5c7c5'], pack: ['#cfa474', '#b98d5f'], samen: ['#dfe0bd', '#cbcfa1'], gold: ['#e8c35d', '#cfa23b'], perga: ['#ead9ae', '#d8c38f'], alt: ['#d6d3ca', '#c2beb3'], loesch: ['#ecaaa0', '#db9087'], russ: ['#aaa39c', '#8f8880'], noten: ['#eef0e6', '#d5dacd'] };
 
 const TAU = Math.PI * 2;
-export const leinwand = (b, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b)); c.height = Math.max(1, Math.round(h)); return c; };
-function rauschen(seed) { let z = seed | 0; return () => { z = (z + 0x6D2B79F5) | 0; let t = Math.imul(z ^ z >>> 15, z | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-export function misch(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 
-let faser = null;
-export function faserMuster(c) {
-  if (!faser) {
-    faser = leinwand(256, 256); const g = faser.getContext('2d'), r = rauschen(5), d = g.createImageData(256, 256);
-    for (let i = 0; i < d.data.length; i += 4) { const v = r(); d.data[i] = d.data[i + 1] = d.data[i + 2] = v > .5 ? 255 : 60; d.data[i + 3] = r() * 15; }
-    g.putImageData(d, 0, 0);
-    for (let i = 0; i < 90; i++) { g.strokeStyle = r() > .5 ? 'rgba(255,255,255,.2)' : 'rgba(90,60,30,.13)'; g.lineWidth = .6; g.beginPath(); const x = r() * 256, y = r() * 256, a = r() * TAU; g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9, x + Math.cos(a + .7) * 19, y + Math.sin(a + .7) * 19); g.stroke(); }
-  }
-  return c.createPattern(faser, 'repeat');
-}
 export function weg(c, p, m) { c.moveTo(p[0][0] * m, p[0][1] * m); for (let i = 1; i < p.length; i++) c.lineTo(p[i][0] * m, p[i][1] * m); c.closePath(); }
 
 // ---- Papier in Faltstufe k ----
@@ -196,3 +184,4 @@ export function himmelBild(b, h, F, seed) {
   return c;
 }
 export { SCHEIBE, radius };
+export { leinwand, misch };
