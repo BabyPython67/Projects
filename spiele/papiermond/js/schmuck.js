@@ -4,6 +4,7 @@ import * as B from './bild.js';
 import { runden } from './geo.js';
 import { faserBild, leinwand, misch, rauschen, faserMuster } from './malen.js';
 import { pflanzenBild } from './pflanzen.js';
+import { nebelBild } from './ort.js';
 import { SCHRIFT } from './ueber.js';
 
 const TAU = Math.PI * 2;
@@ -71,7 +72,7 @@ export function schnittForm(poly) {
 }
 export function artBild(s, a, gr = 128) {
   const c = leinwand(gr, gr), g = c.getContext('2d');
-  if (a === 'n') { const v = g.createRadialGradient(gr / 2, gr / 2, 0, gr / 2, gr / 2, gr / 2); v.addColorStop(0, '#c9d0dc'); v.addColorStop(1, '#c9d0dc00'); g.fillStyle = v; g.fillRect(0, 0, gr, gr); }
+  if (a === 'n') [[1, -.04, .06, .62, .8], [0, .1, .36, .9, .95]].forEach(([nr, x, y, b, al]) => { g.globalAlpha = al; g.drawImage(nebelBild(nr), gr * x, gr * y, gr * b, gr * b * .5); g.globalAlpha = 1; });
   else g.drawImage(pflanzenBild({ art: a, lv: 2, id: 1, ruht: 0, paar: 1 }, B.farben(s), s.land.nr, gr, 'seite', 1), 0, 0, gr, gr);
   return c;
 }

@@ -3,12 +3,13 @@
 let ac = null, aus, hall, trocken, laut = 1, art, ort = 0;
 const puffer = {}, holt = {}, bytes = {};
 // Nach Gehör gewählt in der Hörprobe vom 26. Dezember 2026. Die anderen Fassungen stehen in werkzeug/klang_schneiden.py
+import { gesichtVon } from './gesicht.js';
 const wahl = { ton: 'vibra', falten: 'weich', schneiden: 'schnipp', nacht: ['wiese', 'wald', 'wind'], stufe: .3 };
 
 // Grundton und Tonvorrat je Land
 export const TONARTEN = [
   { g: 45, t: [0, 3, 5, 7, 10] }, { g: 43, t: [0, 2, 4, 7, 9] }, { g: 47, t: [0, 2, 3, 7, 8] }, { g: 41, t: [0, 2, 4, 6, 7, 11] },
-  { g: 44, t: [0, 1, 5, 7, 8] }, { g: 46, t: [0, 2, 5, 7, 10] }, { g: 42, t: [0, 2, 3, 5, 7, 9] }];
+  { g: 44, t: [0, 1, 5, 7, 8] }, { g: 46, t: [0, 2, 5, 7, 10] }, { g: 42, t: [0, 2, 3, 5, 7, 9] }, { g: 45, t: [0, 4, 5, 7, 11] }];
 art = TONARTEN[0];
 
 // Je Satz eine Datei mit Fächern gleicher Länge (Sekunden). Instrumente: tiefster Ton, höchster, Abstand in Halbtönen, Ausgleich der Lautstärke
@@ -48,7 +49,7 @@ export function wecken() {
 }
 export const schlafen = () => ac && ac.state === 'running' && ac.suspend().catch(() => {});
 export function lautstaerke(v) { laut = v; if (ac) aus.gain.setTargetAtTime(v, ac.currentTime, .05); }
-export function stimmung(nr) { ort = nr - 1; art = TONARTEN[ort % TONARTEN.length]; if (ac) nachtlicht(); }
+export function stimmung(nr) { ort = nr - 1; art = TONARTEN[gesichtVon(nr).ton]; if (ac) nachtlicht(); }
 export const zeit = () => ac ? ac.currentTime : 0;
 export const eins = l => l[Math.floor(Math.random() * l.length)];
 const wach = () => ac && ac.state === 'running';

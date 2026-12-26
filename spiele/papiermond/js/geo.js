@@ -52,15 +52,16 @@ export function flaeche(p) {
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) s += p[j][0] * p[i][1] - p[i][0] * p[j][1];
   return Math.abs(s) / 2;
 }
-// Papierlagen nach den Falzen, unterste zuerst
-export function lagen(falze, bis = falze.length) {
-  let l = [SCHEIBE];
+// Papierlagen nach den Falzen, unterste zuerst. h: diese Lage zeigt ihre Rückseite
+export const lagen = (falze, bis) => lagenMitSeite(falze, bis).map(l => l.p);
+export function lagenMitSeite(falze, bis = falze.length) {
+  let l = [{ p: SCHEIBE, h: false }];
   for (let i = 0; i < bis; i++) {
     const unten = [], oben = [];
-    for (const p of l) {
+    for (const { p, h } of l) {
       const a = kappen(p, falze[i], 1), b = kappen(p, falze[i], -1);
-      if (a && flaeche(a) > 1e-6) unten.push(a);
-      if (b && flaeche(b) > 1e-6) oben.unshift(b.map(q => spiegeln(falze[i], q)).reverse());
+      if (a && flaeche(a) > 1e-6) unten.push({ p: a, h });
+      if (b && flaeche(b) > 1e-6) oben.unshift({ p: b.map(q => spiegeln(falze[i], q)).reverse(), h: !h });
     }
     l = unten.concat(oben);
   }

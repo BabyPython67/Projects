@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises';
 import * as G from '../js/geo.js'; import * as R from '../js/regeln.js'; import * as D from '../js/stand.js'; import { nachtSpielen, besterZug } from '../js/bot.js'; import { bauen } from '../werkzeug/fassung.mjs';
+import { gesichtVon } from '../js/gesicht.js'; import { FARBEN } from '../js/bild.js'; import { GESICHT } from '../js/ort.js'; import { TONARTEN } from '../js/klang.js';
 const nah = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 const leer = () => { const s = R.neuesSpiel(1, 0); s.pflanzen = []; s.nacht = 10; return s; };
 const mond = (falze, polys, papier = 'gold') => ({ falze, schnitte: polys.map(poly => ({ poly, tiefe: falze.length })), papier });
@@ -104,5 +105,13 @@ test('Ausbau: „danach“ auf der Karte ist genau das, was der Kauf bewirkt', (
 });
 test('Spielstände der ersten Fassung laden unverändert', async () => {
   for (const alt of JSON.parse(await readFile(new URL('./alte-staende.json', import.meta.url), 'utf8'))) { const s = D.entpacken(JSON.stringify(alt)), neu = JSON.parse(D.packen(s)); for (const k in alt) assert.deepEqual(neu[k], alt[k], k); const z = D.laden({ getItem: k => k === 'papiermond.stand' ? JSON.stringify(alt) : null, setItem() {} }); assert.equal(z.s.tau, alt.tau); nachtSpielen(s, 'mittel', R.zufall({ rng: 1 })); assert.equal(s.nacht, alt.nacht + 1); }
+});
+test('Acht Länder mit eigenem Gesicht, danach sieht keines aus wie ein früheres', () => {
+  const g = Array.from({ length: 64 }, (_, i) => gesichtVon(i + 1)); for (const k of ['farbe', 'grat', 'busch', 'bluete', 'ton']) assert.equal(new Set(g.slice(0, 8).map(x => x[k])).size, 8, k);
+  assert.equal(new Set(g.map(x => JSON.stringify(x))).size, 64); for (let i = 1; i < 64; i++) assert.notEqual(g[i].farbe, g[i - 1].farbe, `Land ${i + 1} hat die Farben von Land ${i}`);
+  assert.ok(g.every(x => FARBEN[x.farbe] && GESICHT[x.grat] && GESICHT[x.busch] && TONARTEN[x.ton])); assert.equal(FARBEN.length, 8);
+});
+test('Lagen wissen, welche Seite oben liegt', () => {
+  const f = [{ nx: 1, ny: 0, d: .2 }, { nx: 0, ny: 1, d: 0 }]; assert.deepEqual(G.lagenMitSeite([]).map(l => l.h), [false]); assert.deepEqual(G.lagenMitSeite(f, 1).map(l => l.h), [false, true]); assert.deepEqual(G.lagenMitSeite(f).map(l => l.h), [false, true, false, true]);
 });
 test('sw.js passt zu den ausgelieferten Dateien', async () => { assert.equal(await readFile(new URL('../sw.js', import.meta.url), 'utf8'), await bauen(), 'npm run fassung vergessen'); });

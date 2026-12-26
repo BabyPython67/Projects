@@ -66,6 +66,14 @@ function lichtBild(l, farbe) { // Lichtmaske als Bild: eng und breit
   let o = lichtBilder.get(l); if (o) return o; const n = l.n; o = [0, 1].map(k => { const c = leinwand(n, n), h = c.getContext('2d'), d = h.createImageData(n, n); for (let i = 0; i < n * n; i++) { const x = i % n / n * 2 - 1, y = (i / n | 0) / n * 2 - 1; for (let j = 0; j < 3; j++) d.data[i * 4 + j] = farbe[j] * 255; d.data[i * 4 + 3] = x * x + y * y < .97 ? l.f[i * 2 + k] * 255 : 0; } h.putImageData(d, 0, 0); return c; });
   lichtBilder.set(l, o); return o;
 }
+// Wellenstriche auf dem Wasser, wahlweise nur dort, wo Licht darauf fällt
+const wellen = new WeakMap();
+function glitzer(see, licht, farbe) {
+  const k = licht || see; let m = wellen.get(see); if (!m) wellen.set(see, m = new WeakMap()); let c = m.get(k); if (c) return c;
+  const n = see.width; c = leinwand(n, n); const h = c.getContext('2d'), r = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(77); h.fillStyle = farbig(farbe); h.beginPath();
+  for (let i = 0; i < 520; i++) { const x = r() * n, y = r() * n, b = n * (.02 + r() * .05), d = n * (.003 + r() * .004); h.moveTo(x - b, y); h.quadraticCurveTo(x, y - d, x + b, y); h.quadraticCurveTo(x, y + d, x - b, y); } h.fill();
+  h.globalCompositeOperation = 'destination-in'; h.drawImage(see, 0, 0); if (licht) { const q = n / 1.04; h.drawImage(lichtBild(licht, farbe)[0], (n - q) / 2, (n - q) / 2, q, q); } m.set(k, c); return c;
+}
 export function boden(u) {
   const l = umriss(u.uHoehe, u.uLagen), ky = 1 + (u.uQ - 1) * u.uKipp, nacht = misch([1, 1, 1], [.34, .42, .56], u.uDunkel);
   const pfad = (linien, z) => { g.beginPath(); for (const p of linien) { for (let i = 0; i < p.length; i += 2) { const s = 1 / (1 - p[i + 1] * u.uPer * u.uKipp); g[i ? 'lineTo' : 'moveTo'](u.uO[0] + p[i] * u.uR * s, u.uO[1] + p[i + 1] * u.uR * ky * s - z * u.uR * u.uKipp * s); } g.closePath(); } };
@@ -86,8 +94,9 @@ export function boden(u) {
   }
   if (u.uBis >= u.uLagen) {
     if (u.uKipp < .98) flachBild(u.uUmland, u, 3.35, 1 - u.uKipp);
-    flachBild(gefaerbt(u.uDekor, nacht), u, 1.06, 1); if (u.uSee) flachBild(gefaerbt(u.uWasser, misch([1, 1, 1], nacht, .6)), u, 1.04, .9);
+    flachBild(gefaerbt(u.uDekor, nacht), u, 1.06, 1);
     if (u.uLeucht > 0 && u.uLicht) { const [eng, breit] = lichtBild(u.uLicht, misch(u.uMond, [1, .92, .7], .35)); flachBild(breit, u, 1, u.uLeucht * .16, 'lighter'); flachBild(eng, u, 1, u.uLeucht * .62, 'lighter'); }
+    if (u.uSee) { flachBild(gefaerbt(u.uWasser, u.uNass), u, 1.04, .9); flachBild(glitzer(u.uWasser, null, u.uMond), u, 1.04, .1 + u.uRund * .2, 'lighter'); if (u.uLeucht > 0 && u.uLicht) flachBild(glitzer(u.uWasser, u.uLicht, u.uMond), u, 1.04, klemme(u.uLeucht), 'lighter'); }
   }
   g.restore();
 }
@@ -127,7 +136,7 @@ export function streifenNochmal(n, u) {
     g.save(); g.beginPath(); const mx = (p[0] + q[0] + r[0] + s[0]) / 4, my = (p[1] + q[1] + r[1] + s[1]) / 4; // eine Spur größer, sonst blitzen Nähte
     const nx = r[0] - p[0], ny = r[1] - p[1], nl = Math.hypot(nx, ny) || 1, sx = nx / nl * .5, sy = ny / nl * .5; void mx; void my; g.moveTo(p[0] - sx, p[1] - sy); g.lineTo(q[0] - sx, q[1] - sy); g.lineTo(s[0] + sx, s[1] + sy); g.lineTo(r[0] + sx, r[1] + sy); g.closePath(); g.clip();
     g.transform(ax, ay, bx, by, p[0] - ax * p[2] - bx * p[3], p[1] - ay * p[2] - by * p[3]);
-    const hinten = p[5] > .5, hell = p[4]; g.drawImage(schatten ? riss(c) : gefaerbt(c, [0, 1, 2].map(k => F[k] * min(1.12, hell) * (hinten ? [.93, .83, .7][k] : 1)), 700), 0, 0, 1, 1); g.restore();
+    const hinten = p[5] > .5, hell = p[4]; g.drawImage(schatten ? riss(c) : gefaerbt(hinten && u.uZwei ? u.uUnten : c, [0, 1, 2].map(k => F[k] * min(1.12, hell) * (hinten && !u.uZwei ? [.93, .83, .7][k] : 1)), 700), 0, 0, 1, 1); g.restore();
   }
   g.restore();
 }

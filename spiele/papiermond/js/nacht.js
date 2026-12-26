@@ -7,6 +7,7 @@ import * as Z from './buehne.js';
 import * as Y from './szene.js';
 import * as Pa from './papier.js';
 import * as O from './ueber.js';
+import { nebelBild } from './ort.js';
 import { leinwand, rgb1, weich, misch } from './malen.js';
 
 import { A, $, T, zahl, jetzt, klemme } from './kern.js';
@@ -22,7 +23,7 @@ export function hochMitIhm() {
   zurueck(); A.modus = 'auf'; geistSetzen(null); $('ui').classList.add('weg'); K.plattenspieler(null);
   // Die erste Lage braucht am längsten, dann wird es immer schneller
   const alle = T().tiefe; let nr = 0;
-  const naechste = () => T().tiefe > 0 ? lageAuf(A.ruhe ? 60 : Math.max(210, 620 * .74 ** nr++), naechste) : setTimeout(nachtBeginn, A.ruhe ? 30 : alle ? 260 : 120);
+  const naechste = () => T().tiefe > 0 ? lageAuf(A.ruhe ? 60 : Math.max(120, 780 * .6 ** nr++), naechste) : setTimeout(nachtBeginn, A.ruhe ? 30 : alle ? 340 : 120);
   naechste();
 }
 
@@ -77,7 +78,7 @@ export function nachtZeichnen(dt, echt = dt) {
   // Kamera: vom Blick senkrecht auf den Tisch zum Blick ins Land
   const steigt = a - Math.sin(a * Math.PI) * .08, pendel = ruhe ? 0 : Math.sin((t - N.t2) / 520) * Math.exp(-Math.max(0, t - N.t2) / 900) * (t > N.t2 ? .013 : 0);
   const mx = lerp(b.x, m.mx, a) + pendel * m.my, my = lerp(b.y, m.my, a) - Math.sin(a * Math.PI) * m.r * .35, r = lerp(b.s, m.r, a);
-  const v = { gx: lerp(b.x, m.gx, steigt), gy: lerp(b.y, m.gy, steigt), R: lerp(b.s, m.R, steigt), kipp: a, leucht: an, rund: hell, zeiger: st > 0 && st < 1 ? st : -1, dunkel: lerp(.62, 1, a), zeit: uhr, licht: N.licht, mx, my, r, ox, oy, schein: .42 / Math.sqrt(1 + N.auf.length / 6) };
+  const v = { gx: lerp(b.x, m.gx, steigt), gy: lerp(b.y, m.gy, steigt), R: lerp(b.s, m.R, steigt), kipp: a, leucht: an, rund: hell, zeiger: st > 0 && st < 1 ? st : -1, dunkel: lerp(.5, 1, a), lampe: .5 * (1 - weich(0, .7, a)), zeit: uhr, licht: N.licht, mx, my, r, ox, oy, schein: .42 / Math.sqrt(1 + N.auf.length / 6) };
   Z.leeren(0, 0, 0); Y.hintergrund(v);
   // Das Umland ändert sich nicht mehr, sobald alles steht: einmal malen, dann nur noch zeigen
   const wo = `${m.gx}|${m.gy}|${m.R}|${m.r}|${Z.schaerfe()}`; if (N.wo !== wo) { N.wo = wo; festWeg(N); }
@@ -112,7 +113,7 @@ export function nachtZeichnen(dt, echt = dt) {
     if (!ruhe) Z.wolkeZeichnen('staub', N.stern, { ...bahn, uZeit: uhr / 1000, uStark: an });
   }
   // Der Mond am Faden
-  if (a < .5) { const g = b.s * 2 * bogenJetzt().weit, h = Math.min(1, a * 3); if (a < .3) Pa.unterlage(bogenJetzt(), { x: mx, y: my, s: r }, { a: 1 - h, hoch: a * 4 }); void g; }
+  if (a < .5) { if (a < .3) Pa.unterlage(bogenJetzt(), { x: mx, y: my, s: r }, { a: 1 - a / .3, hoch: a * 4, loch: Math.max(0, 1 - a * 9) }); }
   Z.mond({ uB: Z.tex(N.mond), uLicht: N.licht, uMond: M, uHell: hell, uZeiger: v.zeiger, uKraft: 1, uO: [mx, my], uG: r * 2.08, uDreh: pendel * 1.6, uNacht: a });
   if (a < .35) Pa.liegend(bogenJetzt(), { x: mx, y: my, s: r }, 1, 1 - a / .35);
   if (N.insel && t < N.t1 + 700) { const z = Math.max(0, (t - 180) / (N.t1 + 350)); if (z < 1) { if (!N.fallton) { N.fallton = 1; K.geraeusch('auf', { v: .6, h: .3 }); } const g = r * 2.08; Z.bild(N.insel, mx - g / 2 + Math.sin(z * 6) * 14, my - g / 2 + z * z * H * .5, g, g, { a: 1 - z * z, dreh: z * .5 }); } }
@@ -145,5 +146,9 @@ export function nachtZeichnen(dt, echt = dt) {
 function funkeln(N, x, y, n) { if (A.ruhe) return; const warm = rgb1(N.F.f[0]), hell = rgb1(misch(N.F.l, '#ffffff', .4)); for (let i = 0; i < n; i++) { const w = -Math.PI / 2 + (Math.random() - .5) * 2.7, k = 26 + Math.random() * 62; N.funken.push({ x, y, vx: Math.cos(w) * k, vy: Math.sin(w) * k, t: 0, d: .55 + Math.random() * .65, g: 7 + Math.random() * 9, f: i % 3 ? hell : warm }); } }
 const zielHoehe = () => { const r = $('zaehler').getBoundingClientRect(); return r.height ? r.top + r.height / 2 : 60; };
 function stupsen() { const b = $('zaehler').firstElementChild; if (A.ruhe) return; b.getAnimations?.().forEach(x => x.cancel()); b.animate?.([{ transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); }
-function nebel(l, v, a) { for (const n of l) { const [x, y, k] = Y.punkt(v, n.x, n.y, .05), g = n.r * v.R * 2.9 * k; for (let i = 0; i < 3; i++) Z.bild(Y.hofBild(), x - g / 2 + Math.sin(v.zeit / 2600 + i * 2.1) * g * .1, y - g * .27 - i * g * .05, g, g * .5, { a: a * .6, farbe: [.72, .78, .86] }); } }
+let schwaden = null;
+function nebel(l, v, a) { // drei Bänder je Nebelbank, die langsam aneinander vorbeiziehen
+  if (!l.length || a < .02) return; schwaden ||= [0, 1, 2].map(i => nebelBild(i));
+  for (const n of l) { const [x, y, k] = Y.punkt(v, n.x, n.y, .05), g = n.r * v.R * 2.5 * k; [[.92, -.3], [1.12, -.16], [.8, -.02]].forEach(([b, h], i) => Z.bild(schwaden[i], x - g * b / 2 + Math.sin(v.zeit / 2600 + i * 2.1 + n.x * 5) * g * .09, y + g * h - g * b * .25, g * b, g * b * .5, { a: a * (.62 + i * .1), farbe: [.62 + v.leucht * .25, .7 + v.leucht * .22, .82 + v.leucht * .12] })); }
+}
 

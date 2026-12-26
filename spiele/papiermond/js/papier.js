@@ -45,15 +45,18 @@ export function bogenBauen(tisch, art, tiefe, gr, weit, malen) {
   const z = 320, m = z / 2 / (weit * 1.25), a = leinwand(z, z), h = a.getContext('2d'), riss = leinwand(z, z), r = riss.getContext('2d');
   h.translate(z / 2, z / 2); h.fillStyle = '#04060c'; h.beginPath(); for (const p of G.lagen(tisch.falze, tiefe)) { p.forEach((q, i) => h[i ? 'lineTo' : 'moveTo'](q[0] * m, q[1] * m)); h.closePath(); } h.fill('nonzero');
   r.shadowColor = '#04060c'; r.shadowBlur = z * .035; r.shadowOffsetX = z * 2; r.drawImage(a, -z * 2, 0); // nur der weiche Schatten
-  return { c, riss, scharf: a, weit, tiefe };
+  const still = { falze: tisch.falze.slice(), schnitte: tisch.schnitte.slice() };
+  return { c, riss, scharf: a, weit, tiefe, rueck: () => { const u = papierBild(still, art, tiefe, gr, weit, true, true), g2 = u.getContext('2d'); g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalAlpha = 1; g2.globalCompositeOperation = 'source-atop'; malen?.(g2, gr, gr / 2 / weit); g2.globalCompositeOperation = 'source-over'; return u; } };
 }
-export const bogenWeg = b => { if (b) Z.weg(b.c, b.riss, b.scharf); };
+export const bogenWeg = b => { if (b) Z.weg(b.c, b.riss, b.scharf, b.unten); };
+// Die Unterseite entsteht erst, wenn das Blatt wirklich umgeklappt wird
+export const rueckseite = b => b.unten ||= b.rueck();
 
 // Weicher Schatten unter dem liegenden Blatt, dazu Dunkel in den Löchern
-export function unterlage(b, v, { a = 1, hoch = 0, halb = null } = {}) {
-  const g = v.s * 2 * b.weit * 1.25; if (halb) return;
+export function unterlage(b, v, { a = 1, hoch = 0, loch = 1 } = {}) {
+  const g = v.s * 2 * b.weit * 1.25;
   Z.bild(b.riss, v.x - g / 2 + 4 + hoch * 30, v.y - g / 2 + 10 + hoch * 70, g, g, { a: .82 * a });
-  Z.bild(b.scharf, v.x - g / 2, v.y - g / 2, g, g, { a: .5 * a });
+  if (loch > 0) Z.bild(b.scharf, v.x - g / 2, v.y - g / 2, g, g, { a: .5 * a * loch });
 }
 // Offen liegend, mit sichtbarer Kante aus so vielen Lagen, wie gefaltet ist
 export function liegend(b, v, lagen = 1, a = 1) {
@@ -62,17 +65,17 @@ export function liegend(b, v, lagen = 1, a = 1) {
   Z.bild(b.c, v.x - g / 2, v.y - g / 2, g, g, { a });
 }
 // Mit Klappe in Bewegung. biegung aus rolle() oder schwung()
-export function geklappt(b, v, f, biegung, { stapel = 1, sicht = 1 } = {}) {
-  const w = b.weit * 1.45 + Math.abs(f.d), bild = Z.tex(b.c), schatten = { uB: bild }, von = biegung.von;
+export function geklappt(b, v, f, biegung, { stapel = 1, sicht = 1, a = 1 } = {}) {
+  const w = b.weit * 1.45 + Math.abs(f.d), bild = Z.tex(b.c), unten = Z.tex(rueckseite(b)), schatten = { uB: bild }, von = biegung.von;
   // Schatten des ganzen Blatts auf dem Boden, dann der feste Teil
   let n = zeilen(f, b.weit, -w, von, null, null, v);
-  for (const [k, o] of [[1.6, .2], [.8, .26]]) Z.streifen(feld.subarray(0, n * 8), n, { ...schatten, uSchatten: o, uVers: [4 * k, 9 * k], uBias: 3.4 });
-  const t = max(.7, v.s * .0042); for (let i = min(4, stapel); i > 0; i--) Z.streifenNochmal(n, { uB: bild, uFarbe: [.7, .63, .53, 1], uVers: [i * t * .35, i * t] });
-  Z.streifenNochmal(n, { uB: bild, uFarbe: [1, 1, 1, 1], uFaser: Z.faser() });
+  for (const [k, o] of [[1.6, .2], [.8, .26]]) Z.streifen(feld.subarray(0, n * 8), n, { ...schatten, uSchatten: o * a, uVers: [4 * k, 9 * k], uBias: 3.4 });
+  const t = max(.7, v.s * .0042); if (a === 1) for (let i = min(4, stapel); i > 0; i--) Z.streifenNochmal(n, { uB: bild, uFarbe: [.7, .63, .53, 1], uVers: [i * t * .35, i * t] });
+  Z.streifenNochmal(n, { uB: bild, uFarbe: [1, 1, 1, a] });
   // Klappe: erst ihr Schatten (je höher, desto weiter und weicher), dann sie selbst
   n = zeilen(f, b.weit, von, w, biegung.enge, biegung, v); const s = v.s;
-  for (const [x, y, o, q] of [[.18, .42, .2, 4.2], [.3, .66, .16, 5], [.06, .2, .2, 3.2]]) Z.streifen(feld.subarray(0, n * 8), n, { ...schatten, uSchatten: o * sicht, uVers: [0, 2], uHub: [x * s, y * s], uBias: q });
-  Z.streifenNochmal(n, { uB: bild, uFarbe: [1, 1, 1, 1], uFaser: Z.faser() });
+  for (const [x, y, o, q] of [[.18, .42, .2, 4.2], [.3, .66, .16, 5], [.06, .2, .2, 3.2]]) Z.streifen(feld.subarray(0, n * 8), n, { ...schatten, uSchatten: o * sicht * a, uVers: [0, 2], uHub: [x * s, y * s], uBias: q });
+  Z.streifenNochmal(n, { uB: bild, uFarbe: [1, 1, 1, a], uUnten: unten, uZwei: 1 });
 }
 // Ein ausgeschnittenes Stück: biegt sich, dreht sich, segelt davon. e läuft 0..1
 export function stueck(s, v, e) {

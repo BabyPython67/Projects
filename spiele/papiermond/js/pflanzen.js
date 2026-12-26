@@ -2,6 +2,7 @@
 // Ein Blütenblatt ist eine räumliche Kurve mit Breite. Dieselbe Blüte lässt sich dadurch
 // von der Seite (im Land) und von oben (auf dem Papier) malen und Stück für Stück öffnen.
 import { leinwand, misch, rauschen } from './malen.js';
+import { gesichtVon } from './gesicht.js';
 
 const TAU = Math.PI * 2, { sin, cos, min, max, hypot } = Math;
 
@@ -60,8 +61,9 @@ const ART = [
   { form: 'herz', n: 4, b: .31, auf: [.5, 1.35], innen: { form: 'herz', b: .2, auf: [.3, 1] }, laub: 'gezackt' },
   { form: 'kelch', n: 5, b: .2, auf: [.2, .75], innen: { form: 'spitz', b: .1, auf: [.1, .4] }, laub: 'lanze' },
   { form: 'zunge', n: 3, b: .25, auf: [.7, 2.0], innen: { form: 'spitz', b: .17, auf: [.05, .55] }, laub: 'schwert' },
-  { form: 'schmal', n: 7, b: .12, auf: [.5, 2.05], innen: { form: 'schmal', b: .1, auf: [.25, 1.5] }, laub: 'schild' }];
-export const artVon = land => ART[(land - 1) % ART.length];
+  { form: 'schmal', n: 7, b: .12, auf: [.5, 2.05], innen: { form: 'schmal', b: .1, auf: [.25, 1.5] }, laub: 'schild' },
+  { form: 'spitz', n: 6, b: .15, auf: [.9, 2.15], innen: { form: 'kelch', b: .17, auf: [.12, .5] }, laub: 'gezackt' }];
+export const artVon = land => ART[gesichtVon(land).bluete];
 
 function kraenzeFuer(A, lv, r, f1, f2) {
   const n = A.n + min(3, lv >> 1), l = [{ n, l: r, b: A.b * r * 2.4 * (A.n / n) ** .5, form: A.form, zu: ZU, auf: A.auf, f1, f2 }];
@@ -206,7 +208,7 @@ export let raeumen = () => {}; export const beiRaeumen = f => { raeumen = f; };
 // p: Pflanze aus dem Spielstand. sicht 'seite' oder 'oben'. offen 0..1
 export function pflanzenBild(p, F, land, groesse, sicht, offen = 0, mehr = {}) {
   const q = max(32, Math.ceil(groesse / 24) * 24), i = Math.round(max(0, min(1, offen)) * (STUFEN - 1)), v = sicht === 'seite' && 'bz'.includes(p.art) ? p.id % 4 : 0, lv = p.art === 'b' ? min(6, p.lv) : 0, ruht = p.ruht > 0, st = p.art === 'z' ? (p.paar || 0) % 5 : 0;
-  const k = [p.art, lv, ruht ? 1 : 0, st, v, i, q, sicht, F.f[0], mehr.wach ? 1 : 0].join('|'); let c = vorrat.get(k); if (c) return c;
+  const k = [p.art, lv, ruht ? 1 : 0, st, v, i, q, sicht, F.f[0], gesichtVon(land).bluete, mehr.wach ? 1 : 0].join('|'); let c = vorrat.get(k); if (c) return c;
   if (vorrat.size > 420) { raeumen([...vorrat.values()]); vorrat.clear(); }
   c = leinwand(q, q); const g = c.getContext('2d'); g.translate(q / 2, q / 2); g.scale(q / 2, q / 2); g.lineJoin = 'round'; const o = { F, land, lv, ruht, st, v, px: q / 2, offen: i / (STUFEN - 1), wach: mehr.wach };
   if (sicht === 'oben') { g.scale(.94, .94); oben(g, p.art, o); } else if (p.art === 's') { g.translate(0, .42); g.scale(.86, .74); fuchs(g, o); } else ({ b: kerzeSeite, p: pilzSeite, z: zwillingSeite, k: koeniginSeite, f: falterSeite, u: zaehlSeite, g: gluehSeite })[p.art](g, o);
@@ -215,7 +217,7 @@ export function pflanzenBild(p, F, land, groesse, sicht, offen = 0, mehr = {}) {
 // Wie weit eine Art von oben gesehen reicht, gemessen am fertigen Bild (Anteil der halben Bildbreite)
 const reicht = {};
 function umfang(p, land) {
-  const lv = p.art === 'b' ? min(6, p.lv) : 0, k = p.art + lv + '|' + (p.art === 'b' ? (land - 1) % ART.length : 0); if (reicht[k]) return reicht[k];
+  const lv = p.art === 'b' ? min(6, p.lv) : 0, k = p.art + lv + '|' + (p.art === 'b' ? gesichtVon(land).bluete : 0); if (reicht[k]) return reicht[k];
   const n = 96, c = leinwand(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.translate(n / 2, n / 2); g.scale(n / 2 * .94, n / 2 * .94); g.lineJoin = 'round'; oben(g, p.art, { F: { b: '#222222', bh: '#444444', f: ['#ffffff', '#ffffff'], h: ['#000000', '#222222'], l: '#ffffff' }, land, lv, ruht: false, st: 0, v: 0, px: n / 2, offen: 1 });
   const d = g.getImageData(0, 0, n, n).data, r = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 128) r.push(hypot(x + .5 - n / 2, y + .5 - n / 2)); r.sort((a, b) => a - b); return reicht[k] = max(.4, (r[r.length * .97 | 0] || n / 2) / (n / 2));
 }

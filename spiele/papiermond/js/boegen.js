@@ -27,7 +27,8 @@ export function bogenAuf(art, x) {
 }
 const S = () => sp.S;
 // Geht unten noch etwas weiter, läuft der Bogen dort weich aus
-function rand(b) { const f = () => b.classList.toggle('mehr', b.scrollHeight - b.clientHeight - b.scrollTop > 6); b.onscroll = f; f(); requestAnimationFrame(f); }
+let waechter = null;
+function rand(b) { const f = () => b.classList.toggle('mehr', b.scrollHeight - b.clientHeight - b.scrollTop > 6); b.onscroll = b.onanimationend = f; f(); waechter?.disconnect(); waechter = new ResizeObserver(f); for (const e of [b, ...b.children]) waechter.observe(e); }
 
 // ---------- Drei Bögen Papier zur Wahl ----------
 const NEIGT = [-1.6, .7, 1.5];
@@ -88,7 +89,7 @@ const ARTEN = {
   mond(b, o) { // hängt über dem Land von damals und spielt sein Lied
     const l = G.loecher(G.mondRaster(o, 160)), n = K.notenAus(l), BR = 700, HO = 875, r = BR * .27, my = BR * .31;
     b.innerHTML = kopf(`Nacht ${o.nacht}`) + `<div class="neuland"><canvas class="gross" width="${BR}" height="${HO}"></canvas><div><p class="mitte">Land ${o.land}, ${zahl(o.tau)} Tau, längste Kette ${o.kette}, ${l.length} ${l.length === 1 ? 'Loch' : 'Löcher'}.</p><div class="reihe"><button class="neben" id="lieb"></button><button class="neben" id="bildchen">Bild teilen</button><button class="haupt" id="alle">Alle Monde</button></div></div></div>`;
-    const c = b.querySelector('.gross').getContext('2d'), F = B.FARBEN[(o.land - 1) % 7], bild = sp.mondUeberLand(o, BR, HO), lieb = $('lieb'), zeig = () => { lieb.textContent = o.lieb ? 'Bleibt für immer' : 'Für immer behalten'; }; zeig();
+    const c = b.querySelector('.gross').getContext('2d'), F = B.landFarben(o.land), bild = sp.mondUeberLand(o, BR, HO), lieb = $('lieb'), zeig = () => { lieb.textContent = o.lieb ? 'Bleibt für immer' : 'Für immer behalten'; }; zeig();
     lieb.onclick = () => { o.lieb = o.lieb ? 0 : 1; zeig(); sp.sichern(); }; $('bildchen').onclick = () => sp.teilen(o, `Mein Papiermond aus Nacht ${o.nacht}`); $('alle').onclick = () => bogenAuf('himmel');
     K.wecken(); K.plattenspieler(null); let t0 = 0, pos = 0; const klingt = [], hof = hofBild(); c.drawImage(bild, 0, 0);
     const lauf = t => {
@@ -106,7 +107,7 @@ const ARTEN = {
       s.album.map((o, i) => [o, i]).filter(([o]) => o.land === s.land.nr || o.lieb).reverse().slice(0, 24).forEach(([o, i], n) => m.append(mondKnopf(o, () => { bogenAuf('weiter', { schritt: 2, nr: i }); }, n)));
     } else {
       const probe = { ...s, tag: null, nebel: [], pflanzen: [], land: { ...s.land, nr: s.land.nr + 1, wasser: s.album[w.nr] } };
-      b.innerHTML = kopf('Dein nächstes Land', false) + '<div class="neuland"><div class="ausblick"></div><div><p class="mitte">Welche Eigenheit soll es haben?</p><div class="ausbau">' + s.wahl.eig.map(e => `<button class="kauf wahl" data-e="${e}"><b>${R.EIGENHEITEN[e].name}</b><small>${R.EIGENHEITEN[e].text}</small></button>`).join('') + '</div><div class="reihe"><button class="neben" id="anders">Anderen Mond wählen</button></div></div></div>';
+      b.innerHTML = kopf('Dein nächstes Land', false) + '<div class="neuland"><div class="ausblick"></div><div>' + (R.wasser(probe).um ? '<p class="mitte">In diesem Mond ist mehr Loch als Papier. Darum wird hier das Papier zu Wasser.</p>' : '') + '<p class="mitte">Welche Eigenheit soll es haben?</p><div class="ausbau">' + s.wahl.eig.map(e => `<button class="kauf wahl" data-e="${e}"><b>${R.EIGENHEITEN[e].name}</b><small>${R.EIGENHEITEN[e].text}</small></button>`).join('') + '</div><div class="reihe"><button class="neben" id="anders">Anderen Mond wählen</button></div></div></div>';
       b.scrollTop = 0; b.querySelector('.ausblick').append(sp.neuesLand(probe, s.album[w.nr], 700, 620)); $('anders').onclick = () => bogenAuf('weiter'); for (const q of b.querySelectorAll('.kauf')) q.onclick = () => sp.weiterziehen(w.nr, q.dataset.e);
     }
   },

@@ -64,6 +64,34 @@ test('Überspringen verliert nichts: durchgetippt oder angesehen, der Ertrag ist
     const r = await p.evaluate(() => { const s = papiermond.stand; return { tau: s.tau, nacht: s.nacht, pflanzen: s.pflanzen.map(p => [p.art, p.lv, p.x, p.y]), album: s.album.length }; }); assert.deepEqual(o.fehler, []); await o.x.close(); return r; };
   const [a, b] = await Promise.all([lauf(false), lauf(true)]); assert.deepEqual(b, a);
 });
+test('Umzug: die Szene endet am Tisch des neuen Landes, auch angetippt und ohne Bewegung', { timeout: 120000 }, async () => {
+  for (const art of ['ganz', 'tippen', 'ruhe']) {
+    const o = await seite(390, 844, true, art === 'ruhe' ? { reducedMotion: 'reduce' } : {}), { p, H } = o; await einlegen(o, standWahl(), URL0.replace('tempo=4', 'tempo=2')); await p.waitForSelector('#decke:not([hidden])'); const nr = await p.evaluate(() => papiermond.stand.land.nr);
+    await p.evaluate(async () => { const { A } = papiermond, { spiel } = await import('./js/spiel.js'); spiel.weiterziehen(A.S.album.length - 1, A.S.wahl.eig[0]); }); await p.waitForFunction(() => papiermond.modus === 'umzug' && !document.querySelector('#ankunft').hidden, null, { timeout: 20000 });
+    assert.match(await p.textContent('#ankunft'), new RegExp(`Land ${nr + 1}`)); assert.deepEqual(await ueberlauf(p), []); if (art === 'tippen') await p.touchscreen.tap(200, 500);
+    await H.bereit(); assert.equal(await p.evaluate(() => papiermond.stand.land.nr), nr + 1); assert.ok(await p.locator('#ankunft').isHidden()); assert.ok(await p.locator('#k-tau').isVisible()); await H.warte(700); assert.equal(await p.locator('#bogen.mehr').count(), 0, 'die Papierwahl passt ganz ins Bild'); await H.boegenZu(); await H.bereit(); await H.falten([.8, 0], [-.4, .1]); assert.equal(await p.evaluate(() => papiermond.stand.tisch.falze.length), 1, art + ': danach geht das Spiel weiter'); assert.deepEqual(o.fehler, []); await o.x.close();
+  }
+});
+test('Ein Kauf, der einen Wunsch erfüllt, wird sofort gefeiert', { timeout: 60000 }, async () => {
+  const o = await seite(390, 844, true), { p, H } = o; await einlegen(o, stand(7)); await H.boegenZu(); await H.bereit();
+  const vor = await p.evaluate(() => { const s = papiermond.stand; s.wunsch = s.wunsch.filter(w => w.art !== 'garten'); s.wunsch.unshift({ art: 'garten', ziel: s.pflanzen.length + 1, ist: 0, ok: 0 }); s.tau = 1e9; return s.falze; }); await H.tippen('#k-tau');
+  for (let i = 0; i < 12 && await p.evaluate(v => papiermond.stand.falze === v, vor); i++) await H.tippen('.kauf.kann[data-k="land"]').catch(() => H.tippen(p.locator('.kauf.kann').last()));
+  await p.locator('#feier:not([hidden]) .haupt').waitFor({ timeout: 10000 }); assert.equal(await p.evaluate(() => papiermond.stand.falze), vor + 1); assert.deepEqual(await ueberlauf(p), []); await H.tippen('#feier .haupt'); await H.boegenZu(); await H.bereit(); assert.deepEqual(o.fehler, []); await o.x.close();
+});
+test('Zu teuer: der Knopf sagt, wie viel fehlt, und nimmt nichts', { timeout: 60000 }, async () => {
+  const o = await seite(390, 844, true), { p, H } = o; await einlegen(o, stand(7)); await H.boegenZu(); await H.bereit(); await p.evaluate(() => { papiermond.stand.tau = 1; }); await H.tippen('#k-tau'); const vor = await p.evaluate(() => JSON.stringify([papiermond.stand.tau, papiermond.stand.ausbau])); await H.warte(500); await p.locator('.kauf[aria-disabled]').first().click({ force: true });
+  assert.match(await p.textContent('#bogen'), /Es fehlt|Es fehlen/); assert.equal(await p.evaluate(() => JSON.stringify([papiermond.stand.tau, papiermond.stand.ausbau])), vor); assert.deepEqual(o.fehler, []); await o.x.close();
+});
+test('Was gezeichnet ist, ist auch gemeint: der Kreis genau um eine Blüte trifft sie, in jedem Land', { timeout: 60000 }, async () => {
+  const o = await seite(390, 844, true), { p } = o; await start(o);
+  const l = await p.evaluate(async () => { const { pflanzenBild, obenGroesse } = await import('./js/pflanzen.js'), { landFarben } = await import('./js/bild.js'), l = [], rp = 30;
+    for (const art of 'bpzkfugs') for (const land of art === 'b' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 13] : [1]) for (const lv of art === 'b' ? [0, 3, 6] : [0]) { const P = { art, lv, id: 1, ruht: 0, nr: 1, paar: 1 }, z = obenGroesse(P, land, rp), c = pflanzenBild(P, landFarben(land), land, z, 'oben', 1), n = c.width, d = c.getContext('2d').getImageData(0, 0, n, n).data, r = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 128) r.push(Math.hypot(x - n / 2, y - n / 2) / n * z / rp); r.sort((a, b) => a - b); l.push([art + lv + ' Land ' + land, r[r.length * .97 | 0]]); } return l; });
+  assert.deepEqual(l.filter(([, r]) => !(r > .8 && r < 1.12)), []); assert.deepEqual(o.fehler, []); await o.x.close();
+});
+for (const [w, h] of [[844, 390], [667, 375], [320, 568], [360, 640]]) test(`Alle Knöpfe des Tisches liegen im Bild: ${w}×${h}`, { timeout: 60000 }, async () => {
+  const o = await seite(w, h, true), { p, H } = o; await einlegen(o, stand(7)); await H.boegenZu(); await H.bereit();
+  assert.deepEqual(await p.evaluate(() => ['k-tau', 'k-blatt', 'k-himmel', 'k-menue', 'w-falten', 'w-schneiden', 'k-hoch', 'k-zurueck'].filter(i => { const r = document.getElementById(i).getBoundingClientRect(); return !(r.width > 20 && r.left > -1 && r.top > -1 && r.right < innerWidth + 1 && r.bottom < innerHeight + 1); })), []); assert.deepEqual(o.fehler, []); await o.x.close();
+});
 test('Klang: jede Handlung klingt, nur mit Aufnahmen, und Stumm ist stumm', { timeout: 90000 }, async () => {
   const o = await seite(390, 844, true), { p, H } = o; await p.addInitScript(() => {
     window.klang = []; const s = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { klang.push([this.buffer.duration.toFixed(1), this.loop, a[1]]); return s.apply(this, a); };

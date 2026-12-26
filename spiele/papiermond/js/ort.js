@@ -1,14 +1,17 @@
 // Der Ort: Himmel, Höhenzüge, Boden aus Papierlagen, Büschel, Wolken und Vordergrund.
 import { leinwand, misch, rauschen, faserMuster } from './malen.js';
 import { laubBlatt } from './pflanzen.js';
+import { gesichtVon } from './gesicht.js';
 
 const TAU = Math.PI * 2, { sin, cos, min, max, hypot } = Math;
 
 // Was jeden Ort ausmacht. gelaende: Form der Höhenzüge, busch: was am Boden steht
 export const GESICHT = [
   { grat: 'huegel', busch: 'gras', wolken: 3 }, { grat: 'kuppen', busch: 'schilf', wolken: 4 }, { grat: 'wald', busch: 'farn', wolken: 2 },
-  { grat: 'tafel', busch: 'duerr', wolken: 1 }, { grat: 'inseln', busch: 'seegras', wolken: 4 }, { grat: 'zacken', busch: 'stein', wolken: 3 }, { grat: 'boegen', busch: 'stern', wolken: 5 }];
-export const gesicht = nr => GESICHT[(nr - 1) % GESICHT.length];
+  { grat: 'tafel', busch: 'duerr', wolken: 1 }, { grat: 'inseln', busch: 'seegras', wolken: 4 }, { grat: 'zacken', busch: 'stein', wolken: 3 }, { grat: 'boegen', busch: 'stern', wolken: 5 }, { grat: 'saeulen', busch: 'koralle', wolken: 3 }];
+export const gesicht = nr => { const g = gesichtVon(nr); return { ...GESICHT[g.grat], busch: GESICHT[g.busch].busch }; };
+// Ein Korallenfächer: runde Äste, die sich teilen
+function koralle(g, x, y, w, l, dick, tief, r) { const a = x + cos(w) * l, b = y + sin(w) * l; g.lineWidth = dick; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + cos(w + .3) * l * .5, y + sin(w + .3) * l * .5, a, b); g.stroke(); if (tief) for (const s of [-1, 1]) koralle(g, a, b, w + s * (.32 + r() * .3), l * (.62 + r() * .16), dick * .74, tief - 1, r); else { g.beginPath(); g.arc(a, b, dick * .85, 0, TAU); g.fill(); } }
 
 // ---------- glattes Rauschen ----------
 function gitter(seed) {
@@ -47,6 +50,7 @@ function gratLinie(art, t, l, p) {
   if (art === 'zacken') { const z = x => 1 - 2 * Math.abs((x % 1 + 1) % 1 - .5) * 1; y = z(t * 1.9 + a) * 1.3 - .7 + z(t * 5.3 + b) * .42; }
   if (art === 'inseln') y = max(-.9, sin(t * 5.1 + a) * 1.3 + .25 * sin(t * 13 + b) - .5);
   if (art === 'boegen') y = (1 - ((t * 1.7 + a) % 1 * 2 - 1) ** 2) * 1.25 - .6;
+  if (art === 'saeulen') { const x = t * 5.6 + a, i = Math.floor(x), q = (x - i) * 2 - 1, h = (sin(i * 12.9 + b) * .5 + .5); y = -.75 + (h > .28 ? max(0, 1 - Math.abs(q / (.55 + h * .3)) ** 3.4) * (.55 + h * 1.25) : .06) + .05 * sin(t * 31 + c); }
   return y;
 }
 export function ferne(b, h, F, nr) { // durchsichtig über den Bergen; Bildhöhe entspricht dem Bereich von .3 H bis .75 H
@@ -84,6 +88,22 @@ export function wolkenBild(F, seed, b = 560) {
   return c;
 }
 
+// ---------- Nebel: Bänder aus dünnem Transparentpapier, waagrecht übereinander geschoben ----------
+export function nebelBild(nr, b = 420) {
+  const h = Math.round(b * .5), c = leinwand(b, h), g = c.getContext('2d'), r = rauschen(nr * 53 + 11), z = h * .19, pfad = new Path2D(), n = 4, sp = nr % 2 ? 1 : -1;
+  const reihe = [[.36, .13], [.74, -.1], [.8, .09], [.42, -.12]].map(([l, x], i) => { const halb = b * .47 * l * (.88 + r() * .12), m = b * (.5 + x * sp); return { l: max(b * .03, m - halb), r: min(b * .97, m + halb), y: h * .5 + (i - 2) * z * .96 }; });
+  for (const q of reihe) pfad.roundRect(q.l, q.y, q.r - q.l, z, z / 2);
+  // Kehlen: Wo ein kurzes Band auf ein langes trifft, läuft die Kante weich aus
+  for (let i = 0; i < n - 1; i++) for (const [k, o, y, w] of [[reihe[i], reihe[i + 1], reihe[i + 1].y + 1, -1], [reihe[i + 1], reihe[i], reihe[i].y + z - 1, 1]]) for (const [s, a, e] of [[1, k.r, o.r], [-1, k.l, o.l]]) {
+    const frei = (e - a) * s - z * .5; if (frei < 2) continue; const f = min(frei, z * 1.5), ym = y + w * z * .5; pfad.moveTo(a - s * z * .6, y); // alle im selben Drehsinn, sonst löschen sich Überlappungen aus
+    if (s * w < 0) { pfad.lineTo(a - s * z * .6, ym); pfad.lineTo(a, ym); pfad.quadraticCurveTo(a, y, a + s * f, y); } else { pfad.lineTo(a + s * f, y); pfad.quadraticCurveTo(a, y, a, ym); pfad.lineTo(a - s * z * .6, ym); } pfad.closePath();
+  }
+  g.save(); g.shadowColor = 'rgba(6,12,24,.6)'; g.shadowBlur = b * .02; g.shadowOffsetY = b * .012; g.fillStyle = '#c3cede'; g.fill(pfad); g.restore();
+  g.save(); g.clip(pfad); const v = g.createLinearGradient(0, h * .1, 0, h * .9); v.addColorStop(0, '#f1f5fb'); v.addColorStop(.55, '#b9c6d9'); v.addColorStop(1, '#8395b0'); g.fillStyle = v; g.fillRect(0, 0, b, h); g.globalAlpha = .8; g.fillStyle = faserMuster(g); g.fillRect(0, 0, b, h);
+  g.globalAlpha = 1; for (let i = 1; i < n; i++) { const y = reihe[i].y, q = g.createLinearGradient(0, y - z * .1, 0, y + z * .5); q.addColorStop(0, 'rgba(255,255,255,.4)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, y, b, z * .5); } g.restore();
+  return c;
+}
+
 // ---------- Büschel: acht Bilder nebeneinander ----------
 export function buschBild(F, nr, z = 128) {
   const c = leinwand(z * 8, z), g = c.getContext('2d'), art = gesicht(nr).busch, r = rauschen(nr * 7 + 2);
@@ -94,6 +114,7 @@ export function buschBild(F, nr, z = 128) {
     else if (art === 'farn') { for (let k = 0; k < 4; k++) { const w = (k - 1.5) * .5 + (r() - .5) * .2; laubBlatt(g, 'feder', 0, 1, .5 + r() * .22, -Math.PI / 2 + w, f(), z); } }
     else if (art === 'schilf') { for (let k = 0; k < 6; k++) { const x = (r() - .5) * .3, w = (r() - .5) * .7, l = .5 + r() * .35; halm(x, w, l, .02, f(), .2); if (k < 2 && i % 2) { g.save(); g.translate(x + sin(w) * l * .95, 1 - cos(w) * l * .95); g.rotate(w); g.fillStyle = misch(F.f[0], F.b, .55); g.beginPath(); g.ellipse(0, 0, .03, .1, 0, 0, TAU); g.fill(); g.restore(); } } }
     else if (art === 'duerr') { g.strokeStyle = f(); g.lineCap = 'round'; const ast = (x, y, w, l, d) => { const a = x + sin(w) * l, b = y - cos(w) * l; g.lineWidth = .012 + d * .008; g.beginPath(); g.moveTo(x, y); g.lineTo(a, b); g.stroke(); if (d) for (const s of [-1, 1]) ast(a, b, w + s * (.35 + r() * .35), l * (.6 + r() * .2), d - 1); }; if (i % 2) ast(0, 1, (r() - .5) * .3, .24, 3); else for (let k = 0; k < 7; k++) halm((r() - .5) * .3, (r() - .5) * 1.4, .25 + r() * .25, .014, f(), .8); }
+    else if (art === 'koralle') { g.lineCap = 'round'; for (let k = 0; k < (i % 2 ? 1 : 3); k++) { g.strokeStyle = g.fillStyle = i % 4 === 1 ? misch(f(), F.f[0], .3) : f(); koralle(g, (k - (i % 2 ? 0 : 1)) * .2, 1, -Math.PI / 2 + (r() - .5) * .5, i % 2 ? .27 : .18, i % 2 ? .055 : .042, 2, r); } }
     else if (art === 'seegras') { for (let k = 0; k < 6; k++) { const x = (r() - .5) * .4, l = .4 + r() * .4, s = r() > .5 ? 1 : -1; g.strokeStyle = f(); g.lineWidth = .035; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, 1.02); g.bezierCurveTo(x + s * .12, 1 - l * .35, x - s * .14, 1 - l * .7, x + s * .06, 1 - l); g.stroke(); } }
     else if (art === 'stern') { for (let k = 0; k < 5; k++) { const x = (r() - .5) * .3, w = (r() - .5) * 1.1, l = .3 + r() * .4; halm(x, w, l, .01, f(), .5); g.save(); g.translate(x + sin(w) * l, 1 - cos(w) * l); g.fillStyle = misch(F.f[1], F.bh, .5); for (let e = 0; e < 5; e++) { g.rotate(TAU / 5); g.beginPath(); g.ellipse(0, -.03, .012, .03, 0, 0, TAU); g.fill(); } g.restore(); } }
     else for (let k = 0; k < 8; k++) halm((r() - .5) * .34, (r() - .5) * 1.25, .3 + r() * .42 * (1 - Math.abs(k - 4) * .08), .022, f(), .55);
@@ -112,6 +133,10 @@ export function buschOrte(nr, frei, hoehe) {
     const a = r() * TAU, d = i < 170 ? 1.0 + r() * .06 : 1.1 + r() * 1.7, x = cos(a) * d, y = sin(a) * d; if (d > 1.1 && n(x * 1.4 + 1, y * 1.4 + 1) < .47) continue;
     l.push([x, y, (i < 170 ? .08 : .13) + r() * .09, r() * 8 | 0, r(), 0, hoehe(x, y), r()]);
   }
+  for (let i = 0; i < 46; i++) { // die Stufen vorn, die hochkant das untere Viertel füllen: dichte Gruppen, nach vorn größer
+    const mx = (r() - .5) * 2.5, my = 1.16 + r() ** .8 * 1.5, n = 4 + r() * 6 | 0; if (hypot(mx, my) < 1.14) continue;
+    for (let k = 0; k < n; k++) { const x = mx + (r() - .5) * .3, y = my + (r() - .5) * .07; if (hypot(x, y) > 1.09) l.push([x, y, .1 + (y - 1) * .05 + r() * .1, r() * 8 | 0, r(), 0, hoehe(x, y), r()]); }
+  }
   l.sort((p, q) => p[1] - q[1]); return new Float32Array(l.flat());
 }
 
@@ -125,6 +150,7 @@ export function vordergrund(b, h, F, nr) {
       const seite = r() > .5 ? 1 : 0, x = seite ? b - (r() ** 1.7) * b * .36 : (r() ** 1.7) * b * .36, rand = (Math.abs(x / b - .5) * 2) ** 2.2, y = h * (1.02 - rand * .16), s = k * (.24 + rand * .42 + r() * .16) * (1 - l * .25), w = -Math.PI / 2 + (r() - .5) * .9 + (seite ? -.16 : .16);
       g.save(); g.translate(x, y); g.scale(s, s); const f2 = misch(f, F.bh, r() * .16);
       if (art === 'farn' || (art === 'gras' && i % 4 === 0)) laubBlatt(g, 'feder', 0, 0, 1, w, f2, s); else if (art === 'stern' || art === 'schilf') laubBlatt(g, 'schwert', 0, 0, .95, w, f2, s); else if (art === 'duerr' || art === 'stein') laubBlatt(g, 'gezackt', 0, 0, .7, w, f2, s); else if (art === 'gras' && i % 4 === 1) laubBlatt(g, 'lanze', 0, 0, .8, w, f2, s);
+      else if (art === 'koralle') { g.lineCap = 'round'; g.strokeStyle = g.fillStyle = f2; koralle(g, 0, .05, w, .36, .07, 3, r); }
       else for (let e = 0; e < 4; e++) { const q = w + (e - 1.5) * .22, L = .6 + r() * .4; g.fillStyle = misch(f2, '#000', e * .06); g.beginPath(); g.moveTo(-.035 + e * .02, .05); g.quadraticCurveTo(cos(q) * L * .4, sin(q) * L * .7, cos(q) * L + (e - 1.5) * .08, sin(q) * L); g.quadraticCurveTo(cos(q) * L * .4 + .06, sin(q) * L * .66, .045 + e * .02, .05); g.fill(); }
       g.restore();
     }

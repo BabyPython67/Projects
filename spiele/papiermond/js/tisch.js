@@ -14,7 +14,7 @@ import { sichern } from './spiel.js';
 import * as O from './ueber.js';
 
 let bogen = null, alt = null, lagenJetzt = [], ecken = [], marken = [], loecher = [], weit = 1.04;
-let griff = null, lauf = null, strich = null, stuecke = [], worte = [], funken = [], geist = null, geistZeit = 0, frisch = 0;
+let griff = null, lauf = null, strich = null, stuecke = [], worte = [], funken = [], geist = null, geistZeit = 0, frisch = 0, gelandet = 999, davor = null;
 export const markenJetzt = () => marken, laeuft = () => !!lauf, beschaeftigt = () => !!(griff || strich), bogenJetzt = () => bogen, weitJetzt = () => weit;
 export const darfZurueck = () => !!A.verlauf.length;
 export const geistSetzen = g => { geist = g; geistZeit = 0; };
@@ -46,9 +46,15 @@ export function markenLegen() {
 function durchscheinen(k, gr) { // Wasser und Nebel scheinen durchs Papier, mitgefaltet
   const { S } = A, wa = R.wasser(S); if (!wa && !S.nebel.length) return null;
   let a = leinwand(gr, gr), g = a.getContext('2d'); const m = gr / 2 / weit;
-  if (wa) { const w = Math.round(m * 2.08); g.globalAlpha = .34; g.drawImage(B.wasserBild(S, w, '#3c78a5'), (gr - w) / 2, (gr - w) / 2); g.globalAlpha = 1; }
+  if (wa) { const w = Math.round(m * 2.08); const d = (gr - w) / 2; g.globalAlpha = .36; g.drawImage(B.wasserBild(S, w, '#3c78a5', '#1d4f78'), d, d);
+    const c = leinwand(w, w), h = c.getContext('2d'), z = w * .05; h.lineWidth = w * .0055; h.lineCap = 'round'; h.strokeStyle = '#1b4d77'; h.beginPath(); // Wellen, damit man auch auf buntem Papier sieht, dass es Wasser ist
+    for (let j = 0; j * z < w; j++) for (let i = 0; i * z * 2.2 < w; i++) { if ((i * 7 + j * 5) % 4 > 1) continue; const x = (i + (j % 2) * .5) * z * 2.2, y = j * z; h.moveTo(x, y); h.quadraticCurveTo(x + z * .4, y - z * .42, x + z * .8, y); h.quadraticCurveTo(x + z * 1.2, y - z * .42, x + z * 1.6, y); } h.stroke();
+    h.globalCompositeOperation = 'destination-in'; h.drawImage(B.wasserBild(S, w, '#000000'), 0, 0); g.globalAlpha = .42; g.drawImage(c, d, d); g.globalAlpha = 1; }
   g.translate(gr / 2, gr / 2);
-  for (const n of S.nebel) { const v = g.createRadialGradient(n.x * m, n.y * m, 0, n.x * m, n.y * m, n.r * m); v.addColorStop(0, 'rgba(95,100,115,.62)'); v.addColorStop(.85, 'rgba(95,100,115,.5)'); v.addColorStop(1, 'rgba(95,100,115,0)'); g.fillStyle = v; g.beginPath(); g.arc(n.x * m, n.y * m, n.r * m, 0, 7); g.fill(); }
+  for (const n of S.nebel) { // genau der Kreis, den die Regel meint, darin Nebelbänder
+    const x = n.x * m, y = n.y * m, r = n.r * m, z = r * .3; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = 'rgba(98,108,132,.4)'; g.fill(); g.lineWidth = r * .035; g.strokeStyle = 'rgba(70,80,106,.4)'; g.stroke(); g.clip(); g.fillStyle = 'rgba(70,80,108,.34)';
+    g.beginPath(); [[-.75, .1], [-.3, .5], [.05, .95], [-.55, .7], [-.05, .62]].forEach(([a, b], i) => { g.roundRect(x + a * r, y - r * .78 + i * z * 1.12, b * r + r * .35, z * .62, z * .31); }); g.fill(); g.restore();
+  }
   for (let i = 0; i < k; i++) {
     const f = T().falze[i], b = leinwand(gr, gr), h = b.getContext('2d'); h.translate(gr / 2, gr / 2);
     h.save(); halbe(h, f, m, 1); h.drawImage(a, -gr / 2, -gr / 2);
@@ -155,10 +161,10 @@ function falzFertig(abbruch) {
 export const verlaufAus = t => [...t.falze.slice(t.frei).map((_, i) => ({ ...t, falze: t.falze.slice(0, t.frei + i), schnitte: [], tiefe: t.frei + i })), ...t.schnitte.map((k, i) => ({ ...t, schnitte: t.schnitte.slice(0, i), tiefe: k.tiefe }))].map(o => JSON.stringify(o)); // nach dem Neuladen
 const merken = () => A.verlauf.push(JSON.stringify(T()));
 export function zugFalten(f, rho = .07) {
-  merken(); const vorher = bogen; R.falten(A.S, f); K.geraeusch('falz', { v: .75 });
+  merken(); const vorher = bogen; Pa.rueckseite(vorher); R.falten(A.S, f); K.geraeusch('falz', { v: .75 });
   K.zunge(K.stufe(T().falze.length), { v: .3, weich: .5, in: .1 }); navigator.vibrate?.(12);
   bogen = null; einpassen(); neuMalen(); frisch = 0;
-  lauf = { art: 'druck', bogen: vorher, f, rho, stapel: T().falze.length, t: 0, d: A.ruhe ? 40 : 300, fertig() { Pa.bogenWeg(vorher); } };
+  lauf = { art: 'druck', bogen: vorher, f, rho, stapel: T().falze.length, t: 0, d: A.ruhe ? 40 : 300, fertig() { Pa.bogenWeg(davor?.bogen); davor = { bogen: vorher, f }; } };
   if (T().falze.length >= R.falzeFrei(A.S)) A.werk = 'schneiden'; leiste(); lehre(); if (!A.zeig) sichern();
 }
 function schnittFertig(s) {
@@ -210,8 +216,8 @@ function biegungVon(l) {
 export function tischZeichnen(dt) {
   const { S, blick, ziel } = A, k = 1 - Math.exp(-dt / 90); let ruht = true;
   for (const q of ['x', 'y', 's']) { const d = ziel[q] - blick[q]; if (Math.abs(d) > .2) { blick[q] += d * k; ruht = false; } else blick[q] = ziel[q]; }
-  if (lauf) lauf.t += dt; frisch += dt;
-  if (!A.dreck && ruht && !lauf && !stuecke.length && !worte.length && !funken.length && !geist && frisch > 400) return;
+  if (lauf) { lauf.t += dt; gelandet = 0; } else gelandet += dt; frisch += dt;
+  if (!A.dreck && ruht && !lauf && !stuecke.length && !worte.length && !funken.length && !geist && frisch > 400 && gelandet > 400) return;
   A.dreck = false;
   const v = tischSicht(), F = B.farben(S), mg = Math.max(13, R.radius(S) * blick.s * 1.95), t = T();
   Z.leeren(0, 0, 0); if (ruht) Y.bodenFest(v, 'tisch'); else { Y.hintergrund(v); Y.boden(v); }
@@ -221,12 +227,13 @@ export function tischZeichnen(dt) {
   if (lauf) Pa.geklappt(lauf.bogen, blick, lauf.f, biegungVon(lauf), { stapel: lauf.stapel || 1 });
   else if (g?.f) Pa.geklappt(bogen, blick, g.f, Pa.rolle(bogenRadius(g.a, g.b)), { stapel: 1 + t.tiefe });
   else {
-    Pa.unterlage(bogen, blick);
+    const da = klemme(gelandet / 200); Pa.unterlage(bogen, blick, { a: .55 + .45 * da, loch: da }); // nach dem Klappen kommt das Dunkel sanft in die Löcher
     for (const m of marken) if (imLoch(m)) { // getroffene Blüten leuchten im Loch
       const x = blick.x + m.x * blick.s, y = blick.y + m.y * blick.s, q = mg * 2.6, b = obenGroesse(m.p, S.land.nr, R.radius(S) * blick.s); if (!m.zu) Z.bild(Y.hofBild(), x - q / 2, y - q / 2, q, q, { farbe: rgb1(F.l), a: .75, plus: 1 });
       Z.bild(pflanzenBild(m.p, F, S.land.nr, b * A.P, 'oben', 1), x - b / 2, y - b / 2, b, b, { farbe: m.zu ? [.6, .6, .6] : [1.12, 1.08, 1] });
     }
     Pa.liegend(bogen, blick, lagenJetzt.length);
+    if (davor) { if (da < 1) Pa.geklappt(davor.bogen, blick, davor.f, Pa.rolle(.002), { a: 1 - da }); else { Pa.bogenWeg(davor.bogen); davor = null; } } // was jetzt durchscheint, taucht nach und nach auf
   }
   for (const s of stuecke) { s.t += dt; if (s.t < 1500) Pa.stueck(s, blick, s.t / 1500); else Z.weg(s.c); } stuecke = stuecke.filter(s => s.t < 1500);
 

@@ -14,7 +14,7 @@ export const PAPIERE = {
   seide: { name: 'Seiden\u00adpapier', plus: '+1 Falz', minus: '−1 Schnitt', ab: 1 },
   pack: { name: 'Pack\u00adpapier', plus: '+2 Schnitte', minus: '−1 Falz', ab: 1 },
   samen: { name: 'Samen\u00adpapier', plus: 'dreimal so viele Keime', minus: 'halber Tau', ab: 1 },
-  gold: { name: 'Gold\u00adpapier', plus: 'Kette zählt doppelt', minus: 'nur 1 Schnitt', ab: 2 },
+  gold: { name: 'Gold\u00adpapier', plus: 'Kette zählt doppelt', minus: 'nur 1\u00a0Schnitt', ab: 2 },
   perga: { name: 'Perga\u00adment', plus: 'Licht sickert über den Rand', minus: 'weckt auch leichter', ab: 3 },
   alt: { name: 'Alt\u00adpapier', plus: 'die Falze von gestern sind schon drin', minus: 'nur 1 neuer Falz', ab: 4 },
   loesch: { name: 'Lösch\u00adpapier', plus: 'auch geschlossene Blüten gehen auf', minus: 'und verwelken danach', ab: 5 },

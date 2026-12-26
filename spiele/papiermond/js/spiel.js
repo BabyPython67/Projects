@@ -79,7 +79,7 @@ function standbild(malen) { const c = malen(); schaerfeSetzen(); szenenWechsel()
 export const mondUeberLand = (o, b, h, p = 1) => standbild(() => landschaft(cv, landZu(A.S, o), o, b, h, { p, r: b * .27, my: b * .31, R: b * .5, gy: h * .755 }));
 export const neuesLand = (s, o, b, h, p = 1) => standbild(() => landschaft(cv, s, o, b, h, { p, r: b * .19, my: b * .215, R: b * .45, gy: h * .7, kipp: .62, hell: .55 }));
 export async function teilen(mond, text) {
-  const a = leinwand(1080, 1350), g = a.getContext('2d'), F = B.FARBEN[((mond.land || 1) - 1) % 7]; g.drawImage(mondUeberLand(mond, 1080, 1350), 0, 0);
+  const a = leinwand(1080, 1350), g = a.getContext('2d'), F = B.landFarben(mond.land); g.drawImage(mondUeberLand(mond, 1080, 1350), 0, 0);
   const v = g.createLinearGradient(0, 1060, 0, 1350); v.addColorStop(0, F.h[0] + '00'); v.addColorStop(.75, F.h[0] + 'e6'); g.fillStyle = v; g.fillRect(0, 1060, 1080, 290);
   g.fillStyle = F.l; g.textAlign = 'center'; g.font = '64px Schnitt'; g.fillText(text, 540, 1252, 1000); g.font = `30px ${O.SCHRIFT}`; g.globalAlpha = .85; g.fillText('Papiermond', 540, 1306);
   const b = await new Promise(j => a.toBlob(j, 'image/png')), d = new File([b], 'papiermond.png', { type: 'image/png' });
