@@ -5,7 +5,7 @@ import * as O from './ort.js';
 import * as R from './regeln.js';
 import { farben } from './bild.js';
 import { rgb1, misch } from './malen.js';
-import { pflanzenBild, wuchs, beiRaeumen } from './pflanzen.js';
+import { pflanzenBild, obenGroesse, wuchs, beiRaeumen } from './pflanzen.js';
 
 export const PER = .15, FLACH = .4;
 let W = 1, H = 1, P = 1, teile = null;
@@ -82,7 +82,7 @@ export function pflanzen(l, s, v) {
   const t = teile, F = t.F, mond = rgb1(F.l), hoch = v.kipp ** .8, dunkel = 1 - v.dunkel;
   for (const o of l) {
     const p = o.p, [x, y, k] = punkt(v, p.x, p.y), g = pflanzenGroesse(s, v, p) * k * (o.gr ?? 1), a = o.a ?? 1; if (a < .01 || g < 2) continue;
-    if (v.kipp < .98) Z.bild(pflanzenBild(p, F, t.nr, g * P * .5, 'oben', 1), x - g * .23, y - g * .23 * flach(v), g * .46, g * .46 * flach(v), { a: a * (1 - v.kipp) * (o.matt ?? 1) });
+    if (v.kipp < .98) { const b = obenGroesse(p, t.nr, (v.rp || R.radius(s)) * v.R) * k; Z.bild(pflanzenBild(p, F, t.nr, b * P, 'oben', 1), x - b / 2, y - b / 2 * flach(v), b, b * flach(v), { a: a * (1 - v.kipp) * (o.matt ?? 1) }); }
     if (v.kipp < .02) continue;
     const h = o.hell ?? 0, amb = [.42 + dunkel * .5 + v.rund * .16, .5 + dunkel * .42 + v.rund * .14, .62 + dunkel * .32 + v.rund * .08], ruh = p.ruht > 0 && p.art !== 's' ? .62 : 1, farbe = amb.map((c, i) => c * ruh + h * (.5 + mond[i] * .42));
     Z.bild(schattenBild(), x - g * .3, y - g * .1, g * .6, g * .2, { a: a * .55 * v.kipp });

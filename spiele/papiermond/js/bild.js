@@ -1,7 +1,8 @@
 // Farben der Orte, die Papiere, der Mond und das Wasser aus einem alten Mond.
-import { lagen, schnittBilder, mondRaster } from './geo.js';
+import { gesichtVon } from './gesicht.js';
+import { lagen, lagenMitSeite, schnittBilder, mondRaster, runden } from './geo.js';
 import { wasser } from './regeln.js';
-import { leinwand, misch, faserMuster } from './malen.js';
+import { leinwand, misch, faserMuster, rgb1 } from './malen.js';
 
 export const FARBEN = [ // je Land: Himmel oben/unten, Boden, Boden hell, Wasser, zwei Blütenfarben, Licht
   { h: ['#0a1424', '#1d3a4a'], b: '#12302f', bh: '#2b5a4c', w: '#0d2b45', f: ['#ff8a5c', '#ffc37a'], l: '#ffe2a6' },
@@ -10,8 +11,9 @@ export const FARBEN = [ // je Land: Himmel oben/unten, Boden, Boden hell, Wasser
   { h: ['#1d0f14', '#5c2f33'], b: '#38201f', bh: '#7c4a38', w: '#2a2440', f: ['#ffb03b', '#ffe2a0'], l: '#ffd58c' },
   { h: ['#071a22', '#1f5563'], b: '#113640', bh: '#357a80', w: '#0a2540', f: ['#8fe3d0', '#e8fff4'], l: '#d8fff0' },
   { h: ['#111522', '#4b5470'], b: '#2b3244', bh: '#75809a', w: '#18263f', f: ['#c9a6ff', '#f3e6ff'], l: '#eef0ff' },
-  { h: ['#0a0d1c', '#2b2f6b'], b: '#1a1d47', bh: '#4a4fa0', w: '#0c1a4a', f: ['#ff9ec7', '#fff1d6'], l: '#fff4d2' }];
-export const farben = s => FARBEN[(s.land.nr - 1) % FARBEN.length];
+  { h: ['#0a0d1c', '#2b2f6b'], b: '#1a1d47', bh: '#4a4fa0', w: '#0c1a4a', f: ['#ff9ec7', '#fff1d6'], l: '#fff4d2' },
+  { h: ['#1b0a17', '#6a2c4c'], b: '#3a162c', bh: '#8c4463', w: '#1c2450', f: ['#4fd8c8', '#d8fff2'], l: '#ffdcd2' }];
+export const landFarben = nr => FARBEN[gesichtVon(nr).farbe], farben = s => landFarben(s.land.nr);
 export const PAPIER = { schreib: ['#efe5cf', '#dfd2b6'], seide: ['#f3dfdc', '#e5c7c5'], pack: ['#cfa474', '#b98d5f'], samen: ['#dfe0bd', '#cbcfa1'], gold: ['#e8c35d', '#cfa23b'], perga: ['#ead9ae', '#d8c38f'], alt: ['#d6d3ca', '#c2beb3'], loesch: ['#ecaaa0', '#db9087'], russ: ['#aaa39c', '#8f8880'], noten: ['#eef0e6', '#d5dacd'] };
 
 const TAU = Math.PI * 2;
@@ -21,13 +23,22 @@ export function weg(c, p, m) { c.moveTo(p[0][0] * m, p[0][1] * m); for (let i = 
 // ---- Papier in Faltstufe k ----
 // weit: halbe Kantenlänge des Bilds in Mondradien. Umgeklapptes Papier kann über die alte Scheibe ragen.
 export function weite(falze) { let w = 1; for (let k = 1; k <= falze.length; k++) for (const l of lagen(falze, k)) for (const p of l) w = Math.max(w, Math.abs(p[0]), Math.abs(p[1])); return w * 1.04; }
-export function papierBild(tisch, papier, k, groesse, weit = 1.04, dick = false) {
-  const c = leinwand(groesse, groesse), g = c.getContext('2d'), m = groesse / 2 / weit, [hell, dunkel] = PAPIER[papier] || PAPIER.schreib;
+// Die Rückseite ist ungebleicht: matter und wärmer als die Vorderseite
+const rueckfarbe = f => { const c = rgb1(f), g = c[0] * .36 + c[1] * .5 + c[2] * .14; return `rgb(${[.95, .87, .76].map((k, i) => Math.round((c[i] * .65 + g * .35) * k * 255))})`; };
+// unten: dasselbe gefaltete Blatt von der Unterseite gesehen. Beim Umklappen wird genau diese Seite zur neuen Oberseite.
+export function papierBild(tisch, papier, k, groesse, weit = 1.04, dick = false, unten = false) {
+  const c = leinwand(groesse, groesse), g = c.getContext('2d'), m = groesse / 2 / weit, [hell, dunkel] = PAPIER[papier] || PAPIER.schreib, rueck = rueckfarbe(hell);
   g.translate(groesse / 2, groesse / 2);
-  const lg = lagen(tisch.falze, k);
-  g.fillStyle = hell; g.beginPath(); for (const p of lg) weg(g, p, m); g.fill('nonzero');
-  // jede Lage wirft einen feinen Rand auf die darunter
-  if (lg.length > 1) { g.save(); g.beginPath(); for (const p of lg) weg(g, p, m); g.clip('nonzero'); const n = Math.min(lg.length, 40), st = Math.max(1, Math.floor(lg.length / n)); for (let i = 0; i < lg.length; i += st) { g.beginPath(); weg(g, lg[i], m); g.fillStyle = i % 2 ? dunkel : hell; g.globalAlpha = .1; g.fill(); g.globalAlpha = .22; g.strokeStyle = '#6b4f33'; g.lineWidth = Math.max(1, m * .003); g.stroke(); } g.restore(); }
+  const mitSeite = lagenMitSeite(tisch.falze, k), lg = mitSeite.map(l => l.p); if (unten) mitSeite.reverse();
+  g.fillStyle = mitSeite[0].h !== unten ? rueck : hell; g.beginPath(); for (const p of lg) weg(g, p, m); g.fill('nonzero');
+  if (lg.length > 1) { // Lage für Lage übereinander: jede zeigt ihre Seite und wirft einen Schatten auf die darunter
+    g.save(); g.beginPath(); for (const p of lg) weg(g, p, m); g.clip('nonzero'); const saum = lg.length > 48 ? [[.022, .3]] : [[.075, .07], [.044, .1], [.02, .16]]; g.lineJoin = 'round';
+    mitSeite.forEach(({ p, h }, i) => {
+      const f = new Path2D(); weg(f, p, m); if (i) { g.save(); g.translate(m * .005, m * .012); g.strokeStyle = '#3f270f'; for (const [w, a] of saum) { g.globalAlpha = a; g.lineWidth = m * w; g.stroke(f); } g.restore(); }
+      g.fillStyle = h !== unten ? rueck : hell; g.fill(f); g.strokeStyle = 'rgba(255,250,236,.5)'; g.lineWidth = Math.max(1, m * .005); g.stroke(f);
+    });
+    g.restore();
+  }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop';
   const v = g.createRadialGradient(-m * .4, -m * .5, m * .1, 0, 0, m * 1.25); v.addColorStop(0, 'rgba(255,255,255,.28)'); v.addColorStop(.6, 'rgba(255,255,255,0)'); v.addColorStop(1, 'rgba(70,45,20,.22)');
   g.fillStyle = v; g.fillRect(-m * weit, -m * weit, m * 2 * weit, m * 2 * weit);
@@ -67,7 +78,9 @@ function falzSpuren(falze, i, k) {
   }
   return l;
 }
-export function lochWeg(g, tisch, k, m) { g.beginPath(); for (const s of tisch.schnitte) if (s.tiefe >= k) for (const p of schnittBilder(tisch.falze, s.poly, s.tiefe, k)) weg(g, p, m); }
+const abbilder = new WeakMap(); // je Schnitt die zuletzt gebrauchten Abbilder
+function bilderVon(tisch, s, k) { const o = abbilder.get(s), f = tisch.falze; if (o && o.k === k && o.n === f.length && o.f === f[0] && o.t === s.tiefe) return o.l; const l = schnittBilder(f, runden(s.poly), s.tiefe, k); abbilder.set(s, { k, n: f.length, f: f[0], t: s.tiefe, l }); return l; }
+export function lochWeg(g, tisch, k, m) { g.beginPath(); for (const s of tisch.schnitte) if (s.tiefe >= k) for (const p of bilderVon(tisch, s, k)) weg(g, p, m); }
 
 // Herausgefallene Inseln als Fläche, leicht geweitet: ihr Rand liegt immer in einem Loch
 export function inselBild(raster, groesse) {
@@ -95,7 +108,7 @@ export function mondBild(mond, groesse, raster = null) { // offener Mond, Löche
 }
 // Ein Mond im Gegenlicht, als stilles Bild: dunkles warmes Papier, die Löcher strahlen
 export function miniMond(mond, groesse) {
-  const c = leinwand(groesse, groesse), g = c.getContext('2d'), F = FARBEN[((mond.land || 1) - 1) % FARBEN.length], h = groesse / 2, R = h * .955, raster = mondRaster(mond, 128), kreis = () => { g.beginPath(); g.arc(h, h, R, 0, TAU); g.fill(); };
+  const c = leinwand(groesse, groesse), g = c.getContext('2d'), F = landFarben(mond.land), h = groesse / 2, R = h * .955, raster = mondRaster(mond, 128), kreis = () => { g.beginPath(); g.arc(h, h, R, 0, TAU); g.fill(); };
   const pap = mondBild(mond, groesse, raster), q = pap.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop';
   const v = q.createRadialGradient(h, h, 0, h, h, R); v.addColorStop(0, misch('#a8683a', F.l, .16)); v.addColorStop(.7, misch('#7c4522', F.l, .07)); v.addColorStop(1, '#4a2612'); q.globalCompositeOperation = 'multiply'; q.fillStyle = v; q.fillRect(0, 0, groesse, groesse); q.globalCompositeOperation = 'destination-in'; q.drawImage(mondBild(mond, groesse, raster), 0, 0);
   const l = g.createRadialGradient(h, h, 0, h, h, R); l.addColorStop(0, '#fffdf2'); l.addColorStop(1, misch('#fff3d2', F.l, .5)); g.fillStyle = l; kreis(); g.drawImage(pap, 0, 0);

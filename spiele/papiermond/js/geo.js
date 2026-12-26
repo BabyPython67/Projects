@@ -52,15 +52,16 @@ export function flaeche(p) {
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) s += p[j][0] * p[i][1] - p[i][0] * p[j][1];
   return Math.abs(s) / 2;
 }
-// Papierlagen nach den Falzen, unterste zuerst
-export function lagen(falze, bis = falze.length) {
-  let l = [SCHEIBE];
+// Papierlagen nach den Falzen, unterste zuerst. h: diese Lage zeigt ihre Rückseite
+export const lagen = (falze, bis) => lagenMitSeite(falze, bis).map(l => l.p);
+export function lagenMitSeite(falze, bis = falze.length) {
+  let l = [{ p: SCHEIBE, h: false }];
   for (let i = 0; i < bis; i++) {
     const unten = [], oben = [];
-    for (const p of l) {
+    for (const { p, h } of l) {
       const a = kappen(p, falze[i], 1), b = kappen(p, falze[i], -1);
-      if (a && flaeche(a) > 1e-6) unten.push(a);
-      if (b && flaeche(b) > 1e-6) oben.unshift(b.map(q => spiegeln(falze[i], q)).reverse());
+      if (a && flaeche(a) > 1e-6) unten.push({ p: a, h });
+      if (b && flaeche(b) > 1e-6) oben.unshift({ p: b.map(q => spiegeln(falze[i], q)).reverse(), h: !h });
     }
     l = unten.concat(oben);
   }
@@ -149,6 +150,22 @@ export function glaetten(p, eps) {
   }
   if (md <= eps) return [a, b];
   return glaetten(p.slice(0, mi + 1), eps).slice(0, -1).concat(glaetten(p.slice(mi), eps));
+}
+
+// Nur fürs Auge: Aus den wenigen gespeicherten Punkten wird wieder der weiche Strich der Schere. Echte Ecken bleiben Ecken.
+const weiche = new WeakMap();
+export function runden(poly) {
+  let o = weiche.get(poly); if (o) return o;
+  const p = poly.filter((q, i) => { const v = poly[(i + poly.length - 1) % poly.length]; return Math.hypot(q[0] - v[0], q[1] - v[1]) > 1e-6; }), n = p.length; if (n < 4) { weiche.set(poly, poly); return poly; }
+  const t = p.map((b, i) => { // Richtung und Weite des Bogens an jedem Punkt
+    const a = p[(i + n - 1) % n], c = p[(i + 1) % n], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]], lu = Math.hypot(...u), lv = Math.hypot(...v), dreh = Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]));
+    if (dreh > 1.1) return [0, 0, 0]; const x = u[0] / lu + v[0] / lv, y = u[1] / lu + v[1] / lv, l = Math.hypot(x, y), w = Math.min(lu, lv) * .345 / l; return [x * w, y * w, dreh];
+  });
+  o = []; p.forEach((a, i) => {
+    const k = (i + 1) % n, b = p[k], s = t[i], e = t[k], teile = Math.min(5, Math.ceil((s[2] + e[2]) / .36)); o.push(a);
+    for (let j = 1; j < teile; j++) { const q = j / teile, r = 1 - q, A = r * r * r, B = 3 * r * r * q, C = 3 * r * q * q, D = q * q * q; o.push([0, 1].map(z => A * a[z] + B * (a[z] + s[z]) + C * (b[z] - e[z]) + D * b[z])); }
+  });
+  weiche.set(poly, o); return o;
 }
 
 // Den fertigen Mond ausrechnen. wem[i]: -2 außerhalb, -1 Papier, sonst Nummer des Schnitts.

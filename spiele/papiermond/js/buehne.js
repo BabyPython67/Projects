@@ -54,16 +54,16 @@ const QUELLEN = {
     void main(){
       vec4 ganz=vec4(0.); // von der obersten Lage nach unten, bis nichts mehr durchscheint
       for(float l=uBis;l>=uVon;l-=1.){ float z=(l-uLagen)*uDicke;
-        for(int e=0;e<3;e++){ if(e>0&&(l<.5||uKipp<.02)) break; vec2 g=grund(z-uDicke*.36*float(e)); if(uKipp>.5&&(abs(g.x)>3.38||abs(g.y)>3.38)) continue; float roh=hoehe(g),d=deckung(g,roh,l); if(d<.01) continue;
+        for(int e=0;e<3;e++){ if(e>0&&(l<.5||uKipp<.02)) break; vec2 g=grund(z-uDicke*.36*float(e)); if(uKipp>.5&&g.y<-3.38) continue; float roh=hoehe(g),d=deckung(g,roh,l); if(d<.01) continue;
           d*=mix(1.,smoothstep(3.3,2.35,-g.y),uKipp); vec3 c=e==0?flaeche(g,roh,l):licht(mix(uTief,uGrund,l/uLagen)*.4,g,length(g),true); ganz+=(1.-ganz.a)*d*vec4(c,1.); if(ganz.a>.985) break; }
         if(ganz.a>.985) break; }
       if(ganz.a<.01) discard; ganz.rgb+=(hash(gl_FragCoord.xy)-.5)/200.*ganz.a; o=ganz; }`],
   // Gewölbtes Papier: Punkte kommen fertig berechnet aus papier.js (p.w: Höhe über dem Tisch)
   papier: [`uniform vec2 uWH,uVers,uHub; in vec4 p; in vec4 q; out vec2 v; out vec2 l; out float h; ${NACH} void main(){ v=q.xy; l=q.zw; h=p.w; gl_Position=nach(p.xy+uVers+uHub*p.w,p.z); }`,
-  `uniform sampler2D uB,uFaser; uniform vec4 uFarbe; uniform float uSchatten,uBias; in vec2 v; in vec2 l; in float h; out vec4 o;
+  `uniform sampler2D uB,uFaser,uUnten; uniform vec4 uFarbe; uniform float uSchatten,uBias,uZwei; in vec2 v; in vec2 l; in float h; out vec4 o;
     void main(){ vec2 e=min(v,1.-v); if(min(e.x,e.y)<0.) discard; if(uSchatten>0.){ float t=texture(uB,v,uBias+h*3.).a*smoothstep(0.,.05,min(e.x,e.y)); o=vec4(0.,0.,0.,t*uSchatten/(1.+h*1.6)); return; }
-      vec4 t=texture(uB,v); vec3 c=t.rgb;
-      if(l.y>.5){ vec3 g=mix(c,vec3(dot(c,vec3(.36,.5,.14))),.35)*vec3(.95,.87,.76); vec4 f=texture(uFaser,v*3.1); c=mix(g,g*(.8+.4*f.rgb),f.a*3.); }
+      vec4 t=mix(texture(uB,v),texture(uUnten,v),step(.5,l.y)*uZwei); vec3 c=t.rgb;
+      if(l.y>.5&&uZwei<.5){ vec3 g=mix(c,vec3(dot(c,vec3(.36,.5,.14))),.35)*vec3(.95,.87,.76); vec4 f=texture(uFaser,v*3.1); c=mix(g,g*(.8+.4*f.rgb),f.a*3.); }
       c*=min(l.x,1.04); c+=t.a*max(0.,l.x-1.04)*.12; o=vec4(c*uFarbe.rgb,t.a)*uFarbe.a; }`],
   // Der Mond im Gegenlicht
   mond: [`uniform vec2 uWH,uO; uniform float uG,uDreh; in vec2 a; out vec2 v; out vec2 m; ${NACH} void main(){ v=a; m=(a*2.-1.)*1.04; float c=cos(uDreh),s=sin(uDreh); vec2 d=(a-.5)*uG; gl_Position=nach(uO+vec2(d.x*c-d.y*s,d.x*s+d.y*c),1.); }`,
@@ -147,7 +147,7 @@ function daten(b, h, d, halb) {
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   return t;
 }
-export const feld = (n, f) => ohne ? E.feld(n, f) : daten(n, n, f, true); // zwei Gleitkommawerte je Punkt
+export function feld(n, f) { if (ohne) return E.feld(n, f); const t = daten(n, n, f, true); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.MIRRORED_REPEAT); return t; } // zwei Gleitkommawerte je Punkt; am Rand gespiegelt, damit die Welt nicht aufhört
 export function tex(c, { kachel = false, klein = true } = {}) { if (ohne) return E.tex(...arguments); // Leinwand -> Textur, gemerkt
   let t = texturen.get(c); if (t) return t;
   t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);

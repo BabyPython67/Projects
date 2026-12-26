@@ -3,8 +3,9 @@ import * as G from './geo.js';
 import * as R from './regeln.js';
 import * as B from './bild.js';
 import * as K from './klang.js';
-import { leinwand, rauschen, rgb, faserMuster } from './malen.js';
+import { leinwand, faserMuster } from './malen.js';
 import { stapelSzene } from './stapel.js';
+import { dingMalen } from './vergleich.js';
 import { A, $, esc, klemme } from './kern.js';
 import { sichern } from './spiel.js';
 
@@ -20,7 +21,7 @@ function buehne(f, malen) {
     g.setTransform(P, 0, 0, P, 0, 0); malen(g, t - t0); requestAnimationFrame(bild);
   }; requestAnimationFrame(bild);
 }
-const lage = () => A.quer ? { cx: A.W * .27, y0: A.H * .84 } : { cx: A.W / 2, y0: A.H * .58 };
+const lage = () => A.quer ? { x0: A.W * .02, x1: A.W * .56, y0: A.H * .84 } : { x0: 0, x1: A.W, y0: A.H * .58 };
 
 export function feiern(liste, danach) {
   $('morgen').hidden = true; if (!liste?.length) return danach(); const { S } = A, l = liste.slice(), f = $('feier'); let n = S.falze - l.length;
@@ -34,47 +35,62 @@ export function feiern(liste, danach) {
   eins();
 }
 
-// ---------- Die Ankunft: ein Mond, geformt aus allen Monden, die du geschnitten hast ----------
-// Wo oft Löcher waren, liegt helles Hochland, wo selten, dunkle Ebenen
-const Q = 150; // so fein wird gezählt, gezeichnet wird weich vergrößert
-const VERLAUF = [[0, 26, 20, 38], [.28, 92, 66, 62], [.55, 196, 154, 102], [.8, 250, 222, 166], [1, 255, 250, 232]];
-const farbe = (() => { const l = new Uint8Array(1024 * 3); let e = 1; for (let i = 0; i < 1024; i++) { const v = i / 1023; while (VERLAUF[e][0] < v) e++; const p = VERLAUF[e - 1], q = VERLAUF[e], m = (v - p[0]) / (q[0] - p[0]); for (let k = 0; k < 3; k++) l[i * 3 + k] = p[k + 1] + (q[k + 1] - p[k + 1]) * m; } return l; })();
-function mondFormer(N) {
-  const D = new Float32Array(Q * Q), T = new Float32Array(Q * Q * 3), hoch = new Float32Array(N * N), c = leinwand(N, N), g = c.getContext('2d'), bild = g.createImageData(N, N), d = bild.data, h = N / 2, korn = rauschen(11), sonne = new Float32Array(N * N), fein = new Float32Array(N * N); let n = 0;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, a = (x - h) / (h - 3), b = (y - h) / (h - 3), r2 = a * a + b * b; if (r2 >= 1) continue; sonne[i] = .2 + .84 * Math.max(0, a * .3 - b * .24 + Math.sqrt(1 - r2) * .92) ** .75; fein[i] = .56 + (korn() - .5) * .035; d[i * 4 + 3] = Math.min(255, (1 - Math.sqrt(r2)) * h * 200); }
-  const glaetten = q => { const z = new Float32Array(q.length); for (let y = 1; y < Q - 1; y++) for (let x = 1; x < Q - 1; x++) { const i = y * Q + x; z[i] = (q[i] * 4 + (q[i - 1] + q[i + 1] + q[i - Q] + q[i + Q]) * 2 + q[i - Q - 1] + q[i - Q + 1] + q[i + Q - 1] + q[i + Q + 1]) / 16; } return z; };
-  return {
-    c, dazu(m) { const r = G.mondRaster(m, Q).wem, f = rgb(B.FARBEN[(m.land - 1) % B.FARBEN.length].f[1]); n++; for (let i = 0; i < Q * Q; i++) if (r[i] >= 0) { D[i]++; T[i * 3] += f[0]; T[i * 3 + 1] += f[1]; T[i * 3 + 2] += f[2]; } },
-    malen() {
-      let w = glaetten(D); for (let k = 0; k < Math.min(2, n / 60 | 0); k++) w = glaetten(w);
-      let s = 0, q = 0, z = 0; for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) if ((x - Q / 2) ** 2 + (y - Q / 2) ** 2 < Q * Q * .22) { const v = w[y * Q + x]; s += v; q += v * v; z++; }
-      const mitte = s / z, mal = .25 / Math.sqrt(Math.max(1e-3, q / z - mitte * mitte)), k = Q / N;
-      for (let y = 0; y < N; y++) { const v = Math.min(Q - 1.01, y * k), j = (v | 0) * Q, b = v - (v | 0); for (let x = 0; x < N; x++) { const u = Math.min(Q - 1.01, x * k), o = j + (u | 0), a = u - (u | 0), e = .5 + ((w[o] * (1 - a) + w[o + 1] * a) * (1 - b) + (w[o + Q] * (1 - a) + w[o + Q + 1] * a) * b - mitte) * mal; hoch[y * N + x] = e < 0 ? 0 : e > 1 ? 1 : e; } }
-      for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) {
-        const i = y * N + x; if (!sonne[i]) continue; const o = i * 4, l = (fein[i] + .44 * hoch[i] + 1.15 * ((hoch[i + 2] - hoch[i - 2]) * .55 + (hoch[i + N * 2] - hoch[i - N * 2]) * .6)) * sonne[i], e = l < 0 ? 0 : l > 1 ? 1 : l, f = (e * 1023 | 0) * 3, g0 = ((y * k) | 0) * Q + ((x * k) | 0), m = D[g0], t = m ? .2 * e : 0, r = 1 - t, u = m ? t / m : 0;
-        d[o] = farbe[f] * r + T[g0 * 3] * u; d[o + 1] = farbe[f + 1] * r + T[g0 * 3 + 1] * u; d[o + 2] = farbe[f + 2] * r + T[g0 * 3 + 2] * u;
-      }
-      g.putImageData(bild, 0, 0);
-    }
-  };
+// ---------- Die Ankunft: ein Mond, zusammengesetzt aus allen Monden, die du geschnitten hast ----------
+// Jede Nacht fliegt als beleuchteter Papiermond heran und legt sich wie eine Schuppe auf die Kugel, von der Mitte
+// in einer Spirale nach außen. Alle bleiben zu erkennen, auch am Rand, wo die Kugel sie schräg stellt.
+const lerp = (a, b, t) => a + (b - a) * t, sanft = t => t * t * (3 - 2 * t), raus = t => 1 - (1 - t) ** 3, WINKEL = Math.PI * (3 - Math.sqrt(5)), FLUG = 1100;
+function schuppen(alle) {
+  const n = alle.length, groesse = Math.min(.46, Math.sqrt(2 / n) * 1.16);
+  return { groesse, l: alle.map((m, i) => { const z = 1 - (i + .5) / n * .94, r = Math.sqrt(1 - z * z) * (1 - groesse * .1), w = i * WINKEL; return { m, w, x: r * Math.cos(w), y: r * Math.sin(w), z: Math.max(.24, z), ab: Math.pow(i / n, .72), bild: null }; }) };
 }
 export function finale(danach) {
-  const { S } = A, f = $('feier'), alle = S.album.slice().sort((x, y) => x.nacht - y.nacht), F = B.farben(S), former = mondFormer(340), bauen = Math.max(2500, Math.min(9500, alle.length * 190)), sterne = Array.from({ length: 260 }, () => [Math.random(), Math.random(), .4 + Math.random() ** 4 * 1.6, Math.random()]);
-  uhren.forEach(clearTimeout); uhren = []; f.classList.add('ende'); f.hidden = false; f.innerHTML = '<canvas></canvas><div class="feiertext"><p class="nacht"></p><h2></h2><p class="satz"></p><button class="haupt" hidden>Weiter</button></div>';
-  const wort = f.querySelector('.nacht'), start = A.ruhe ? 0 : DAUER + 500; let i = 0, klang = 0, gemalt = -1e3, neu = false, da = false, muster = null;
+  const { S } = A, f = $('feier'), alle = S.album.slice().sort((x, y) => x.nacht - y.nacht), F = B.farben(S), { l, groesse } = schuppen(alle), bauen = Math.max(2600, Math.min(11000, alle.length * 150)), sterne = Array.from({ length: 260 }, () => [Math.random(), Math.random(), .4 + Math.random() ** 4 * 1.6, Math.random()]);
+  uhren.forEach(clearTimeout); uhren = []; f.classList.add('ende'); f.classList.remove('da'); f.hidden = false; f.innerHTML = '<canvas></canvas><p class="nacht"></p><div class="feiertext"><h2></h2><p class="satz"></p><button class="haupt" hidden>Weiter</button></div>';
+  const wort = f.querySelector('.nacht'), start = A.ruhe ? 0 : DAUER + 500, los = start + 1700; let gelegt = 0, klang = 0, vorn = 0, fertig = 0, da = false, muster = null, kugel = null, masse = 0;
   if (!A.ruhe) { K.geraeusch('hoch', { v: .8, in: .3 }); spaeter(() => K.grosserFalz(42), 1120); }
+  f.onpointerdown = () => { if (!da) vorn = 1; }; // ein Tipp legt den Rest auf einmal
+  const bild = o => o.bild ||= B.miniMond(o.m, Math.round(Math.max(72, Math.min(230, groesse * masse * 2.1))));
+  // Eine Schuppe an ihrem Platz, x und y von -1 bis 1, schräg gestellt wie die Kugel dort
+  const legen = (g, o, x, y, r, kipp, a = 1) => { const q = groesse * r; g.save(); g.translate(x, y); g.rotate(o.w); g.scale(kipp, 1); g.rotate(-o.w); g.globalAlpha = a; g.shadowColor = '#1a0a04b0'; g.shadowBlur = q * .22; g.shadowOffsetY = q * .05; g.drawImage(bild(o), -q, -q, q * 2, q * 2); g.restore(); };
   buehne(f, (g, t) => {
-    const { W, H } = A, o = lage(), u = A.ruhe ? 1 : klemme((t - start) / 1500), flug = u * u * (3 - 2 * u); if (da && t - da > 1500 && A.ruhe) return;
-    if (flug < 1) { const z = 1 + flug * flug * 5; g.save(); if (flug > 0) { const x = o.cx + Math.min(W * .3, 170) * .8, y = o.y0 * .5; g.translate(x, y); g.scale(z, z); g.translate(-x, -y); } stapelSzene(g, W, H, F, 42, Math.min(t, DAUER), { ...o, ruhe: A.ruhe }); g.restore(); if (!flug) return; }
-    // Oben der Mond, von unten läuft der Papierturm auf ihn zu
-    const R0 = Math.min(W, H) * (A.quer ? .36 : .37), R1 = R0 * (.12 + .88 * flug) * (1 + .012 * Math.sin(t / 2600)), mx = A.quer ? W * .27 : W / 2, my = A.quer ? H * .46 : H * .31; g.globalAlpha = flug;
-    const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#02040b'); v.addColorStop(1, '#0a1226'); g.fillStyle = v; g.fillRect(0, 0, W, H); for (const [x, y, k, q] of sterne) { g.globalAlpha = flug * (.35 + .5 * Math.abs(Math.sin(t / 1400 + q * 9))); g.fillStyle = '#fff'; g.beginPath(); g.arc(x * W, y * H, k, 0, 7); g.fill(); }
-    g.globalAlpha = flug; const boden = H + 20, bu = Math.min(W * .34, 250), bo = 5; g.save(); g.beginPath(); g.moveTo(mx - bu / 2, boden); g.lineTo(mx - bo / 2, my + R1 * .97); g.lineTo(mx + bo / 2, my + R1 * .97); g.lineTo(mx + bu / 2, boden); g.closePath(); g.clip(); const p = g.createLinearGradient(mx - bu / 2, 0, mx + bu / 2, 0); p.addColorStop(0, '#6d5a3c'); p.addColorStop(.55, '#cdb888'); p.addColorStop(1, '#8f7a52'); g.fillStyle = p; g.fillRect(0, my, W, H); g.fillStyle = '#3b2a12'; for (let k = 1; k < 90; k++) { const y = my + R1 * .97 + (boden - my - R1) * (k / 90) ** 2.4; g.globalAlpha = flug * .4; g.fillRect(0, y, W, .6 + (k / 90) ** 3 * 2.2); } g.globalAlpha = flug; const sch = g.createLinearGradient(0, my + R1, 0, H); sch.addColorStop(0, '#fff3d855'); sch.addColorStop(.3, '#0000'); sch.addColorStop(1, '#02040bdd'); g.fillStyle = sch; g.fillRect(0, my, W, H); g.restore();
-    const fertig = A.ruhe ? 1 : klemme((t - start - 1300) / bauen), bis = Math.round(fertig * alle.length); for (let k = 0; i < bis && k < 5; k++, i++) { former.dazu(alle[i]); neu = true; if (t - klang > 230) { klang = t; K.notenAus(G.loecher(G.mondRaster(alle[i], 96))).slice(0, 5).forEach((n, j) => K.zunge(n.m, { v: .2, x: n.x, in: j * .05, weich: .4 })); } }
-    if (neu && (t - gemalt > 110 || i >= alle.length)) { neu = false; gemalt = t; former.malen(); wort.textContent = `Nacht ${alle[i - 1].nacht}`; }
-    const hof = g.createRadialGradient(mx, my, R1 * .8, mx, my, R1 * 2.3), kraft = .25 + .75 * i / Math.max(1, alle.length); hof.addColorStop(0, `rgba(255,226,170,${.5 * kraft})`); hof.addColorStop(1, 'rgba(255,232,186,0)'); g.fillStyle = hof; g.fillRect(mx - R1 * 2.4, my - R1 * 2.4, R1 * 4.8, R1 * 4.8);
-    g.fillStyle = '#2a2130'; g.beginPath(); g.arc(mx, my, R1 * .992, 0, 7); g.fill(); g.imageSmoothingQuality = 'high'; g.drawImage(former.c, mx - R1, my - R1, R1 * 2, R1 * 2);
-    g.save(); g.beginPath(); g.arc(mx, my, R1, 0, 7); g.clip(); g.globalAlpha = flug * .4; g.fillStyle = muster ||= faserMuster(g); g.fillRect(mx - R1, my - R1, R1 * 2, R1 * 2); g.restore(); g.globalAlpha = 1;
-    if (i >= alle.length && !da) { da = t; K.grosserFalz(42); wort.textContent = ''; f.querySelector('h2').textContent = 'Dein Papier reicht bis zum Mond.'; f.querySelector('.satz').innerHTML = '42 Falze, 439.805 Kilometer. Und der Mond, bei dem du ankommst, ist aus den Monden gemacht, die du unterwegs geschnitten hast.<br>Dahinter geht es weiter.'; f.classList.add('da'); const b = f.querySelector('button'); b.hidden = false; S.ende = 1; sichern(); b.onclick = () => { f.classList.remove('ende', 'da'); danach(); }; }
+    const { W, H, P } = A, L = lage(), u = A.ruhe ? 1 : klemme((t - start) / 1700), flug = sanft(u); if (da && A.ruhe && t - da > 1500) return;
+    // Erst groß in der Mitte, zum Schluss rückt er zur Seite und macht Platz für die Worte
+    const seite = fertig ? sanft(A.ruhe ? 1 : klemme((t - fertig - 1100) / 1500)) : 0, mitte = { x: W / 2, y: H * (A.quer ? .455 : .4), r: Math.min(W, H) * (A.quer ? .395 : .43) }, ziel = A.quer ? { x: W * .27, y: H * .48, r: Math.min(W * .235, H * .42) } : { x: W / 2, y: H * .31, r: Math.min(W * .42, H * .26) };
+    const mond = { x: lerp(mitte.x, ziel.x, seite), y: lerp(mitte.y, ziel.y, seite), r: lerp(mitte.r, ziel.r, seite) }, neu = Math.ceil(Math.max(mitte.r, ziel.r) * Math.min(1.6, P)); if (neu !== masse) { masse = neu; kugel = null; gelegt = 0; for (const o of l) o.bild = null; }
+    // Während der Turm noch wächst, werden die Bilder vorbereitet
+    const offen = l.find(o => !o.bild); if (offen) bild(offen);
+    // Vom gefalteten Blatt aus geht es auf den Mond zu, der daneben hängt
+    const platz = L.x1 - L.x0, klein = { x: L.x0 + platz * .74, y: L.y0 * (1 - .56 * 3.844e8 / R.dicke(42)), r: Math.min(platz, H) * .083 };
+    if (flug < 1) { const r = klein.r * (mond.r / klein.r) ** flug, x = lerp(klein.x, mond.x, flug), y = lerp(klein.y, mond.y, flug), z = r / klein.r; g.save(); g.translate(x, y); g.scale(z, z); g.translate(-klein.x, -klein.y); stapelSzene(g, W, H, F, 42, Math.min(t, DAUER), { ...L, ruhe: A.ruhe }); g.restore(); if (!flug) return; Object.assign(mond, { x, y, r }); }
+    g.globalAlpha = klemme(flug * 1.6 - .6); const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#02040b'); v.addColorStop(1, '#0a1226'); g.fillStyle = v; g.fillRect(0, 0, W, H); const klar = g.globalAlpha;
+    for (const [x, y, k, q] of sterne) { g.globalAlpha = klar * (.35 + .5 * Math.abs(Math.sin(t / 1400 + q * 9))); g.fillStyle = '#fff'; g.beginPath(); g.arc(x * W, y * H, k, 0, 7); g.fill(); }
+    turm(g, W, H, mond, klar);
+    // Der Mond selbst und sein Schein: Er wird mit jeder Nacht heller
+    const voll = gelegt / Math.max(1, l.length), auf = fertig ? raus(klemme((t - fertig) / 1300)) : 0, atem = 1 + .012 * Math.sin(t / 2600), kraft = (.22 + .4 * voll + .38 * auf) * atem, hof = g.createRadialGradient(mond.x, mond.y, mond.r * .8, mond.x, mond.y, mond.r * 2.4);
+    hof.addColorStop(0, `rgba(255,222,160,${.6 * kraft})`); hof.addColorStop(.4, `rgba(255,206,140,${.2 * kraft})`); hof.addColorStop(1, 'rgba(255,206,140,0)'); g.globalAlpha = klar; g.fillStyle = hof; g.fillRect(mond.x - mond.r * 2.4, mond.y - mond.r * 2.4, mond.r * 4.8, mond.r * 4.8);
+    dingMalen(g, 'mond', F, mond.x, mond.y + mond.r, mond.r * 2, 1, '', klar);
+    const zeit = vorn ? 1e9 : t - los, jetzt = A.ruhe ? l.length : l.findIndex(o => o.ab * bauen + FLUG > zeit), bis = jetzt < 0 ? l.length : jetzt, k = masse;
+    if (!kugel) { kugel = leinwand(k * 2.12, k * 2.12); }
+    if (gelegt < bis) { const q = kugel.getContext('2d'), m = k * 1.06; for (let n = 0; gelegt < bis && n < (A.ruhe || vorn ? 12 : 4); n++, gelegt++) { const o = l[gelegt]; legen(q, o, m + o.x * k, m + o.y * k, k, o.z); } wort.textContent = `Nacht ${l[gelegt - 1].m.nacht}`; if (t - klang > 230) { klang = t; K.notenAus(G.loecher(G.mondRaster(l[gelegt - 1].m, 96))).slice(0, 5).forEach((n, j) => K.zunge(n.m, { v: .2, x: n.x, in: j * .05, weich: .4 })); } }
+    if (klar === 1) { const r = mond.r * 1.06; g.globalAlpha = 1; g.drawImage(kugel, mond.x - r, mond.y - r, r * 2, r * 2); }
+    // Zum Rand hin wird die Kugel dunkler, links oben trifft sie das Licht
+    g.save(); g.beginPath(); g.arc(mond.x, mond.y, mond.r * 1.004, 0, 7); g.clip(); const s = g.createRadialGradient(mond.x - mond.r * .28, mond.y - mond.r * .3, mond.r * .1, mond.x, mond.y, mond.r * 1.02); s.addColorStop(0, `rgba(255,240,205,${.1 + .22 * auf})`); s.addColorStop(.45, 'rgba(120,60,20,0)'); s.addColorStop(.82, `rgba(40,16,10,${.3 - .1 * auf})`); s.addColorStop(1, `rgba(20,8,12,${.72 - .22 * auf})`); g.globalAlpha = klar; g.fillStyle = s; g.fillRect(mond.x - mond.r * 1.1, mond.y - mond.r * 1.1, mond.r * 2.2, mond.r * 2.2);
+    if (auf) { const w = g.createRadialGradient(mond.x, mond.y, 0, mond.x, mond.y, mond.r); w.addColorStop(0, '#fff3d0'); w.addColorStop(.6, '#ffd994'); w.addColorStop(1, '#d88a4a'); g.globalCompositeOperation = 'overlay'; g.globalAlpha = auf * .62; g.fillStyle = w; g.fillRect(mond.x - mond.r * 1.1, mond.y - mond.r * 1.1, mond.r * 2.2, mond.r * 2.2); g.globalCompositeOperation = 'source-over'; }
+    g.globalAlpha = klar * .3; g.fillStyle = muster ||= faserMuster(g); g.fillRect(mond.x - mond.r, mond.y - mond.r, mond.r * 2, mond.r * 2); g.restore(); g.globalAlpha = 1;
+    // Was gerade heranfliegt
+    if (!A.ruhe && !vorn && zeit > 0) for (let i = gelegt; i < l.length; i++) { const o = l[i], q = (zeit - o.ab * bauen) / FLUG; if (q < 0) break; const e = sanft(klemme(q)), w = o.w * .37 + 1, fern = 1.55 + (i % 5) * .12, x = lerp(Math.cos(w) * fern, o.x, e), y = lerp(Math.sin(w) * fern * .9, o.y, e) - Math.sin(e * Math.PI) * .16, gross = 1 + (1 - e) * 1.1 + Math.sin(e * Math.PI) * .5; legen(g, o, mond.x + x * mond.r, mond.y + y * mond.r, mond.r * gross, lerp(1, o.z, e * e), klemme(q * 4)); }
+    if (gelegt >= l.length && !fertig && klar === 1) { fertig = t; K.grosserFalz(42); wort.classList.add('weg'); }
+    if (fertig && !da && (A.ruhe || t - fertig > 2300)) {
+      da = t || 1; f.querySelector('h2').textContent = 'Dein Papier reicht bis zum Mond.'; f.querySelector('.satz').innerHTML = '42 Falze, 439.805 Kilometer. Und der Mond, bei dem du ankommst, ist aus den Monden gemacht, die du unterwegs geschnitten hast.<br>Dahinter geht es weiter.';
+      f.classList.add('da'); const b = f.querySelector('button'); b.hidden = false; S.ende = 1; sichern(); b.onclick = () => { f.onpointerdown = null; f.classList.remove('ende', 'da'); danach(); };
+    }
   });
+}
+// Das gefaltete Blatt, von unten gesehen: ein Papierturm, der bis an den Mond reicht
+function turm(g, W, H, m, a) {
+  const oben = m.y + m.r * .97, unten = H + 20, bu = Math.min(W * .3, 230), bo = 5, seite = (y, v) => m.x + v * lerp(bo, bu, (y - oben) / (unten - oben)) / 2; g.save(); g.globalAlpha = a;
+  const flaeche = (l, r, f) => { g.fillStyle = f; g.beginPath(); g.moveTo(seite(oben, l), oben); g.lineTo(seite(oben, r), oben); g.lineTo(seite(unten, r), unten); g.lineTo(seite(unten, l), unten); g.fill(); };
+  flaeche(-1, 1, '#c9b285'); flaeche(.45, 1, '#f3e4bf'); g.beginPath(); g.moveTo(seite(oben, -1), oben); g.lineTo(seite(oben, 1), oben); g.lineTo(seite(unten, 1), unten); g.lineTo(seite(unten, -1), unten); g.clip();
+  g.strokeStyle = '#5d4522'; for (let k = 1; k < 60; k++) { const q = (k / 60) ** 2.3, y = oben + (unten - oben) * q; g.globalAlpha = a * (.12 + (k * 7 % 5) * .06); g.lineWidth = .6 + q * 2; g.beginPath(); g.moveTo(seite(y, -1), y); g.lineTo(seite(y, .45), y); g.lineTo(seite(y, 1), y - (unten - y + 60) * .03 * q); g.stroke(); }
+  g.globalAlpha = a * .5; g.fillStyle = faserMuster(g); g.fillRect(0, oben, W, H); g.globalAlpha = a; const d = g.createLinearGradient(0, oben, 0, H); d.addColorStop(0, 'rgba(5,9,22,0)'); d.addColorStop(.45, 'rgba(5,9,22,.72)'); d.addColorStop(1, 'rgba(5,9,22,.96)'); g.fillStyle = d; g.fillRect(0, oben, W, H); g.restore();
 }

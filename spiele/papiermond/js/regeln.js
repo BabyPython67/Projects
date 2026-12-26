@@ -14,7 +14,7 @@ export const PAPIERE = {
   seide: { name: 'Seiden\u00adpapier', plus: '+1 Falz', minus: '−1 Schnitt', ab: 1 },
   pack: { name: 'Pack\u00adpapier', plus: '+2 Schnitte', minus: '−1 Falz', ab: 1 },
   samen: { name: 'Samen\u00adpapier', plus: 'dreimal so viele Keime', minus: 'halber Tau', ab: 1 },
-  gold: { name: 'Gold\u00adpapier', plus: 'Kette zählt doppelt', minus: 'nur 1 Schnitt', ab: 2 },
+  gold: { name: 'Gold\u00adpapier', plus: 'Kette zählt doppelt', minus: 'nur 1\u00a0Schnitt', ab: 2 },
   perga: { name: 'Perga\u00adment', plus: 'Licht sickert über den Rand', minus: 'weckt auch leichter', ab: 3 },
   alt: { name: 'Alt\u00adpapier', plus: 'die Falze von gestern sind schon drin', minus: 'nur 1 neuer Falz', ab: 4 },
   loesch: { name: 'Lösch\u00adpapier', plus: 'auch geschlossene Blüten gehen auf', minus: 'und verwelken danach', ab: 5 },
@@ -109,8 +109,7 @@ export function kaufen(s, a) {
   if (s.ausbau[a] >= AUSBAU[a].max || s.tau < k) return false;
   s.tau -= k; s.ausbau[a]++;
   if (a === 'land') landWaechst(s);
-  wuenschePruefen(s, null);
-  return true;
+  return wuenschePruefen(s, null); // ein Kauf kann einen Wunsch erfüllen, etwa mehr Pflanzen im Land
 }
 export function wert(s, p) {
   const k = eig(s, 'karg') ? 2 : 1;
@@ -387,8 +386,9 @@ export const WUNSCHTEXT = {
 export const WUENSCHE_JE_LAND = 5;
 // Wer an der Großen Nacht hängt, dem kommt sie ab der vierten Nacht entgegen
 export const NACHLASS = .94;
+const laufend = (s, w) => { if (w.art === 'ruhig' || w.art === 'garten') w.ist = w.art === 'ruhig' ? s.land.ruhig : s.pflanzen.length; return w; }; // zählen auch, bevor sie auf der Liste stehen
 export function offeneWuensche(s) {
-  if (s.wunsch.filter(w => w.ok).length < WUENSCHE_JE_LAND) return s.wunsch.filter(w => !w.ok && w.art !== 'land').slice(0, 3);
+  if (s.wunsch.filter(w => w.ok).length < WUENSCHE_JE_LAND) return s.wunsch.filter(w => !w.ok && w.art !== 'land').slice(0, 3).map(w => laufend(s, w));
   return s.wunsch.filter(w => !w.ok && w.art === 'land');
 }
 export function wuenschePruefen(s, e) {
@@ -415,6 +415,8 @@ export function wuenschePruefen(s, e) {
     w.ist = w.art === 'ruhig' || w.art === 'garten' ? v : Math.max(w.ist, v);
     if (v >= w.ziel) { w.ok = 1; s.falze++; fertig.push(w); }
   }
+  // Rückt ein Wunsch nach, der längst erfüllt ist, zählt er gleich mit
+  if (fertig.length) for (let w; (w = offeneWuensche(s).find(q => ['ruhig', 'garten'].includes(q.art) && q.ist >= q.ziel));) { w.ok = 1; s.falze++; fertig.push(w); }
   // Auch die kleinen Wünsche werden bescheidener, wenn lange keiner aufgeht
   if (e) { s.land.warte = fertig.length ? 0 : (s.land.warte || 0) + 1; if (s.land.warte > 8 && s.land.warte % 3 === 0) for (const w of offeneWuensche(s)) if (w.art !== 'land') w.ziel = w.ziel >= 100 ? rund(w.ziel * .82) : Math.max(1, w.ziel - 1 - Math.floor(w.ziel / 12)); }
   if (s.wunsch.some(w => w.art === 'land' && w.ok)) s.wahl = wahlBauen(s);
@@ -502,5 +504,5 @@ export function dickeText(n) {
   if (km < 9.46e12) return zahl(km) + ' km';
   const lj = km / 9.46e12; return zahl(lj) + ' Lichtjahre';
 }
-export const VERGLEICHE = [[0, 'ein Blatt Papier'], [1, 'einmal gefaltet'], [3, 'eine Scheckkarte'], [4, 'eine kleine Münze'], [6, 'ein Bleistift'], [7, 'ein Taschenbuch'], [9, 'ein Lexikon'], [10, 'eine Handbreit'], [12, 'ein Stuhl'], [13, 'ein Tisch'], [14, 'fast so groß wie du'], [15, 'höher als ein Zimmer'], [17, 'ein Baum'], [18, 'ein Wohnblock'], [20, 'höher als die Freiheitsstatue'], [22, 'höher als der Berliner Fernsehturm'], [23, 'der höchste Turm der Welt'], [24, 'ein Berg mit Schnee'], [25, 'höher als die Zugspitze'], [26, 'höher als der Kilimandscharo'], [27, 'Flugzeuge fliegen darunter'], [28, 'mitten in der Ozonschicht'], [30, 'der Rand des Weltraums'], [32, 'höher als die Raumstation'], [34, 'zweimal Deutschland, der Länge nach'], [36, 'so weit wie zum Mittelpunkt der Erde'], [38, 'zweimal quer durch die Erde'], [39, 'weiter als die Wettersatelliten'], [40, 'über ein Viertel des Weges zum Mond'], [41, 'über die Hälfte des Weges'], [42, 'der Mond'], [43, 'doppelt so weit wie der Mond'], [45, 'neunmal so weit wie der Mond'], [49, 'weiter als zur Venus'], [50, 'drei Viertel des Wegs zur Sonne'], [51, 'weiter als die Sonne'], [54, 'weiter als der Saturn'], [55, 'am Uranus vorbei'], [57, 'hinter dem Neptun'], [64, 'zwei Lichtmonate'], [69, 'weiter als der nächste Stern'], [73, 'hundert Lichtjahre'], [78, 'dreitausend Lichtjahre'], [83, 'quer durch die Milchstraße'], [88, 'weiter als die Andromedagalaxie'], [95, 'vierhundert Millionen Lichtjahre'], [103, 'der Rand des Sichtbaren']];
+export const VERGLEICHE = [[0, 'ein Blatt Papier'], [1, 'einmal gefaltet'], [3, 'eine Scheckkarte'], [4, 'eine kleine Münze'], [6, 'ein Bleistift'], [7, 'ein Taschenbuch'], [9, 'ein Lexikon'], [10, 'eine Handbreit'], [12, 'ein Hocker'], [13, 'ein Tisch'], [14, 'fast so groß wie du'], [15, 'höher als ein Zimmer'], [17, 'ein Baum'], [18, 'ein Wohnblock'], [20, 'höher als die Freiheitsstatue'], [22, 'höher als der Berliner Fernsehturm'], [23, 'der höchste Turm der Welt'], [24, 'ein Berg mit Schnee'], [25, 'höher als die Zugspitze'], [26, 'höher als der Kilimandscharo'], [27, 'Flugzeuge fliegen darunter'], [28, 'mitten in der Ozonschicht'], [30, 'der Rand des Weltraums'], [32, 'höher als die Raumstation'], [34, 'zweimal Deutschland, der Länge nach'], [36, 'so weit wie zum Mittelpunkt der Erde'], [38, 'zweimal quer durch die Erde'], [39, 'weiter als die Wettersatelliten'], [40, 'über ein Viertel des Weges zum Mond'], [41, 'über die Hälfte des Weges'], [42, 'der Mond'], [43, 'doppelt so weit wie der Mond'], [45, 'neunmal so weit wie der Mond'], [49, 'weiter als zur Venus'], [50, 'drei Viertel des Wegs zur Sonne'], [51, 'weiter als die Sonne'], [54, 'weiter als der Saturn'], [55, 'am Uranus vorbei'], [57, 'hinter dem Neptun'], [64, 'zwei Lichtmonate'], [69, 'weiter als der nächste Stern'], [73, 'hundert Lichtjahre'], [78, 'dreitausend Lichtjahre'], [83, 'quer durch die Milchstraße'], [88, 'weiter als die Andromedagalaxie'], [95, 'vierhundert Millionen Lichtjahre'], [103, 'der Rand des Sichtbaren']];
 export const vergleich = n => { let t = ''; for (const [k, x] of VERGLEICHE) if (n >= k) t = x; return t; };

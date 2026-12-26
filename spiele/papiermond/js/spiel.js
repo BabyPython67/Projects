@@ -14,8 +14,9 @@ import { A, $, T, PRUEF, arg, jetzt, zahl } from './kern.js';
 import { bogenAuf, bogenZu, bogenOffen, einrichten as bogenEinrichten } from './boegen.js';
 import { sage, leiste, lehre } from './leiste.js';
 import * as Ti from './tisch.js';
-import { hochMitIhm, nachtZeichnen, nachtMasse, nachtEnde } from './nacht.js';
-import { papierNehmen, finale, letzterMorgen, platzSuchen, tagesMeister } from './morgen.js';
+import { hochMitIhm, nachtZeichnen, nachtMasse, nachtEnde, platzImBild } from './nacht.js';
+import { umziehen, umzugZeichnen } from './umzug.js';
+import { papierNehmen, feiern, finale, letzterMorgen, platzSuchen, tagesMeister } from './morgen.js';
 import { startBauen, startZeichnen } from './titel.js';
 import { landschaft, landZu } from './ansicht.js';
 
@@ -40,7 +41,7 @@ let guete = PRUEF && +arg.get('guete') || 1; // sinkt von selbst, wenn das Gerä
 function messen() {
   A.W = innerWidth; A.H = innerHeight; A.P = Math.min(2, devicePixelRatio || 1); A.quer = A.W > A.H * 1.05; schaerfeSetzen(); O.groesse();
   const r = $('feld').getBoundingClientRect(); A.feld = { x: r.left, y: r.top, w: r.width, h: r.height };
-  szenenWechsel(); if (A.modus === 'start') return startBauen(); if (A.N) { nachtMasse(); platzSuchen(); } Ti.einpassen(true); Ti.neuMalen();
+  szenenWechsel(); if (A.modus === 'start') return startBauen(); if (A.N) { nachtMasse(); platzSuchen(true); } Ti.einpassen(true); Ti.neuMalen();
 }
 function schaerfeSetzen() { Z.groesse(A.W, A.H, Math.max(PRUEF ? .2 : .6, A.P * guete)); A.dreck = true; }
 export function szenenWechsel() { M.faerben(A.S); Y.vorbereiten(A.S, A.W, A.H, A.P); }
@@ -50,7 +51,7 @@ function gueteWaechter(ms) { // im Mittel zu langsam: weniger Punkte rechnen, ni
   if (probe && mittel > probe.mittel * .88) { faellig = probe.guete; probe = 'fest'; return; } // hat nichts gebracht (etwa Stromsparmodus mit 30 Bildern): zurück
   if (mittel > 24 && guete > .45) { probe = { mittel, guete }; faellig = guete * .78; } else probe = null;
 }
-function gueteSetzen() { guete = faellig; faellig = 0; schaerfeSetzen(); if (A.N) nachtMasse(); } // immer vor dem Zeichnen, sonst blitzt ein leeres Bild auf
+function gueteSetzen() { guete = faellig; faellig = 0; schaerfeSetzen(); } // immer vor dem Zeichnen, sonst blitzt ein leeres Bild auf
 
 // ---------- Ablauf ----------
 export function tischAuf() {
@@ -61,19 +62,24 @@ export function tischAuf() {
 function neueArten() { // Neues stellt sich einmal vor
   const { S } = A; if (S.tag?.offen) return; const da = new Set(S.pflanzen.map(p => p.art)); if (S.nebel.length) da.add('n'); da.delete('b');
   for (const a of da) if (!S.gesehen[a]) { S.gesehen[a] = 1; return bogenAuf('neu', a); }
-  if (S.nacht === 7 && !S.gesehen.app && !navigator.standalone && !matchMedia('(display-mode:standalone)').matches) { S.gesehen.app = 1; return bogenAuf('app'); }
+  if (S.nacht === 7 && !S.gesehen.app && navigator.standalone === false) { S.gesehen.app = 1; return bogenAuf('app'); }
 }
 function weiterOderTisch() { tischAuf(); if (A.S.falze >= R.MOND_FALZE && !A.S.ende) { bogenZu(); finale(() => { $('feier').hidden = true; offenes(); }); } else offenes(); }
 function offenes() { const { S } = A; if (begruessen()) return; if (S.wahl) bogenAuf('weiter'); else if (S.angebot.length && !T().falze.length && !T().schnitte.length && !S.tag?.offen && !bogenOffen()) bogenAuf('papier'); }
-export function weiterziehen(nr, e) { if (!R.weiterziehen(A.S, nr, e)) return; sichern(); $('bogen').scrollTop = 0; bogenZu(); K.stimmung(A.S.land.nr); tischAuf(); offenes(); }
+export function weiterziehen(nr, e) {
+  const { S, W, H } = A; if (!S.wahl) return; const mond = S.album[nr] || S.album[S.album.length - 1], m = platzImBild(W, H);
+  const alt = A.ruhe ? null : standbild(() => landschaft(cv, { ...S, tag: null }, mond, W, H, { ...m, p: Math.min(1.5, A.P * guete), ohneMond: true }));
+  if (!R.weiterziehen(S, nr, e)) return; sichern(); $('bogen').scrollTop = 0; bogenZu(); nachtEnde(); $('morgen').hidden = true; $('ui').classList.add('weg'); K.stimmung(S.land.nr);
+  szenenWechsel(); Ti.einpassen(true); umziehen({ alt, mond, danach: () => { tischAuf(); offenes(); } });
+}
 
 // ---------- Standbilder ----------
 // Die große Bühne malt kurz etwas anderes und steht danach wieder da wie vorher
-function standbild(malen) { const c = malen(); schaerfeSetzen(); szenenWechsel(); if (A.modus === 'start') startBauen(); if (A.N) nachtMasse(); return c; }
+function standbild(malen) { const c = malen(); schaerfeSetzen(); szenenWechsel(); if (A.modus === 'start') startBauen(); return c; }
 export const mondUeberLand = (o, b, h, p = 1) => standbild(() => landschaft(cv, landZu(A.S, o), o, b, h, { p, r: b * .27, my: b * .31, R: b * .5, gy: h * .755 }));
 export const neuesLand = (s, o, b, h, p = 1) => standbild(() => landschaft(cv, s, o, b, h, { p, r: b * .19, my: b * .215, R: b * .45, gy: h * .7, kipp: .62, hell: .55 }));
 export async function teilen(mond, text) {
-  const a = leinwand(1080, 1350), g = a.getContext('2d'), F = B.FARBEN[((mond.land || 1) - 1) % 7]; g.drawImage(mondUeberLand(mond, 1080, 1350), 0, 0);
+  const a = leinwand(1080, 1350), g = a.getContext('2d'), F = B.landFarben(mond.land); g.drawImage(mondUeberLand(mond, 1080, 1350), 0, 0);
   const v = g.createLinearGradient(0, 1060, 0, 1350); v.addColorStop(0, F.h[0] + '00'); v.addColorStop(.75, F.h[0] + 'e6'); g.fillStyle = v; g.fillRect(0, 1060, 1080, 290);
   g.fillStyle = F.l; g.textAlign = 'center'; g.font = '64px Schnitt'; g.fillText(text, 540, 1252, 1000); g.font = `30px ${O.SCHRIFT}`; g.globalAlpha = .85; g.fillText('Papiermond', 540, 1306);
   const b = await new Promise(j => a.toBlob(j, 'image/png')), d = new File([b], 'papiermond.png', { type: 'image/png' });
@@ -94,6 +100,7 @@ export const spiel = {
     const { S } = A; if (A.N === null) { szenenWechsel(); Ti.einpassen(); Ti.neuMalen(); if (A.werk === 'schneiden' && !T().schnitte.length && T().falze.length < R.falzeFrei(S)) A.werk = 'falten'; leiste(); lehre(); if (!bogenOffen()) neueArten(); else spaeterNeu = true; } else if (letzterMorgen()) leiste();
     sichern();
   },
+  feiern,
   papier(p) { papierNehmen(p); Ti.neuMalen(); leiste(); },
   danach() { if (A.modus === 'tisch' && !bogenOffen() && !A.zeig && $('feier').hidden) offenes(); },
   uebernehmen(s) { A.S = s; veraltet = false; nachtEnde(); sichern(); messen(); K.stimmung(s.land.nr); weiterOderTisch(); },
@@ -112,6 +119,7 @@ function bild(t) {
     if (A.modus === 'start') startZeichnen(t);
     else if (A.modus === 'nacht' && A.N) { nachtZeichnen(Math.min(260, echt) * tempo, Math.min(60, echt)); gueteWaechter(echt); }
     else if (A.modus === 'morgen') { if (A.N && !(A.ruhe && !A.dreck)) { A.dreck = false; nachtZeichnen(0, Math.min(60, echt)); gueteWaechter(echt); } }
+    else if (A.modus === 'umzug') umzugZeichnen(dt);
     else Ti.tischZeichnen(dt);
   } finally { requestAnimationFrame(bild); }
 }
@@ -145,6 +153,6 @@ if (PRUEF) window.papiermond = {
 anfang();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   let hatte = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hatte) { hatte = true; return; } const w = () => { if (A.modus === 'nacht' || A.modus === 'auf' || Ti.beschaeftigt() || A.zeig) return setTimeout(w, 800); sichern(); location.reload(); }; w(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hatte) { hatte = true; return; } const w = () => { if (['nacht', 'auf', 'umzug'].includes(A.modus) || Ti.beschaeftigt() || A.zeig) return setTimeout(w, 800); sichern(); location.reload(); }; w(); });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { if (!r) return; const p = () => r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) p(); }); setInterval(p, 18e5); }).catch(() => {});
 }

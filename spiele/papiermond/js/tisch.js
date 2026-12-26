@@ -7,14 +7,14 @@ import * as Z from './buehne.js';
 import * as Y from './szene.js';
 import * as Pa from './papier.js';
 import { leinwand, rgb1 } from './malen.js';
-import { pflanzenBild } from './pflanzen.js';
+import { pflanzenBild, obenGroesse } from './pflanzen.js';
 import { A, $, T, falzeJetzt, klemme } from './kern.js';
 import { sage, leiste, lehre } from './leiste.js';
 import { sichern } from './spiel.js';
 import * as O from './ueber.js';
 
 let bogen = null, alt = null, lagenJetzt = [], ecken = [], marken = [], loecher = [], weit = 1.04;
-let griff = null, lauf = null, strich = null, stuecke = [], worte = [], funken = [], geist = null, geistZeit = 0, frisch = 0;
+let griff = null, lauf = null, strich = null, stuecke = [], worte = [], funken = [], geist = null, geistZeit = 0, frisch = 0, gelandet = 999, davor = null;
 export const markenJetzt = () => marken, laeuft = () => !!lauf, beschaeftigt = () => !!(griff || strich), bogenJetzt = () => bogen, weitJetzt = () => weit;
 export const darfZurueck = () => !!A.verlauf.length;
 export const geistSetzen = g => { geist = g; geistZeit = 0; };
@@ -30,10 +30,9 @@ export function neuMalen() {
   const unten = durchscheinen(t.tiefe, gr), neu = Pa.bogenBauen(t, S.papier, t.tiefe, gr, weit, (g, z, m) => { if (unten) g.drawImage(unten, 0, 0); zeichenMalen(g, z, m); });
   if (bogen && bogen !== lauf?.bogen) Pa.bogenWeg(bogen); bogen = neu; ecken = eckenFinden(lagenJetzt); A.dreck = true;
 }
-const zeichenGroesse = () => Math.max(13, R.radius(A.S) * A.ziel.s * 1.95);
 function zeichenMalen(g, gr, m) { // Blüten und Bewohner sind auf das Papier gemalt und biegen sich mit
-  const F = B.farben(A.S), b = Math.round(zeichenGroesse() / A.ziel.s * m);
-  for (const k of marken) g.drawImage(pflanzenBild(k.p, F, A.S.land.nr, b, 'oben', 1), gr / 2 + k.x * m - b / 2, gr / 2 + k.y * m - b / 2, b, b);
+  const F = B.farben(A.S), rp = R.radius(A.S) * A.ziel.s, nr = A.S.land.nr;
+  for (const k of marken) { const b = Math.round(obenGroesse(k.p, nr, rp) / A.ziel.s * m); g.drawImage(pflanzenBild(k.p, F, nr, b, 'oben', 1), gr / 2 + k.x * m - b / 2, gr / 2 + k.y * m - b / 2, b, b); }
 }
 export function markenLegen() {
   const { S } = A, f = falzeJetzt(), rp = R.radius(S), l = [];
@@ -47,9 +46,15 @@ export function markenLegen() {
 function durchscheinen(k, gr) { // Wasser und Nebel scheinen durchs Papier, mitgefaltet
   const { S } = A, wa = R.wasser(S); if (!wa && !S.nebel.length) return null;
   let a = leinwand(gr, gr), g = a.getContext('2d'); const m = gr / 2 / weit;
-  if (wa) { const w = Math.round(m * 2.08); g.globalAlpha = .34; g.drawImage(B.wasserBild(S, w, '#3c78a5'), (gr - w) / 2, (gr - w) / 2); g.globalAlpha = 1; }
+  if (wa) { const w = Math.round(m * 2.08); const d = (gr - w) / 2; g.globalAlpha = .36; g.drawImage(B.wasserBild(S, w, '#3c78a5', '#1d4f78'), d, d);
+    const c = leinwand(w, w), h = c.getContext('2d'), z = w * .05; h.lineWidth = w * .0055; h.lineCap = 'round'; h.strokeStyle = '#1b4d77'; h.beginPath(); // Wellen, damit man auch auf buntem Papier sieht, dass es Wasser ist
+    for (let j = 0; j * z < w; j++) for (let i = 0; i * z * 2.2 < w; i++) { if ((i * 7 + j * 5) % 4 > 1) continue; const x = (i + (j % 2) * .5) * z * 2.2, y = j * z; h.moveTo(x, y); h.quadraticCurveTo(x + z * .4, y - z * .42, x + z * .8, y); h.quadraticCurveTo(x + z * 1.2, y - z * .42, x + z * 1.6, y); } h.stroke();
+    h.globalCompositeOperation = 'destination-in'; h.drawImage(B.wasserBild(S, w, '#000000'), 0, 0); g.globalAlpha = .42; g.drawImage(c, d, d); g.globalAlpha = 1; }
   g.translate(gr / 2, gr / 2);
-  for (const n of S.nebel) { const v = g.createRadialGradient(n.x * m, n.y * m, 0, n.x * m, n.y * m, n.r * m); v.addColorStop(0, 'rgba(95,100,115,.62)'); v.addColorStop(.85, 'rgba(95,100,115,.5)'); v.addColorStop(1, 'rgba(95,100,115,0)'); g.fillStyle = v; g.beginPath(); g.arc(n.x * m, n.y * m, n.r * m, 0, 7); g.fill(); }
+  for (const n of S.nebel) { // genau der Kreis, den die Regel meint, darin Nebelbänder
+    const x = n.x * m, y = n.y * m, r = n.r * m, z = r * .3; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = 'rgba(98,108,132,.4)'; g.fill(); g.lineWidth = r * .035; g.strokeStyle = 'rgba(70,80,106,.4)'; g.stroke(); g.clip(); g.fillStyle = 'rgba(70,80,108,.34)';
+    g.beginPath(); [[-.75, .1], [-.3, .5], [.05, .95], [-.55, .7], [-.05, .62]].forEach(([a, b], i) => { g.roundRect(x + a * r, y - r * .78 + i * z * 1.12, b * r + r * .35, z * .62, z * .31); }); g.fill(); g.restore();
+  }
   for (let i = 0; i < k; i++) {
     const f = T().falze[i], b = leinwand(gr, gr), h = b.getContext('2d'); h.translate(gr / 2, gr / 2);
     h.save(); halbe(h, f, m, 1); h.drawImage(a, -gr / 2, -gr / 2);
@@ -156,35 +161,35 @@ function falzFertig(abbruch) {
 export const verlaufAus = t => [...t.falze.slice(t.frei).map((_, i) => ({ ...t, falze: t.falze.slice(0, t.frei + i), schnitte: [], tiefe: t.frei + i })), ...t.schnitte.map((k, i) => ({ ...t, schnitte: t.schnitte.slice(0, i), tiefe: k.tiefe }))].map(o => JSON.stringify(o)); // nach dem Neuladen
 const merken = () => A.verlauf.push(JSON.stringify(T()));
 export function zugFalten(f, rho = .07) {
-  merken(); const vorher = bogen; R.falten(A.S, f); K.geraeusch('falz', { v: .75 });
+  merken(); const vorher = bogen; Pa.rueckseite(vorher); R.falten(A.S, f); K.geraeusch('falz', { v: .75 });
   K.zunge(K.stufe(T().falze.length), { v: .3, weich: .5, in: .1 }); navigator.vibrate?.(12);
   bogen = null; einpassen(); neuMalen(); frisch = 0;
-  lauf = { art: 'druck', bogen: vorher, f, rho, stapel: T().falze.length, t: 0, d: A.ruhe ? 40 : 300, fertig() { Pa.bogenWeg(vorher); } };
+  lauf = { art: 'druck', bogen: vorher, f, rho, stapel: T().falze.length, t: 0, d: A.ruhe ? 40 : 300, fertig() { Pa.bogenWeg(davor?.bogen); davor = { bogen: vorher, f }; } };
   if (T().falze.length >= R.falzeFrei(A.S)) A.werk = 'schneiden'; leiste(); lehre(); if (!A.zeig) sichern();
 }
 function schnittFertig(s) {
-  if (s.length < 5) return sage('Zieh mit dem Finger um das, was herausfallen soll.');
+  if (s.length < 5) return sage('Zieh einmal ganz um das herum, was herausfallen soll.');
   if (T().schnitte.length >= R.schnitteFrei(A.S)) return sage('Mehr Schnitte gibt es heute nicht. Häng den Mond auf.');
-  const f = falzeJetzt(), poly = G.strichZuSchnitt(f, G.glaetten(s, 1.6 / druck())), fl = poly && G.flaeche(poly);
-  if (!poly || fl * druck() ** 2 < 90) return sage('Zieh mit dem Finger um das, was herausfallen soll.');
+  const f = falzeJetzt(), poly = G.strichZuSchnitt(f, G.glaetten(s, 1.1 / druck())), fl = poly && G.flaeche(poly);
+  if (!poly || fl * druck() ** 2 < 90) return sage('Zieh einmal ganz um das herum, was herausfallen soll.');
   if (!lagenJetzt.some(l => l.some(p => G.inPoly(poly, p[0], p[1]))) && !poly.some(p => G.aufPapier(lagenJetzt, p))) return sage('Der Schnitt hat das Papier verfehlt.');
   zugSchneiden(poly);
 }
 export function zugSchneiden(poly) {
   const { S } = A; merken(); const vorher = bogen; R.schneiden(S, poly);
-  const e = R.scheinen(S, { falze: T().falze, schnitte: T().schnitte, papier: S.papier }), nr = T().schnitte.length - 1, k = e.schnitte[nr];
+  const e = R.scheinen(S, { falze: T().falze, schnitte: T().schnitte, papier: S.papier }), nr = T().schnitte.length - 1, k = e.schnitte[nr], heiss = marken.some(m => m.art === 'p' && m.alle.some(p => e.status[p.id] === 'verbrannt') && imLoch(m, [poly]));
   if (!A.zeig && !e.raster.wem.includes(nr)) { Object.assign(T(), JSON.parse(A.verlauf.pop())); return sage('Hier ist schon ein Loch. Der Schnitt zählt nicht.'); }
-  const n = k.treffer.length, wach = k.geweckt.length, s = stueckAusschneiden(vorher, poly); if (s) stuecke.push(s);
+  const n = k.treffer.length, wach = k.geweckt.length, knapp = !n && marken.some(m => !m.zu && m.alle.some(p => e.status[p.id] === 'knapp') && imLoch(m, [poly])), s = stueckAusschneiden(vorher, poly); if (s) stuecke.push(s);
   K.geraeusch('ab', { v: .8 }); navigator.vibrate?.(10);
   for (let i = 0; i < Math.min(n, 14); i++) K.zunge(K.stufe(i % 12), { v: .3, in: .12 + i * .055, x: s?.x || 0, weich: .2 });
   if (wach) K.wehe();
-  neuMalen(); for (const w of worte) w.t = Math.max(w.t, 1520); if (s) worte.push({ ...s.kasten, t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (n === 1 ? 'Blüte' : 'Blüten') : 'Neue Saat', schlecht: !!wach });
+  neuMalen(); for (const w of worte) w.t = Math.max(w.t, 1520); if (s) worte.push({ ...s.kasten, y0: Math.min(s.kasten.y0, ...marken.filter(m => imLoch(m, [poly])).map(m => m.y - R.radius(S) * .85 - 11 / A.ziel.s)), t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (n === 1 ? 'Blüte' : 'Blüten') : heiss ? 'Zu hell für den Pilz' : knapp ? 'Nur gestreift' : 'Neue Saat', schlecht: !!wach || !n && heiss });
   leiste(); lehre(); if (!A.zeig) sichern();
 }
 function stueckAusschneiden(b, poly) { // das Stück samt Bemalung, so wie es eben noch im Blatt lag
   let x0 = 9, y0 = 9, x1 = -9, y1 = -9; const p = poly.map(q => [klemme(q[0], -weit, weit), klemme(q[1], -weit, weit)]); for (const [x, y] of p) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   const gr = Math.max(x1 - x0, y1 - y0) * 1.06, x = (x0 + x1) / 2, y = (y0 + y1) / 2, m = b.c.width / 2 / b.weit, z = Math.ceil(gr * m); if (!(z > 2)) return null;
-  const c = leinwand(z, z), g = c.getContext('2d'); g.translate(z / 2 - x * m, z / 2 - y * m); g.beginPath(); B.weg(g, poly, m); g.clip(); g.drawImage(b.c, -b.c.width / 2, -b.c.width / 2);
+  const c = leinwand(z, z), g = c.getContext('2d'); g.translate(z / 2 - x * m, z / 2 - y * m); g.beginPath(); B.weg(g, G.runden(poly), m); g.clip(); g.drawImage(b.c, -b.c.width / 2, -b.c.width / 2);
   return { c, gr, x, y, t: 0, dreh: (Math.random() > .5 ? 1 : -1) * (.5 + Math.random() * .5), zufall: Math.random(), kasten: { x0, y0, x1, y1 } };
 }
 export function zurueckNehmen() {
@@ -211,8 +216,8 @@ function biegungVon(l) {
 export function tischZeichnen(dt) {
   const { S, blick, ziel } = A, k = 1 - Math.exp(-dt / 90); let ruht = true;
   for (const q of ['x', 'y', 's']) { const d = ziel[q] - blick[q]; if (Math.abs(d) > .2) { blick[q] += d * k; ruht = false; } else blick[q] = ziel[q]; }
-  if (lauf) lauf.t += dt; frisch += dt;
-  if (!A.dreck && ruht && !lauf && !stuecke.length && !worte.length && !funken.length && !geist && frisch > 400) return;
+  if (lauf) { lauf.t += dt; gelandet = 0; } else gelandet += dt; frisch += dt;
+  if (!A.dreck && ruht && !lauf && !stuecke.length && !worte.length && !funken.length && !geist && frisch > 400 && gelandet > 400) return;
   A.dreck = false;
   const v = tischSicht(), F = B.farben(S), mg = Math.max(13, R.radius(S) * blick.s * 1.95), t = T();
   Z.leeren(0, 0, 0); if (ruht) Y.bodenFest(v, 'tisch'); else { Y.hintergrund(v); Y.boden(v); }
@@ -222,12 +227,13 @@ export function tischZeichnen(dt) {
   if (lauf) Pa.geklappt(lauf.bogen, blick, lauf.f, biegungVon(lauf), { stapel: lauf.stapel || 1 });
   else if (g?.f) Pa.geklappt(bogen, blick, g.f, Pa.rolle(bogenRadius(g.a, g.b)), { stapel: 1 + t.tiefe });
   else {
-    Pa.unterlage(bogen, blick);
+    const da = klemme(gelandet / 200); Pa.unterlage(bogen, blick, { a: .55 + .45 * da, loch: da }); // nach dem Klappen kommt das Dunkel sanft in die Löcher
     for (const m of marken) if (imLoch(m)) { // getroffene Blüten leuchten im Loch
-      const x = blick.x + m.x * blick.s, y = blick.y + m.y * blick.s, q = mg * 2.6; if (!m.zu) Z.bild(Y.hofBild(), x - q / 2, y - q / 2, q, q, { farbe: rgb1(F.l), a: .75, plus: 1 });
-      Z.bild(pflanzenBild(m.p, F, S.land.nr, mg * A.P, 'oben', 1), x - mg / 2, y - mg / 2, mg, mg, { farbe: m.zu ? [.6, .6, .6] : [1.12, 1.08, 1] });
+      const x = blick.x + m.x * blick.s, y = blick.y + m.y * blick.s, q = mg * 2.6, b = obenGroesse(m.p, S.land.nr, R.radius(S) * blick.s); if (!m.zu) Z.bild(Y.hofBild(), x - q / 2, y - q / 2, q, q, { farbe: rgb1(F.l), a: .75, plus: 1 });
+      Z.bild(pflanzenBild(m.p, F, S.land.nr, b * A.P, 'oben', 1), x - b / 2, y - b / 2, b, b, { farbe: m.zu ? [.6, .6, .6] : [1.12, 1.08, 1] });
     }
     Pa.liegend(bogen, blick, lagenJetzt.length);
+    if (davor) { if (da < 1) Pa.geklappt(davor.bogen, blick, davor.f, Pa.rolle(.002), { a: 1 - da }); else { Pa.bogenWeg(davor.bogen); davor = null; } } // was jetzt durchscheint, taucht nach und nach auf
   }
   for (const s of stuecke) { s.t += dt; if (s.t < 1500) Pa.stueck(s, blick, s.t / 1500); else Z.weg(s.c); } stuecke = stuecke.filter(s => s.t < 1500);
 
@@ -249,7 +255,7 @@ export function tischZeichnen(dt) {
   if (geist?.art === 'kreis' && still && !strich) { geistZeit = (geistZeit + dt / 1000) % 3; const e = glatt(klemme((geistZeit - .4) / 1.7)), r = R.radius(S) * 1.45, l = []; for (let i = 0; i <= 40 * e; i++) { const w = i / 40 * 6.6 - 1.57; l.push(ort([geist.a[0] + Math.cos(w) * r, geist.a[1] + Math.sin(w) * r])); } if (l.length > 1) O.schnittlinie(l, geistZeit * 300, false, .7); O.hand(...(l[l.length - 1] || ort(geist.a)), geistZeit > .3 && geistZeit < 2.3 ? 1 : 0); }
   if (lauf && lauf.t >= lauf.d) { const l = lauf; lauf = null; A.dreck = true; l.fertig(); }
 }
-function imLoch(m) { const r = R.radius(A.S) * .8; return loecher.some(p => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([x, y]) => G.inPoly(p, m.x + x, m.y + y))); }
+const imLoch = (m, l = loecher) => { const r = R.radius(A.S) * .8; return l.some(p => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([x, y]) => G.inPoly(p, m.x + x, m.y + y))); };
 function vorfuehren(dt) {
   geistZeit = (geistZeit + dt / 1000) % 3.6; const { a, b } = geist, z = geistZeit, e = z < 2.3 ? glatt(klemme((z - .5) / 1.3)) : 1 - glatt(klemme((z - 2.6) / .6)), p = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e], weit = Math.hypot(p[0] - a[0], p[1] - a[1]);
   return { a, b: p, f: weit > .06 ? G.falzVon(a, p) : null, auf: e > .99, druck: z > .35 && z < 2.6 ? 1 : 0 };
