@@ -1,7 +1,7 @@
 // Die Überlage: feine Linien und Zahlen über dem Papier, auf einer zweiten Leinwand.
 import { A, $, klemme } from './kern.js';
 
-const cv = $('ueber'), c = cv.getContext('2d'), { PI, sin, cos, max, min } = Math; let leer = true;
+const cv = $('ueber'), c = cv.getContext('2d'), { PI, sin, cos, max, min, abs } = Math; let leer = true;
 export const SCHRIFT = 'Schnitt,Averia,Georgia,serif';
 export function groesse() { cv.width = Math.round(A.W * A.P); cv.height = Math.round(A.H * A.P); leer = true; }
 export function leeren() { if (!leer) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); leer = true; } }
@@ -9,6 +9,10 @@ const los = () => { leer = false; c.setTransform(A.P, 0, 0, A.P, 0, 0); c.global
 
 export function ring(x, y, r, a = 1, stark) {
   los(); c.globalAlpha = a; c.strokeStyle = 'rgba(255,246,224,.95)'; c.lineWidth = stark ? 5 : 3.4; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.strokeStyle = '#b8371c'; c.lineWidth = stark ? 2.4 : 1.6; c.stroke();
+}
+export function glanz(x, y, r, a) { // warmer Schein um eine Blüte, die gerade umkreist wird: Bernstein hebt sich von jedem Papier ab
+  los(); const v = c.createRadialGradient(x, y, r * .7, x, y, r * 1.5); v.addColorStop(0, 'rgba(255,226,120,0)'); v.addColorStop(.3, 'rgba(255,214,92,.74)'); v.addColorStop(.5, 'rgba(255,182,56,.42)'); v.addColorStop(1, 'rgba(255,150,30,0)');
+  c.globalAlpha = a; c.fillStyle = v; c.beginPath(); c.arc(x, y, r * 1.5, 0, 7); c.fill();
 }
 export function schild(x, y, n, f, auf = 1) { // Zahl auf rotem Papierpunkt
   los(); const e = auf < 1 ? auf * (1 + sin(auf * PI) * .35) : 1, r = (A.W < 500 ? 9.5 : 12) * e; if (r < 1) return; c.shadowColor = 'rgba(30,8,4,.5)'; c.shadowBlur = 4 * A.P; c.shadowOffsetY = 1.5 * A.P;
@@ -30,16 +34,27 @@ export function schnittlinie(l, weg, schluss, a = 1) { // offener Schlitz mit he
   c.strokeStyle = 'rgba(255,253,244,.9)'; c.lineWidth = 3.4; linie(.9, 1.1); c.strokeStyle = '#2a1710'; c.lineWidth = 2.2; linie(0, 0);
   const s = l[0], e = l[l.length - 1]; if (schluss) { c.setLineDash([2, 7]); c.strokeStyle = 'rgba(110,50,24,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(...e); c.lineTo(...s); c.stroke(); c.setLineDash([]); }
   let n = l.length - 2; while (n > 0 && Math.hypot(l[n][0] - e[0], l[n][1] - e[1]) < 12) n--; const q = l[max(0, n)], w = Math.atan2(e[1] - q[1], e[0] - q[0]), auf = .1 + .22 * Math.abs(sin(weg / 26));
-  c.save(); c.translate(...e); c.rotate(w); c.shadowColor = 'rgba(10,6,14,.45)'; c.shadowBlur = 6 * A.P; c.shadowOffsetY = 4 * A.P;
+  c.save(); c.translate(...e); c.rotate(w); c.scale(1.6, 1.6); c.shadowColor = 'rgba(10,6,14,.55)'; c.shadowBlur = 9 * A.P; c.shadowOffsetY = 6 * A.P;
   for (const v of [-1, 1]) { c.save(); c.translate(-8, 0); c.rotate(v * auf); c.fillStyle = v > 0 ? '#c9d2dc' : '#eef2f6'; c.beginPath(); c.moveTo(22, 0); c.quadraticCurveTo(8, v * -5.5, -7, v * -3); c.lineTo(-7, v * 1.4); c.closePath(); c.fill(); c.strokeStyle = '#b8371c'; c.lineWidth = 3.6; c.beginPath(); c.ellipse(-16, v * 4.6, 8, 5.2, v * .42, 0, 7); c.stroke(); c.restore(); }
   c.shadowColor = 'transparent'; c.fillStyle = '#6b7683'; c.beginPath(); c.arc(-8, 0, 1.8, 0, 7); c.fill(); c.restore();
 }
+// Die Meldung sucht sich neben dem Schnitt einen Platz, an dem sie weder das Loch noch Blüten oder Bewohner verdeckt
+function platzFuer(w, v, s, b, h) {
+  const x0 = v.x + w.x0 * s, x1 = v.x + w.x1 * s, y0 = v.y + w.y0 * s, y1 = v.y + w.y1 * s, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, r = (w.rs || .05) * s, f = A.feld, l = f.x + 4, o = f.y - 16, re = f.x + f.w - 4, u = f.y + f.h + 4; let best = null;
+  for (let k = 0; k < 24; k++) for (const d of [0, .5, 1, 1.6, 2.4, 3.4]) {
+    const a = k / 24 * PI * 2 - PI / 2, kx = cos(a), ky = sin(a), weit = 12 + d * h, x = klemme(mx + kx * ((x1 - x0) / 2 + b / 2 + weit), l + b / 2, max(l + b / 2, re - b / 2)), y = klemme(my + ky * ((y1 - y0) / 2 + h / 2 + weit), o + h / 2, max(o + h / 2, u - h / 2));
+    let p = Math.hypot(x - mx, y - my) / 260 + (ky > .3 ? .25 : 0); // lieber darüber, unten liegt der Finger
+    if (x + b / 2 > x0 - 4 && x - b / 2 < x1 + 4 && y + h / 2 > y0 - 4 && y - h / 2 < y1 + 4) p += 6;
+    for (const [q, z] of w.meiden || []) { const e = Math.hypot(max(0, abs(v.x + q * s - x) - b / 2), max(0, abs(v.y + z * s - y) - h / 2)); if (e < r) p += .5 + 1.5 * (1 - e / r); }
+    if (!best || p < best.p) best = { p, x, y };
+  }
+  return best;
+}
 // Meldung neben dem Schnitt, nie darauf
 export function wort(w, v, s, F) {
-  los(); const auf = klemme(w.t / 180), ab = klemme((1700 - w.t) / 260), e = auf * (1 + sin(auf * PI) * .12), gz = A.W < 500 ? 30 : 38, gt = A.W < 500 ? 17 : 20; c.textBaseline = 'middle'; c.textAlign = 'left';
-  c.font = `400 ${gt}px ${SCHRIFT}`; const bt = c.measureText(w.text).width; c.font = `400 ${gz}px ${SCHRIFT}`; const bn = w.n ? c.measureText(w.n).width + 8 : 0, b = bn + bt + 26, h = gz + 14;
-  const x0 = v.x + w.x0 * s, x1 = v.x + w.x1 * s, y0 = v.y + w.y0 * s, y1 = v.y + w.y1 * s, mx = (x0 + x1) / 2; let y = y0 - h / 2 - 14; if (y - h / 2 < A.feld.y - 34) y = y1 + h / 2 + 14; if (y + h / 2 > A.feld.y + A.feld.h + 20) y = max(A.feld.y, min(y0 - h, A.feld.y + A.feld.h - h));
-  const x = klemme(mx, b / 2 + 10, A.W - b / 2 - 10); c.save(); c.globalAlpha = min(auf * 2, ab); c.translate(x, y - (1 - ab) * 14); c.scale(e, e); c.rotate(-.025);
+  los(); const auf = klemme(w.t / 180), ab = klemme((1700 - w.t) / 260), e = auf * (1 + sin(auf * PI) * .12), klein = min(A.W, A.H) < 500, gz = klein ? 27 : 38, gt = klein ? 16 : 20; c.textBaseline = 'middle'; c.textAlign = 'left';
+  c.font = `400 ${gt}px ${SCHRIFT}`; const bt = c.measureText(w.text).width; c.font = `400 ${gz}px ${SCHRIFT}`; const bn = w.n ? c.measureText(w.n).width + 8 : 0, b = bn + bt + 24, h = gz + (klein ? 8 : 14);
+  const { x, y } = w.platz ||= platzFuer(w, v, s, b, h); c.save(); c.globalAlpha = min(auf * 2, ab); c.translate(x, y - (1 - ab) * 14); c.scale(e, e); c.rotate(-.025);
   c.shadowColor = 'rgba(4,6,14,.6)'; c.shadowBlur = 12 * A.P; c.shadowOffsetY = 5 * A.P; c.fillStyle = w.schlecht ? '#4a1a1c' : B0(F); c.beginPath(); c.moveTo(-b / 2, -h / 2 + 2); c.lineTo(b / 2 - 1, -h / 2); c.lineTo(b / 2, h / 2 - 2); c.lineTo(-b / 2 + 2, h / 2); c.closePath(); c.fill(); c.shadowColor = 'transparent';
   c.fillStyle = w.schlecht ? '#ffb9a6' : F.l; if (w.n) c.fillText(w.n, -b / 2 + 13, 1); c.font = `400 ${gt}px ${SCHRIFT}`; c.fillText(w.text, -b / 2 + 13 + bn, 2); c.restore();
 }

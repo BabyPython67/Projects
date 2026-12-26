@@ -63,9 +63,9 @@ const festWeg = N => { Z.zwischenbildWeg(N.strahl); Z.zwischenbildWeg(N.unten); 
 export function platzMachen({ x = A.W, y = A.H }, sofort) {
   const { N } = A; if (!N) return; const { m, quer } = N, oben = 8, neu = { ...m };
   if (quer) { neu.R = Math.min(m.R, x * .48); neu.r = Math.min(m.r, x * .27); neu.gx = neu.mx = x / 2; }
-  else {
-    neu.r = Math.min(m.r, Math.max((y - oben) * .3, Math.min(36, (y - oben - 6) / 2))); neu.R = Math.min(m.R, Math.max(y * .5, m.R * .55));
-    neu.gy = Math.min(m.gy, Math.max(y - 26 - neu.R * .5, oben + neu.r * 2.16 + neu.R * .37)); neu.my = Math.max(oben + neu.r, Math.min(m.my, neu.gy - neu.R * .37 - neu.r * 1.16));
+  else { // der Garten so tief wie möglich, damit der Mond nicht in den Blüten hängt
+    neu.r = Math.min(m.r, Math.max((y - oben) * .25, Math.min(36, (y - oben - 6) / 2))); neu.R = Math.min(m.R, Math.max(y * .5, m.R * .55));
+    neu.gy = Math.min(m.gy, Math.max(y - 10 - neu.R * .37, oben + neu.r * 2.16 + neu.R * .37)); neu.my = Math.max(oben + neu.r, Math.min(m.my, neu.gy - neu.R * .37 - neu.r * 1.16));
   }
   if (N.nach && Object.keys(neu).every(k => Math.abs(N.nach[k] - neu[k]) < 1)) return;
   N.von = lageJetzt(N); N.nach = neu; N.weg = sofort || A.ruhe ? 1 : 0; A.dreck = true;

@@ -136,6 +136,7 @@ export function aufbauen() { if (ohne) return E.aufbauen(...arguments); // auch 
   netz = gl.createVertexArray(); gl.bindVertexArray(netz); netzPuffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, netzPuffer); for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16); }
   gl.bindVertexArray(null);
 }
+export const sparsam = () => ohne; // ohne Grafikkarte kostet jeder Zug viel
 export const verloren = () => !ohne && gl.isContextLost();
 export const schaerfe = () => ohne ? E.schaerfe() : P;
 export function groesse(w, h, p) { if (ohne) return E.groesse(...arguments); W = w; H = h; P = p; gl.canvas.width = Math.round(w * p); gl.canvas.height = Math.round(h * p); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); }

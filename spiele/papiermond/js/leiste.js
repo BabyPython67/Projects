@@ -30,11 +30,11 @@ export function leiste() {
   const preise = Object.keys(R.AUSBAU).filter(a => S.ausbau[a] < R.AUSBAU[a].max).map(a => R.kosten(S, a)), billig = Math.min(...preise);
   $('k-tau').style.setProperty('--voll', preise.length ? Math.min(1, S.tau / billig) : 1);
   $('tau-punkt').hidden = !(preise.length && billig <= S.tau) || !!S.tag?.offen || !!zeig;
-  $('n-falten').innerHTML = kerben(t.falze.length, F); $('n-schneiden').innerHTML = kerben(t.schnitte.length, C);
-  $('w-falten').disabled = da || t.falze.length >= F; $('w-schneiden').disabled = t.schnitte.length >= C;
+  $('n-falten').innerHTML = kerben(da ? F : t.falze.length, F); $('n-schneiden').innerHTML = kerben(t.schnitte.length, C);
+  $('w-falten').setAttribute('aria-disabled', da || t.falze.length >= F); $('w-schneiden').setAttribute('aria-disabled', t.schnitte.length >= C);
   $('w-falten').classList.toggle('an', werk === 'falten'); $('w-schneiden').classList.toggle('an', werk === 'schneiden');
   $('k-zurueck').disabled = !darfZurueck(); $('k-hoch').disabled = !da && !zeig;
-  $('k-lage').hidden = !(da && t.tiefe && t.schnitte.length < C) || S.nacht < 5;
+  $('k-lage').classList.toggle('frei', S.nacht > 4); $('k-lage').hidden = !(da && t.tiefe && t.schnitte.length < C) || S.nacht < 5;
   $('k-hoch').classList.toggle('ruf', da && S.nacht < 3);
   $('k-hoch').textContent = zeig ? 'Zurück zum Morgen' : S.tag?.offen ? 'Tagesmond aufhängen' : 'Mond aufhängen';
   $('wuensche').innerHTML = S.nacht >= 4 && !S.tag?.offen && !zeig ? R.offeneWuensche(S).slice(0, 3).map(laterne).join('') : '';
@@ -62,7 +62,7 @@ export function lehre() {
   if (S.nacht === 2) return sage(t.falze.length < 2 && !t.schnitte.length ? 'Heute zwei Falze. Leg möglichst viele offene Blüten aufeinander. Knospen ruhen.' : !rest ? 'Häng deinen Mond auf.' : t.schnitte.length ? 'Du hast noch einen Schnitt, wenn du magst.' : 'Umkreise die Stelle, an der die meisten Blüten liegen.', 1);
   if (S.nacht === 3) return sage('Licht auf leerem Boden lässt Neues keimen. Je größer die Löcher, desto schwächer leuchtet der Mond.', 1);
   if (S.nacht === 4) return sage('Jeder erfüllte Wunsch faltet das große Blatt einmal mehr. Tau gibst du oben am Tropfen aus.', 1);
-  if (S.nacht === 5) return sage(!t.schnitte.length ? 'Nach einem Schnitt darfst du ein Stück aufklappen und dann weiterschneiden.' : t.tiefe && rest ? 'Tipp auf „Eine Lage auf“. Dein nächster Schnitt geht dann durch weniger Papier.' : 'Häng deinen Mond auf.', 1);
+  if (S.nacht === 5) return sage(!t.schnitte.length ? 'Nach einem Schnitt darfst du ein Stück aufklappen und dann weiterschneiden.' : t.tiefe && rest ? 'Tipp auf „Eine Lage auf“. Dein nächster Schnitt geht dann durch weniger Papier.' : rest ? 'Schneide weiter oder häng deinen Mond auf.' : 'Häng deinen Mond auf.', 1);
   if (S.nacht === 8) return sage(GROB ? 'Zieh das Papier mit zwei Fingern größer, wenn du genau schneiden willst.' : 'Mit dem Mausrad holst du das Papier näher heran, wenn du genau schneiden willst.', 1);
   $('ui').classList.toggle('lang', S.land.nacht < 3);
   sage(S.land.eig.map(e => R.EIGENHEITEN[e].name + (S.land.nacht < 3 ? ': ' + R.EIGENHEITEN[e].text : '')).join(S.land.nacht < 3 ? ' ' : ', '), 1);

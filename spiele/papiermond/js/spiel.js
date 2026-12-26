@@ -38,9 +38,12 @@ export function begruessen() { if (!rueckkehr || bogenOffen()) return false; con
 
 // ---------- Maße und Schärfe ----------
 let guete = PRUEF && +arg.get('guete') || 1; // sinkt von selbst, wenn das Gerät nicht mitkommt
+// Wächst oder schrumpft die Wunschtafel, passt sich das Blatt an
+const feldMass = () => { const r = $('feld').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+if (window.ResizeObserver) new ResizeObserver(() => { const r = feldMass(), f = A.feld; if (A.modus === 'tisch' && f && innerWidth === A.W && r.w && Math.abs(r.h - f.h) + Math.abs(r.y - f.y) + Math.abs(r.w - f.w) > 1) Ti.feldNeu(r); }).observe($('feld'));
 function messen() {
   A.W = innerWidth; A.H = innerHeight; A.P = Math.min(2, devicePixelRatio || 1); A.quer = A.W > A.H * 1.05; schaerfeSetzen(); O.groesse();
-  const r = $('feld').getBoundingClientRect(); A.feld = { x: r.left, y: r.top, w: r.width, h: r.height };
+  A.feld = feldMass();
   szenenWechsel(); if (A.modus === 'start') return startBauen(); if (A.N) { nachtMasse(); platzSuchen(true); } Ti.einpassen(true); Ti.neuMalen();
 }
 function schaerfeSetzen() { Z.groesse(A.W, A.H, Math.max(PRUEF ? .2 : .6, A.P * guete)); A.dreck = true; }
@@ -91,8 +94,13 @@ export async function teilen(mond, text) {
 for (const [k, f] of Object.entries({
   'k-tau': () => bogenAuf('ausbau'), 'k-blatt': () => bogenAuf('blatt'), 'k-himmel': () => bogenAuf('himmel'), 'k-menue': () => bogenAuf('menue'),
   'k-zurueck': Ti.zurueckNehmen, 'k-lage': Ti.eineLage, 'k-hoch': () => hochMitIhm(),
-  'w-falten': () => { A.werk = 'falten'; K.geraeusch('leg', { v: .3 }); leiste(); lehre(); }, 'w-schneiden': () => { A.werk = 'schneiden'; K.geraeusch('leg', { v: .3 }); leiste(); lehre(); }
+  'w-falten': () => werkzeug('falten'), 'w-schneiden': () => werkzeug('schneiden')
 })) $(k).onclick = f;
+function werkzeug(w) { // geht es heute nicht mehr, sagt der Knopf warum
+  const nein = $('w-' + w).getAttribute('aria-disabled') === 'true'; K.geraeusch('leg', { v: nein ? .15 : .3 }); if (nein) return sage(w === 'schneiden' ? 'Mehr Schnitte gibt es heute nicht. Häng den Mond auf.' : T().schnitte.length ? 'Nach dem ersten Schnitt lässt sich nicht mehr falten.' : 'Mehr Falze hält das Blatt heute nicht. Jetzt schneiden.');
+  A.werk = w; leiste(); lehre();
+}
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && A.modus === 'tisch' && !bogenOffen() && !A.zeig && $('feier').hidden) { e.preventDefault(); Ti.zurueckNehmen(); } });
 
 export const spiel = {
   get S() { return A.S; }, get N() { return A.N; }, jetzt, sichern, leiste, sage, teilen, weiterziehen, mondUeberLand, neuesLand,
