@@ -9,7 +9,7 @@ import * as Y from './szene.js';
 import * as O from './ueber.js';
 import { rgb1, weich } from './malen.js';
 import { A, $, esc } from './kern.js';
-import { platzImBild } from './nacht.js';
+import { platzImBild, auseinander } from './nacht.js';
 import { ortsname } from './gesicht.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -19,7 +19,8 @@ let U = null;
 // alt: das alte Land als Bild. Der Spielstand ist schon der neue, die Bühne schon eingerichtet
 export function umziehen({ alt, mond, danach }) {
   const { S } = A, raster = G.mondRaster(mond, 200), l = $('ankunft');
-  U = { t: A.ruhe ? LAND : 0, eile: 1, alt, danach, bild: B.mondBild(mond, Math.min(1300, Math.round(A.blick.s * A.P * 2.08)), raster), licht: Y.lichtTextur(raster), haken: G.haken(raster), noten: K.notenAus(G.loecher(raster)).slice(0, 9) };
+  const rueckt = auseinander(S.pflanzen, R.radius(S));
+  U = { pflanzen: S.pflanzen.map(p => rueckt.get(p.id) || p).sort((p, q) => p.y - q.y), t: A.ruhe ? LAND : 0, eile: 1, alt, danach, bild: B.mondBild(mond, Math.min(1300, Math.round(A.blick.s * A.P * 2.08)), raster), licht: Y.lichtTextur(raster), haken: G.haken(raster), noten: K.notenAus(G.loecher(raster)).slice(0, 9) };
   l.innerHTML = `<b>${ortsname(S.land.nr)}</b><span>${S.land.nr}. Land: ${esc(S.land.eig.map(e => R.EIGENHEITEN[e].name).join(' und '))}</span>`; l.hidden = true; A.modus = 'umzug'; K.phase('umzug'); $('ui').style.transition = 'none'; // die Bedienung verschwindet sofort, sonst blitzt sie über dem alten Land auf
   if (!A.ruhe) K.geraeusch('hoch', { v: .6, in: .3 });
 }
@@ -32,7 +33,7 @@ export function umzugZeichnen(dt) {
   const flug = weich(FLUG, UNTEN, t), liegt = weich(UNTEN, LIEGT, t), auf = weich(FLUG + 250, LIEGT, t), fort = weich(LIEGT + 150, WEG, t), k = weich(WEG - 250, LAND, t) * (1 - (A.ruhe ? 0 : weich(ZURUECK, ENDE, t)));
   // Das neue Land, erst von oben, dann mit gehobenem Blick
   const v = { gx: lerp(b.x, m.gx, k), gy: lerp(b.y, m.gy, k), R: lerp(b.s, m.R, k), kipp: k, leucht: .95 * k, rund: k, zeiger: -1, dunkel: lerp(.62, .95, k), zeit: uhr, licht: U.licht, mx: m.mx, my: m.my, r: m.r, ox: 0, oy: 0, schein: .3 };
-  Z.leeren(0, 0, 0); if (auf > 0) { Y.hintergrund(v); Y.boden(v); Y.bueschel(v); if (k > .02) Y.pflanzen(S.pflanzen.slice().sort((p, q) => p.y - q.y).map(p => ({ p, offen: 0, hell: .3 * k, gr: k })), S, v); if (auf < 1) Z.fuellen(.01, .02, .05, 1 - auf); }
+  Z.leeren(0, 0, 0); if (auf > 0) { Y.hintergrund(v); Y.boden(v); Y.bueschel(v); if (k > .02) Y.pflanzen(U.pflanzen.map(p => ({ p, offen: 0, hell: .3 * k, gr: k })), S, v); if (auf < 1) Z.fuellen(.01, .02, .05, 1 - auf); }
   // Das alte sinkt weg
   if (U.alt && flug < 1) { const g = 1 + flug * flug * .85; Z.bild(U.alt, W * (1 - g) / 2, 0, W * g, H * g, { a: 1 - flug ** 1.6 }); } // das alte Land sinkt nach unten weg, ohne dass je ein Bildrand zu sehen ist
   // Der Mond löst sich vom Himmel, wird groß, sein Licht geht aus, und er liegt

@@ -47,10 +47,11 @@ export function kappen(poly, f, vz) {
   }
   return aus.length > 2 ? aus : null;
 }
-export function flaeche(p) {
+export const flaeche = p => Math.abs(flaecheMitSinn(p));
+export function flaecheMitSinn(p) { // im Uhrzeigersinn des Bildschirms gezogen: größer als null
   let s = 0;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) s += p[j][0] * p[i][1] - p[i][0] * p[j][1];
-  return Math.abs(s) / 2;
+  return s / 2;
 }
 // Papierlagen nach den Falzen, unterste zuerst. h: diese Lage zeigt ihre Rückseite
 export const lagen = (falze, bis) => lagenMitSeite(falze, bis).map(l => l.p);

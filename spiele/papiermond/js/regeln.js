@@ -29,7 +29,7 @@ export const EIGENHEITEN = {
   klar: { name: 'Klare Luft', text: 'Feine Schnitte leuchten viel stärker, grobe viel schwächer.' },
   duenn: { name: 'Sprödes Papier', text: 'Ein Falz weniger, dafür zwei Schnitte mehr.' },
   weit: { name: 'Weites Land', text: 'Platz für halb so viele Pflanzen mehr, aber alles kostet 30 % mehr.' },
-  blank: { name: 'Blankes Wasser', ab: 4, text: 'Wasser wirft das Licht zurück: Je mehr davon aufs Wasser fällt, desto heller der Mond, bis doppelt.' },
+  blank: { name: 'Blankes Wasser', ab: 4, text: 'Es spiegelt das Licht. Je mehr davon hineinfällt, desto heller der Mond, bis doppelt.' },
   echo: { name: 'Langes Echo', ab: 5, text: 'Jeder Schnitt erbt die halbe Kette des vorigen. Die Reihenfolge zählt.' }
 };
 // Besondere Nächte: Alle paar Nächte ist eine anders und verlangt einen anderen Plan. Jedes Land bringt eine neue mit
@@ -181,7 +181,7 @@ function landWaechst(s) {
 }
 
 // ---- Der Mond scheint ----
-const PROBEN = [[0, 0]]; for (let i = 0; i < 8; i++) PROBEN.push([.5 * Math.cos(i * .785), .5 * Math.sin(i * .785)]); for (let i = 0; i < 12; i++) PROBEN.push([.92 * Math.cos(i * .5236), .92 * Math.sin(i * .5236)]);
+export const PROBEN = [[0, 0]]; for (let i = 0; i < 8; i++) PROBEN.push([.5 * Math.cos(i * .785), .5 * Math.sin(i * .785)]); for (let i = 0; i < 12; i++) PROBEN.push([.92 * Math.cos(i * .5236), .92 * Math.sin(i * .5236)]);
 const imNebel = (s, x, y) => s.nebel.some(n => Math.hypot(n.x - x, n.y - y) < n.r);
 export function scheinen(s, mond, N = 160) {
   const raster = mondRaster(mond, N), rp = radius(s), karte = wasser(s), papier = mond.papier || 'schreib';
@@ -269,12 +269,16 @@ export function scheinen(s, mond, N = 160) {
   return { fest, paare: zwillinge, pilz, zaehl, koenigin, raster, offen, hell, mal, schnitte, status, tau: Math.round(tau), blueten, kette, leer: leer / da, leere, geweckt: schnitte.reduce((n, c) => n + c.geweckt.length, 0) };
 }
 
+// So viele Keime weckt das Licht auf leerem Boden, wenn sie Platz finden
+const keimzahl = (s, papier, e) => papier === 'russ' ? 0 : Math.round(Math.floor(keime(s) + s.nacht % 2 / 2) * (papier === 'samen' ? 3 : 1) * (e.fest === 'regen' ? 2 : 1) * Math.min(1, e.leer / .035));
+// Warum unter diesem Schnitt nichts keimen kann. Leer, wenn doch
+export function keimtNicht(s, papier, e, nr) {
+  if (s.tag?.offen) return 'Heute keimt nichts nach'; if (papier === 'russ') return 'Auf Rußpapier keimt nichts'; if (!e.leere.some(q => q[2] === nr)) return 'Hier ist kein freier Boden';
+  return !keimzahl(s, papier, e) ? 'Für Keime zu wenig Licht' : wachsend(s) >= platz(s) ? 'Das Land ist voll' : '';
+}
 // Wie viele Keime passen und wo: Jeder Keim geht unter allen Abbildern seines Schnitts auf
 function saeen(s, mond, e, r) {
-  let menge = Math.floor(keime(s) + s.nacht % 2 / 2);
-  if (mond.papier === 'samen') menge *= 3;
-  if (mond.papier === 'russ') return []; if (e.fest === 'regen') menge *= 2;
-  menge = Math.round(menge * Math.min(1, e.leer / .035));
+  let menge = keimzahl(s, mond.papier, e); if (!menge) return [];
   const rp = radius(s), karte = wasser(s), neu = [];
   let versuche = 0;
   while (menge > 0 && e.leere.length && versuche++ < 80 && wachsend(s) < platz(s)) {
@@ -422,7 +426,7 @@ const NEUER_WUNSCH = { 2: 'pilze', 3: 'zwilling', 4: 'schwarm', 5: 'koenigin', 7
 const viele = (z, eins, mehr, ein = 'Eine') => z === 1 ? `${ein} ${eins}` : `${z} ${mehr}`;
 export const WUNSCHTEXT = {
   kette: z => `${viele(z, 'Blüte', 'Blüten')} mit einem einzigen Schnitt`, nacht: z => `${zahl(z)} Tau in einer Nacht`,
-  garten: z => `${z} Pflanzen wachsen gleichzeitig`, ruhig: z => z === 1 ? 'Eine Nacht lang blüht es, und niemand wacht auf' : `${z} Nächte in Folge blüht es, und niemand wacht auf`,
+  garten: z => `${z} Pflanzen wachsen gleichzeitig`, ruhig: z => z === 1 ? 'Eine Nacht lang blüht es, und kein Schläfer wacht auf' : `${z} Nächte in Folge blüht es, und kein Schläfer wacht auf`,
   einer: z => `${zahl(z)} Tau mit nur einem Schnitt im Mond`, fein: z => `${viele(z, 'Blüte', 'Blüten')} bei Leuchtkraft ×2 oder mehr`,
   spitze: z => `Ein Mond mit ${z} Löchern`, pilze: z => `${viele(z, 'Glimmerpilz', 'Glimmerpilze', 'Ein')} in einer Nacht`,
   zwilling: z => z === 1 ? 'Ein Zwillingspaar geht gemeinsam auf' : `${z} Zwillingspaare in einer Nacht`,
@@ -432,7 +436,7 @@ export const WUNSCHTEXT = {
 };
 // Dieselben Wünsche in einer Zeile, für kleine Bildschirme. Ganz stehen sie auf der Karte „Das große Blatt“
 export const WUNSCHKURZ = {
-  kette: z => `${viele(z, 'Blüte', 'Blüten')}, ein Schnitt`, nacht: z => `${zahl(z)} Tau in einer Nacht`, garten: z => `${z} Pflanzen im Land`, ruhig: z => z === 1 ? 'Eine ruhige Nacht' : `${z} ruhige Nächte in Folge`,
+  kette: z => `${viele(z, 'Blüte', 'Blüten')}, ein Schnitt`, nacht: z => `${zahl(z)} Tau in einer Nacht`, garten: z => `${z} Pflanzen im Land`, ruhig: z => z === 1 ? 'Eine Nacht niemanden wecken' : `${z} Nächte niemanden wecken`,
   einer: z => `${zahl(z)} Tau, ein Schnitt`, fein: z => `${viele(z, 'Blüte', 'Blüten')}, Leuchtkraft ×2`, spitze: z => `${z} Löcher im Mond`, pilze: z => `${viele(z, 'Pilz', 'Pilze', 'Ein')} in einer Nacht`,
   zwilling: z => z === 1 ? 'Ein Zwillingspaar blüht' : `${z} Zwillingspaare`, schwarm: z => `Glühwürmchen wecken ${z === 1 ? 'eine' : z}`, koenigin: () => 'Die Königin blüht', falter: z => z === 1 ? 'Einen Falter treffen' : `Falter ${z} Nächte in Folge`, zaehl: z => `${viele(z, 'Zählblume', 'Zählblumen')} in einer Nacht`,
   land: z => `Große Nacht: ${zahl(z)} Tau`
@@ -445,7 +449,10 @@ export const NACHLASS = .88;
 const ruhige = (s, w) => { if (w.ab === undefined) w.ab = w.ist ? 0 : s.land.ruhig; if (s.land.ruhig < w.ab) w.ab = 0; return s.land.ruhig - w.ab; };
 const laufend = (s, w) => { if (w.art === 'garten') w.ist = wachsend(s); else if (w.art === 'ruhig') w.ist = ruhige(s, w); return w; };
 export function offeneWuensche(s) {
-  if (s.wunsch.filter(w => w.ok).length < WUENSCHE_JE_LAND) return s.wunsch.filter(w => !w.ok && w.art !== 'land').slice(0, 3).map(w => laufend(s, w));
+  if (s.wunsch.filter(w => w.ok).length < WUENSCHE_JE_LAND) {
+    const fremd = w => w.art === 'ruhig' && s.land.nr === 1 && !s.pflanzen.some(p => p.art === 's'); // vom Schläfer ist erst die Rede, wenn es einen gibt
+    return s.wunsch.filter(w => !w.ok && w.art !== 'land').sort((a, b) => fremd(a) - fremd(b)).slice(0, 3).map(w => laufend(s, w));
+  }
   return s.wunsch.filter(w => !w.ok && w.art === 'land');
 }
 export function wuenschePruefen(s, e) {

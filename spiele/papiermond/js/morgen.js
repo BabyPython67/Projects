@@ -59,7 +59,7 @@ export function morgen() {
   if (tag) {
     knopf('Bild teilen', () => teilen({ ...e.mond, land: S.land.nr }, `Mein Papiermond vom ${S.tag.name.split('-').reverse().join('.')}: ${zahl(S.tag.best)}`)); setTimeout(() => meisterwert(), 60);
     if (S.tag.versuche < 3) knopf('Noch ein Versuch', () => { R.tagOeffnen(S, S.tag.name); tischAuf(); }); knopf('Zurück in mein Land', tischAuf, 'haupt');
-  } else if (S.wahl) knopf('Weiter', () => feiern(e.erfuellt, () => bogenAuf('weiter')), 'haupt');
+  } else if (S.wahl) knopf('Weiter', () => feiern(e.erfuellt, () => { delete S.bericht; sichern(); bogenAuf('weiter'); }), 'haupt');
   else if (S.angebot.length) {
     $('papierwahl').innerHTML = `${papierKopf(S)}${papiere(S)}`;
     for (const b of h.querySelectorAll('.pap')) b.onclick = () => { papierNehmen(b.dataset.p); feiern(e.erfuellt, tischAuf); };
@@ -83,7 +83,7 @@ function erzaehlen(h, e) {
   const z = $('m-zahl'), zeilen = [...h.querySelectorAll('.rechnung .zeile')], n = reihen.length, summe = reihen.map(i => e.schnitte[i]).map(k => k.summe * k.kette * 2 ** (k.sterne?.length || 0)), stand = [], rest = e.mal / e.hell, dampf = Math.min(1, e.hell) * Math.min(1, rest); let s = 0;
   // Was dämpft, ist von Anfang an eingerechnet: So wächst die Zahl nur und läuft nie rückwärts
   for (const x of summe) stand.push(s += x * dampf); stand.push(s *= Math.max(1, e.hell)); if (zeilen.length > n + 1) stand.push(e.tau); stand[stand.length - 1] = e.tau;
-  const alles = () => { uhren.forEach(clearTimeout); uhren = []; h.classList.add('fertig'); zeilen.forEach(q => q.classList.add('da')); z.textContent = zahl(e.tau); h.removeEventListener('pointerdown', alles); };
+  const alles = () => { uhren.forEach(clearTimeout); uhren = []; h.classList.add('fertig'); zeilen.forEach(q => q.classList.add('da')); z.textContent = zahl(e.tau); h.removeEventListener('pointerdown', alles); const b = A.S.bericht; if (b && !b.da) { if (b.erf.length) b.da = 1; else delete A.S.bericht; sichern(); } }; // erzählt ist erzählt, nur eine Feier steht vielleicht noch aus
   fertigMachen = alles; h.classList.remove('fertig'); if (A.ruhe || K2.PRUEF && K2.arg.has('tempo')) return alles();
   h.addEventListener('pointerdown', alles); const schritt = Math.max(150, 430 - n * 34); let alt = 0;
   zeilen.forEach((q, i) => spaeter(() => { q.classList.add('da'); hoch(z, alt, stand[i], schritt * .8); alt = stand[i]; if (i < n) K.zunge(K.stufe(Math.min(11, i * 2)), { v: summe[i] ? .28 : .1, weich: .4 }); else K.zunge(K.stufe(7 + (i - n) * 3), { v: .3, lang: 1.3 }); }, 640 + i * schritt));

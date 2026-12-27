@@ -41,14 +41,15 @@ function zeilen(f, weit, von, bis, enge, biegung, v) {
 // ---------- Ein Bogen: Bild, Schattenriss, Maße ----------
 export function bogenBauen(tisch, art, tiefe, gr, weit, malen) {
   const c = papierBild(tisch, art, tiefe, gr, weit, true), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop';
+  let kante = null; if (malen && tiefe) { const k = Math.round(gr * .6); kante = leinwand(k, k); kante.getContext('2d').drawImage(c, 0, 0, k, k); } // die Lagen darunter sind unbemalt, sonst zögen Blüten am Rand Streifen
   malen?.(g, gr, gr / 2 / weit); g.globalCompositeOperation = 'source-over';
   const z = 320, m = z / 2 / (weit * 1.25), a = leinwand(z, z), h = a.getContext('2d'), riss = leinwand(z, z), r = riss.getContext('2d');
   h.translate(z / 2, z / 2); h.fillStyle = '#04060c'; h.beginPath(); for (const p of G.lagen(tisch.falze, tiefe)) { p.forEach((q, i) => h[i ? 'lineTo' : 'moveTo'](q[0] * m, q[1] * m)); h.closePath(); } h.fill('nonzero');
   r.shadowColor = '#04060c'; r.shadowBlur = z * .035; r.shadowOffsetX = z * 2; r.drawImage(a, -z * 2, 0); // nur der weiche Schatten
   const still = { falze: tisch.falze.slice(), schnitte: tisch.schnitte.slice() };
-  return { c, riss, scharf: a, weit, tiefe, rueck: () => { const u = papierBild(still, art, tiefe, gr, weit, true, true), g2 = u.getContext('2d'); g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalAlpha = 1; g2.globalCompositeOperation = 'source-atop'; malen?.(g2, gr, gr / 2 / weit); g2.globalCompositeOperation = 'source-over'; return u; } };
+  return { c, kante, riss, scharf: a, weit, tiefe, rueck: () => { const u = papierBild(still, art, tiefe, gr, weit, true, true), g2 = u.getContext('2d'); g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalAlpha = 1; g2.globalCompositeOperation = 'source-atop'; malen?.(g2, gr, gr / 2 / weit); g2.globalCompositeOperation = 'source-over'; return u; } };
 }
-export const bogenWeg = b => { if (b) Z.weg(b.c, b.riss, b.scharf, b.unten); };
+export const bogenWeg = b => { if (b) Z.weg(b.c, b.kante, b.riss, b.scharf, b.unten); };
 // Die Unterseite entsteht erst, wenn das Blatt wirklich umgeklappt wird
 export const rueckseite = b => b.unten ||= b.rueck();
 
@@ -61,7 +62,7 @@ export function unterlage(b, v, { a = 1, hoch = 0, loch = 1 } = {}) {
 // Offen liegend, mit sichtbarer Kante aus so vielen Lagen, wie gefaltet ist
 export function liegend(b, v, lagen = 1, a = 1) {
   const g = v.s * 2 * b.weit, n = min(5, Math.ceil(Math.log2(lagen + 1))), t = max(.7, v.s * .0042);
-  for (let i = n; i > 0; i--) Z.bild(b.c, v.x - g / 2 + i * t * .35, v.y - g / 2 + i * t, g, g, { a, farbe: i % 2 ? [.62, .55, .46] : [.8, .73, .63] });
+  for (let i = n; i > 0; i--) Z.bild(b.kante || b.c, v.x - g / 2 + i * t * .35, v.y - g / 2 + i * t, g, g, { a, farbe: i % 2 ? [.62, .55, .46] : [.8, .73, .63] });
   Z.bild(b.c, v.x - g / 2, v.y - g / 2, g, g, { a });
 }
 // Mit Klappe in Bewegung. biegung aus rolle() oder schwung()

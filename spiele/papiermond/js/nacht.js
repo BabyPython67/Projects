@@ -25,14 +25,14 @@ export function hochMitIhm() {
   worteWeg(); zurueck(); A.tiefeVorher = T().tiefe; A.modus = 'auf'; geistSetzen(null); $('ui').classList.add('weg'); K.plattenspieler(null);
   // Die erste Lage braucht am längsten, dann wird es immer schneller
   const alle = T().tiefe; let nr = 0;
-  const naechste = () => T().tiefe > 0 ? lageAuf(A.ruhe ? 60 : Math.max(120, 780 * .6 ** nr++), naechste) : setTimeout(nachtBeginn, A.ruhe ? 30 : alle ? 340 : 120);
+  const naechste = () => T().tiefe > 0 ? lageAuf(A.ruhe ? 60 : Math.max(120, 780 * .6 ** nr++), naechste) : setTimeout(nachtBeginn, A.ruhe ? 30 : alle ? 340 : 200);
   naechste();
 }
 
 function nachtBeginn() {
   const { S } = A, vonBlick = { ...A.blick }, papier = S.papier, warTag = !!S.tag?.offen, rp = R.radius(S), F = B.farben(S), wasser = R.wasser(S);
   Y.vorbereiten(S, A.W, A.H, A.P);
-  const e = R.aufhaengen(S, jetzt()); sichern(); // erst sichern, dann zeigen
+  const e = R.aufhaengen(S, jetzt()); if (!warTag) S.bericht = { tau: e.tau, n: e.blueten, kette: e.kette, neu: e.neu.length, erf: e.erfuellt }; sichern(); // erst sichern, dann zeigen. Der Bericht ist für den Fall, dass jemand mitten in der Nacht geht
   A.verlauf = []; e.ausbauVorher = { ...S.ausbau };
   const gr = Math.min(1300, Math.round(Math.max(vonBlick.s, 200) * A.P * 2.08)), mond = B.mondBild({ ...e.mond, papier }, gr, e.raster), insel = B.inselBild(e.raster, gr);
   const zu = i => e.schnitte.findIndex(k => k.treffer.includes(i)), nr = e.schnitte.map(() => 0);
@@ -52,7 +52,7 @@ function nachtBeginn() {
   N.rueckt = auseinander(e.vorher, rp); nachtMasse(); A.modus = 'nacht'; K.phase('nacht'); if (insel) K.geraeusch('auf', { v: .5 });
 }
 // Nachts schaut man schräg aufs Land. Tiere, die dabei ineinander stünden, rücken für das Bild ein Stück zur Seite
-function auseinander(l, rp) {
+export function auseinander(l, rp) {
   const tiere = l.filter(p => 'skfv'.includes(p.art)).map(p => ({ p, x: p.x, y: p.y, fest: !'sv'.includes(p.art) })), weit = 5 * rp;
   for (let n = 0; n < 12; n++) for (const a of tiere) for (const b of tiere) {
     if (a === b || a.fest) continue; const dx = a.x - b.x || .001, dy = (a.y - b.y) * .62, d = Math.hypot(dx, dy); if (d >= weit) continue;
@@ -129,7 +129,7 @@ export function nachtZeichnen(dt, echt = dt) {
     if (!ruhe) Z.wolkeZeichnen('staub', N.stern, { ...bahn, uZeit: uhr / 1000, uStark: an });
   }
   // Der Mond am Faden
-  if (a < .5) { if (a < .3) Pa.unterlage(bogenJetzt(), { x: mx, y: my, s: r }, { a: 1 - a / .3, hoch: a * 4, loch: Math.max(0, 1 - a * 9) }); }
+  if (a < .5) { if (a < .3) Pa.unterlage(bogenJetzt(), { x: mx, y: my, s: r }, { a: 1 - a / .3, hoch: a * 4, loch: 0 }); }
   const dreh = (pendel + wiegt) * 1.6; Z.mond({ uB: Z.tex(N.mond), uLicht: N.licht, uMond: M, uHell: hell, uZeiger: v.zeiger, uKraft: 1, uO: [mx, my], uG: r * 2.08, uDreh: dreh, uNacht: a });
   if (a < .35) Pa.liegend(bogenJetzt(), { x: mx, y: my, s: r }, 1, 1 - a / .35);
   if (N.insel && t < N.t1 + 700) { const z = Math.max(0, (t - 180) / (N.t1 + 350)); if (z < 1) { if (!N.fallton) { N.fallton = 1; K.geraeusch('auf', { v: .6, h: .3 }); } const g = r * 2.08; Z.bild(N.insel, mx - g / 2 + Math.sin(z * 8) * 24 * z, my - g / 2 + z * z * H * .6, g, g, { a: 1 - weich(.74, 1, z), dreh: z * .7 }); } }

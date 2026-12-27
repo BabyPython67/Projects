@@ -2,6 +2,7 @@
 import * as R from './regeln.js';
 import { A, $, T, GROB, zahl, esc, klemme } from './kern.js';
 import { darfZurueck, geistSetzen, markenJetzt, getroffen } from './tisch.js';
+import { nochNicht } from './spiel.js';
 
 let fest = '', uhr = 0;
 export function sage(t, bleibt, dauer = 3600) {
@@ -23,7 +24,7 @@ const kerben = (da, alle) => `<span class="sr">${alle - da} von ${alle} frei</sp
 // Neuer Tau läuft sichtbar in den Tropfen
 let tauDa = null, tauLauf = 0;
 function tauZeigen(ziel) {
-  const b = $('tau'), von = tauDa; tauDa = ziel; cancelAnimationFrame(tauLauf); if (von === null || ziel <= von || A.ruhe || A.modus !== 'tisch' || A.S.nacht < 4) { b.textContent = zahl(ziel); return; }
+  const b = $('tau'), von = tauDa; tauDa = ziel; cancelAnimationFrame(tauLauf); if (von === null || ziel <= von || A.ruhe || A.modus !== 'tisch' || A.S.nacht < 2) { b.textContent = zahl(ziel); return; }
   const t0 = performance.now() + 260, d = 900; b.textContent = zahl(von); b.previousElementSibling.animate?.([{ transform: 'none' }, { transform: 'scale(1.35)', offset: .4 }, { transform: 'none' }], { duration: 620, delay: 200, easing: 'cubic-bezier(.3,1.4,.5,1)' });
   const lauf = t => { const q = klemme((t - t0) / d), e = 1 - (1 - q) ** 3; b.textContent = zahl(von + (ziel - von) * e); if (q < 1 && tauDa === ziel) tauLauf = requestAnimationFrame(lauf); else kopfPassen(); }; tauLauf = requestAnimationFrame(lauf);
 }
@@ -36,12 +37,13 @@ function kopfPassen() {
 export function leiste() {
   const { S, zeig, werk } = A; if (!S) return;
   const t = T(), F = R.falzeFrei(S), C = R.schnitteFrei(S), da = !!t.schnitte.length;
-  tauZeigen(S.tau); $('dicke').textContent = R.dickeText(S.falze);
-  $('k-tau').hidden = S.nacht < 4; $('k-blatt').hidden = S.nacht < 4; $('k-himmel').hidden = !S.album.length;
+  tauZeigen(S.tau - nochNicht()); // was der Mond in deiner Abwesenheit gebracht hat, läuft erst hinein, wenn die Karte dazu weg ist
+  $('dicke').textContent = R.dickeText(S.falze);
+  $('k-tau').hidden = S.nacht < 2; $('k-blatt').hidden = !S.falze; $('k-himmel').hidden = !S.album.length;
   // Der Tropfen füllt sich bis zum nächsten Ausbau
   const preise = Object.keys(R.AUSBAU).filter(a => S.ausbau[a] < R.AUSBAU[a].max).map(a => R.kosten(S, a)), billig = Math.min(...preise);
   $('k-tau').style.setProperty('--voll', preise.length ? Math.min(1, S.tau / billig) : 1);
-  $('tau-punkt').hidden = !(preise.length && billig <= S.tau) || !!S.tag?.offen || !!zeig;
+  $('tau-punkt').hidden = !(preise.length && billig <= S.tau) || S.nacht < 4 || !!S.tag?.offen || !!zeig;
   $('n-falten').innerHTML = kerben(da ? F : t.falze.length, F); $('n-schneiden').innerHTML = kerben(t.schnitte.length, C);
   $('w-falten').setAttribute('aria-disabled', da || t.falze.length >= F); $('w-schneiden').setAttribute('aria-disabled', t.schnitte.length >= C);
   $('w-falten').classList.toggle('an', werk === 'falten'); $('w-schneiden').classList.toggle('an', werk === 'schneiden');
@@ -78,7 +80,7 @@ export function lehre(daneben) {
   if (S.nacht === 2) return sage(t.falze.length < 2 && !t.schnitte.length ? 'Heute zwei Falze. Leg möglichst viele offene Blüten aufeinander. Knospen ruhen.' : !rest ? 'Häng deinen Mond auf.' : t.schnitte.length ? 'Du hast noch einen Schnitt, wenn du magst.' : 'Umkreise die Stelle, an der die meisten Blüten liegen.', 1);
   if (S.nacht === 3) return sage('Licht auf leerem Boden lässt Neues keimen. Je größer die Löcher, desto schwächer leuchtet der Mond.', 1);
   if (S.nacht === 4) return sage(!$('tau-punkt').hidden && !Object.keys(R.AUSBAU).some(a => S.ausbau[a]) ? 'Dein Tau reicht für etwas Neues. Tipp oben auf den Tropfen.' : 'Unten stehen deine Wünsche. Jeder erfüllte bringt 20 % mehr Tau, für immer.', 1);
-  if (S.nacht === 5) return sage(!t.schnitte.length ? 'Nach einem Schnitt darfst du ein Stück aufklappen und dann weiterschneiden.' : t.tiefe && rest ? 'Tipp auf „Eine Lage auf“. Dein nächster Schnitt geht dann durch weniger Papier.' : rest ? 'Schneide weiter oder häng deinen Mond auf.' : 'Häng deinen Mond auf.', 1);
+  if (S.nacht === 5) return sage(!t.schnitte.length ? 'Nach einem Schnitt darfst du ein Stück aufklappen und dann weiterschneiden.' : t.tiefe && t.tiefe < t.falze.length && rest ? 'Jetzt liegt weniger Papier unter der Schere. Schneide weiter oder häng deinen Mond auf.' : t.tiefe && rest ? 'Tipp auf „Eine Lage auf“. Dein nächster Schnitt geht dann durch weniger Papier.' : rest ? 'Schneide weiter oder häng deinen Mond auf.' : 'Häng deinen Mond auf.', 1);
   if (S.nacht === 6) return sage(`Jedes Mal, wenn eine Blüte aufgeht, verdoppelt sich ihr Wert. ${GROB ? 'Tipp eine an' : 'Zeig auf eine'}, dann siehst du ihn.`, 1);
   if (S.nacht === 8) return sage(GROB ? 'Zieh das Papier mit zwei Fingern größer, wenn du genau schneiden willst.' : 'Mit dem Mausrad holst du das Papier näher heran, wenn du genau schneiden willst.', 1);
   const bald = R.festBald(S), neu = S.land.nacht < 3; $('ui').classList.toggle('lang', neu);
