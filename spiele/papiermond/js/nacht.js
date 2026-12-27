@@ -113,6 +113,7 @@ export function nachtZeichnen(dt, echt = dt) {
   // Lichtbündel: einmal gerechnet, dann eingeblendet
   const M = rgb1(F.l), bahn = { uLicht: N.licht, uVon: [m.mx, m.my], uNach: [m.gx, m.gy], uK: m.r, uR: m.R, uQ: Y.FLACH, uPer: Y.PER, uMond: M };
   if (hell > 0) {
+    if (!N.lichtton) { N.lichtton = 1; K.licht(); }
     if (!N.strahl) { N.strahl = Z.zwischenbild(Math.ceil(W * A.P / (steht ? 3 : 6)), Math.ceil(H * A.P / (steht ? 3 : 6))); Z.hinein(N.strahl, () => Z.strahl(bahn)); }
     const stark = 1.35 / (1 + N.flaeche * 3.4) * an * (1 + .5 * Math.exp(-Math.max(0, t - N.t25 - 700) / 600)); Z.bild(N.strahl.t, 0, 0, W, H, { a: stark, plus: 1, teil: Z.KOPFUEBER });
     if (!ruhe) Z.wolkeZeichnen('staub', N.stern, { ...bahn, uZeit: uhr / 1000, uStark: an });
@@ -146,7 +147,7 @@ export function nachtZeichnen(dt, echt = dt) {
   for (const w of N.wach) if (!w.ok && st > w.w) { w.ok = 1; K.wehe(); const [x, y] = oben(w.p); N.pops.push({ x, y: y - 20, t: 0, text: w.p.art === 'v' ? 'fliegt auf' : 'geweckt', g: 22, f: '#ff9b80' }); }
   while (N.stummNr < N.stumm.length && N.stumm[N.stummNr].w <= st) { const n = N.stumm[N.stummNr++]; K.zunge(n.m, { v: .13 * n.v, x: n.x, weich: .6, lang: 2.8 }); }
   N.pops = N.pops.filter(p => { p.t += dt * N.eile; const z = p.t / 1100; if (z > 1) return false; O.text(p.text, p.x, p.y - z * 34, p.g * (z < .15 ? .6 + z * 3.4 : 1.1 - .1 * Math.min(1, z * 3)), p.f || misch(F.l, '#ffffff', .3), 2.4 - z * 2.4); return true; });
-  const zae = $('zaehler'); zae.hidden = t < N.t3 || !!N.zu; const wert = zahl(st >= 1 && !N.tropfen.length ? e.tau : Math.min(N.tau, e.tau)); if (zae.firstElementChild.textContent !== wert) zae.firstElementChild.textContent = wert; zae.lastElementChild.textContent = N.kette > 1 ? `Kette ${N.kette}` : '';
+  const zae = $('zaehler'); zae.hidden = t < N.t3 || !!N.zu; zae.style.visibility = N.tau > 0 || t > N.t4 ? '' : 'hidden'; const wert = zahl(st >= 1 && !N.tropfen.length ? e.tau : Math.min(N.tau, e.tau)); if (zae.firstElementChild.textContent !== wert) zae.firstElementChild.textContent = wert; zae.lastElementChild.textContent = N.kette > 1 ? `Kette ${N.kette}` : '';
   if (t > N.t5 + 350 && !N.zu) { N.zu = 1; A.modus = 'morgen'; zae.hidden = true; K.phase('morgen'); morgen(); }
 }
 function funkeln(N, x, y, n) { if (A.ruhe) return; const warm = rgb1(N.F.f[0]), hell = rgb1(misch(N.F.l, '#ffffff', .4)); for (let i = 0; i < n; i++) { const w = -Math.PI / 2 + (Math.random() - .5) * 2.7, k = 26 + Math.random() * 62; N.funken.push({ x, y, vx: Math.cos(w) * k, vy: Math.sin(w) * k, t: 0, d: .55 + Math.random() * .65, g: 7 + Math.random() * 9, f: i % 3 ? hell : warm }); } }

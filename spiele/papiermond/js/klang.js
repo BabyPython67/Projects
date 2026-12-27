@@ -87,6 +87,8 @@ export function tonFuer(abstand) { const n = Math.round((1 - Math.min(1, abstand
 export const stufe = n => art.g + 24 + art.t[n % art.t.length] + 12 * Math.floor(n / art.t.length);
 export function wehe() { zunge(art.g + 13, { v: .7, lang: 1.3, weich: .9 }); zunge(art.g + 18, { v: .55, lang: 1.1, weich: .9, in: .05 }); }
 export function grosserFalz(n) { geraeusch('falz', { v: 1.1, r: .7, h: .4 }); [0, 2, 4, 7].forEach((k, i) => zunge(stufe(k + n % 5), { v: .5, in: .25 + i * .13, lang: 3.2, x: (i - 1.5) * .3 })); zunge(art.g + 12, { v: .8, in: .2, lang: 3.4, weich: .5 }); }
+// Das Licht geht an: zwei tiefe Töne, die mit ihm aufblühen
+export function licht() { zunge(art.g + 12, { v: .5, lang: 3.8, weich: .8 }); zunge(art.g + 19, { v: .26, in: .3, lang: 3.6, weich: .85, x: -.2 }); zunge(art.g + 24, { v: .16, in: .62, lang: 3.4, weich: .9, x: .2 }); }
 export function gekauft() { zunge(art.g + 12, { v: .85, in: .1, lang: 3.4 }); zunge(art.g + 19, { v: .4, in: .16, lang: 3.2, weich: .3 }); }
 
 // ---- Der Mond von gestern klingt nach, während du schneidest: erst wie gehabt, dann mit langen Pausen, dünner, tiefer oder rückwärts. Manchmal fällt dem Land ein älterer Mond ein ----

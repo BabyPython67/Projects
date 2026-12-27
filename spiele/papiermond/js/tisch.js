@@ -16,7 +16,7 @@ import * as Fe from './feste.js';
 import { bogenOffen } from './boegen.js';
 
 let bogen = null, alt = null, lagenJetzt = [], ecken = [], marken = [], haufen = [], gefasst = 0, loecher = [], weit = 1.04;
-let griff = null, lauf = null, strich = null, stuecke = [], worte = [], funken = [], geist = null, geistZeit = 0, frisch = 0, gelandet = 999, davor = null, wirkung = null, umkreist = new Map(), auftakt = null;
+let schleier = 0, griff = null, lauf = null, strich = null, stuecke = [], worte = [], funken = [], geist = null, geistZeit = 0, frisch = 0, gelandet = 999, davor = null, wirkung = null, umkreist = new Map(), auftakt = null;
 export const markenJetzt = () => marken, laeuft = () => !!lauf, beschaeftigt = () => !!(griff || strich), bogenJetzt = () => bogen, weitJetzt = () => weit;
 export const darfZurueck = () => !!A.verlauf.length;
 export const geistSetzen = g => { geist = g; geistZeit = 0; };
@@ -54,11 +54,11 @@ export function markenLegen() {
 }
 function durchscheinen(k, gr) { // Wasser und Nebel scheinen durchs Papier, mitgefaltet
   const { S } = A, wa = R.wasser(S); if (!wa && !S.nebel.length) return null;
-  let a = leinwand(gr, gr), g = a.getContext('2d'); const m = gr / 2 / weit;
-  if (wa) { const w = Math.round(m * 2.08); const d = (gr - w) / 2; g.globalAlpha = .27; g.drawImage(B.wasserBild(S, w, '#3c78a5', '#1d4f78'), d, d);
+  let a = leinwand(gr, gr), g = a.getContext('2d'); const m = gr / 2 / weit, zart = 1 / (1 + k * .8);
+  if (wa) { const w = Math.round(m * 2.08); const d = (gr - w) / 2; g.globalAlpha = .27 * zart; g.drawImage(B.wasserBild(S, w, '#3c78a5', '#1d4f78'), d, d);
     const c = leinwand(w, w), h = c.getContext('2d'), z = w * .05; h.lineWidth = w * .0055; h.lineCap = 'round'; h.strokeStyle = '#1b4d77'; h.beginPath(); // Wellen, damit man auch auf buntem Papier sieht, dass es Wasser ist
     for (let j = 0; j * z < w; j++) for (let i = 0; i * z * 2.2 < w; i++) { if ((i * 7 + j * 5) % 4 > 1) continue; const x = (i + (j % 2) * .5) * z * 2.2, y = j * z; h.moveTo(x, y); h.quadraticCurveTo(x + z * .4, y - z * .42, x + z * .8, y); h.quadraticCurveTo(x + z * 1.2, y - z * .42, x + z * 1.6, y); } h.stroke();
-    h.globalCompositeOperation = 'destination-in'; h.drawImage(B.wasserBild(S, w, '#000000'), 0, 0); g.globalAlpha = .3; g.drawImage(c, d, d); g.globalAlpha = 1; }
+    h.globalCompositeOperation = 'destination-in'; h.drawImage(B.wasserBild(S, w, '#000000'), 0, 0); g.globalAlpha = .3 * zart; g.drawImage(c, d, d); g.globalAlpha = 1; }
   g.translate(gr / 2, gr / 2);
   for (const n of S.nebel) { // genau der Kreis, den die Regel meint, darin Nebelbänder
     const x = n.x * m, y = n.y * m, r = n.r * m, z = r * .3; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = 'rgba(98,108,132,.4)'; g.fill(); g.lineWidth = r * .035; g.strokeStyle = 'rgba(70,80,106,.4)'; g.stroke(); g.clip(); g.fillStyle = 'rgba(70,80,108,.34)';
@@ -124,8 +124,14 @@ cv.addEventListener('wheel', e => {
 }, { passive: true });
 // Ohne das hält der Browser einen schnellen Strich für Schwung und verschluckt den nächsten Tipp
 for (const a of ['touchstart', 'touchmove', 'touchend']) cv.addEventListener(a, e => e.cancelable && e.preventDefault(), { passive: false });
+// Mit der Maus sagt der Zeiger, was die Hand gerade tut: greifen, ziehen oder schneiden
+const SCHERE = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" stroke-linecap="round">' + ['1a120c" stroke-width="5.4', 'fff6e0" stroke-width="2.6'].map(f => `<path d="M3 13.5 21 21M3 18.5 21 11M19.7 8a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0M19.7 24a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" stroke="#${f}"/>`).join('') + '</svg>')}") 3 16, crosshair`;
+function zeigerForm(e) {
+  if (e.pointerType !== 'mouse') return; const p = zuPapier(e), tisch = A.modus === 'tisch' && !A.zeig && !lauf, drauf = tisch && (G.aufPapier(lagenJetzt, p) || fangen(p, 30));
+  const c = griff ? 'grabbing' : !tisch ? '' : A.werk === 'schneiden' ? SCHERE : drauf && !T().schnitte.length ? 'grab' : ''; if (cv.dataset.c !== c) { cv.dataset.c = c; cv.style.cursor = c; }
+}
 cv.addEventListener('pointermove', e => {
-  if (e.pointerId !== finger || zange) return;
+  zeigerForm(e); if (e.pointerId !== finger || zange) return;
   const dazwischen = e.getCoalescedEvents?.() || []; for (const q of dazwischen.length ? dazwischen : [e]) {
     const p = zuPapier(q);
     if (griff) ziehen(p);
@@ -245,15 +251,17 @@ function auftaktZeichnen(dt, v, F) {
 }
 export function tischZeichnen(dt) {
   if (passen && finger === null && !zange && !lauf) { passen = false; const s = A.ziel.s; einpassen(); if (A.ziel.s > s * 1.08) neuMalen(); }
-  const { S, blick, ziel } = A, k = 1 - Math.exp(-dt / 90); let ruht = true;
+  const { S, blick, ziel } = A, k = 1 - Math.exp(-dt / 90), t0 = T(); let ruht = true;
   for (const q of ['x', 'y', 's']) { const d = ziel[q] - blick[q]; if (Math.abs(d) > .2) { blick[q] += d * k; ruht = false; } else blick[q] = ziel[q]; }
   if (lauf) { lauf.t += dt; gelandet = 0; } else gelandet += dt; frisch += dt;
+  { const z = t0.tiefe ? .3 + .06 * Math.min(4, t0.tiefe) : 0, d = z - schleier; if (Math.abs(d) > .004) { schleier = A.ruhe ? z : schleier + d * (1 - Math.exp(-dt / 160)); A.dreck = true; } else schleier = z; }
   if (!A.dreck && ruht && !lauf && !auftakt && !stuecke.length && !worte.length && !funken.length && !geist && frisch > 400 && gelandet > 400) return;
   A.dreck = false;
   const v = tischSicht(), F = B.farben(S), mg = Math.max(13, R.radius(S) * blick.s * 1.95), t = T();
   const fest = R.festHeute(S);
   Z.leeren(0, 0, 0); if (ruht) Y.bodenFest(v, 'tisch'); else { Y.hintergrund(v); Y.boden(v); } if (fest) Fe.tisch({ art: fest, F, W: A.W, H: A.H }, v, auftakt?.t || 0);
-  if (t.tiefe || lauf || griff?.f) Y.pflanzen(S.pflanzen.map(p => ({ p, matt: .5 })), S, v);
+  const gefaltet = t.tiefe || lauf || griff?.f; if (gefaltet) Y.pflanzen(S.pflanzen.map(p => ({ p, matt: .5 })), S, v);
+  if (schleier > .004) Z.fuellen(.012, .02, .05, schleier); // was neben dem Papier liegt, tritt zurück
   // Vorführung: Die gezeigte Hand faltet das echte Blatt
   let g = griff; if (geist?.art === 'falz' && !griff && !lauf) g = vorfuehren(dt);
   if (lauf) Pa.geklappt(lauf.bogen, blick, lauf.f, biegungVon(lauf), { stapel: lauf.stapel || 1 });
