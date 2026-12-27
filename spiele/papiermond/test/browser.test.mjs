@@ -82,6 +82,12 @@ test('Zu teuer: der Knopf sagt, wie viel fehlt, und nimmt nichts', { timeout: 60
   const o = await seite(390, 844, true), { p, H } = o; await einlegen(o, stand(7)); await H.boegenZu(); await H.bereit(); await p.evaluate(() => { papiermond.stand.tau = 1; }); await H.tippen('#k-tau'); const vor = await p.evaluate(() => JSON.stringify([papiermond.stand.tau, papiermond.stand.ausbau])); await H.warte(500); await p.locator('.kauf[aria-disabled]').first().click({ force: true });
   assert.match(await p.textContent('#bogen'), /Es fehlt|Es fehlen/); assert.equal(await p.evaluate(() => JSON.stringify([papiermond.stand.tau, papiermond.stand.ausbau])), vor); assert.deepEqual(o.fehler, []); await o.x.close();
 });
+test('Alles voll ausgebaut: die letzte Stufe kaufen und den Ausbau wieder öffnen', { timeout: 60000 }, async () => {
+  const o = await seite(390, 844, true), { p, H } = o; await einlegen(o, stand(7)); await H.boegenZu(); await H.bereit();
+  await p.evaluate(async () => { const { AUSBAU } = await import('./js/regeln.js'), s = papiermond.stand; for (const a in AUSBAU) s.ausbau[a] = AUSBAU[a].max; s.ausbau.land--; s.tau = 1e30; });
+  await H.tippen('#k-tau'); await H.tippen('.kauf.kann[data-k="land"]'); await H.warte(1200); assert.equal(await p.evaluate(() => papiermond.stand.ausbau.land), 5); assert.match(await p.textContent('.kauf[data-k="land"] .preis'), /fertig/);
+  await H.tippen('.zu'); await H.tippen('#k-tau'); await H.warte(400); assert.equal(await p.locator('.kauf').count(), 6); assert.deepEqual(o.fehler, []); await o.x.close();
+});
 test('Was gezeichnet ist, ist auch gemeint: der Kreis genau um eine Blüte trifft sie, in jedem Land', { timeout: 60000 }, async () => {
   const o = await seite(390, 844, true), { p } = o; await start(o);
   const l = await p.evaluate(async () => { const { pflanzenBild, obenGroesse } = await import('./js/pflanzen.js'), { landFarben } = await import('./js/bild.js'), l = [], rp = 30;
