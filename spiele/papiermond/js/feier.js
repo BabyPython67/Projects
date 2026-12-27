@@ -28,7 +28,7 @@ export function feiern(liste, danach) {
   const eins = () => {
     uhren.forEach(clearTimeout); uhren = []; if (!l.length) { f.hidden = true; return danach(); } const w = l.shift(); n++; if (n === R.MOND_FALZE && !S.ende) return finale(eins);
     const nr = n, F = B.farben(S), gross = w.art === 'land', monde = gross ? laternenzug(S) : null; let steht = false;
-    f.hidden = false; f.classList.toggle('landfest', gross); f.innerHTML = `<canvas></canvas><div class="feiertext">${gross ? '<h2>Die Große Nacht</h2>' : ''}<p class="wunsch">${gross ? `${zahl(w.ziel)} Tau auf einmal. Dieses Land blüht.` : (w.schon ? 'Und das ist längst geschafft: ' : '') + esc(R.WUNSCHTEXT[w.art](w.ziel))}</p><div class="dick">${R.dickeText(nr)}</div><p>Falz ${nr}: ${R.vergleich(nr)}</p><button class="haupt">Weiter</button></div>`;
+    f.hidden = false; f.classList.toggle('landfest', gross); f.innerHTML = `<canvas></canvas><div class="feiertext">${gross ? '<h2>Die Große Nacht</h2>' : ''}<p class="wunsch">${gross ? `${zahl(w.ziel)} Tau auf einmal. Dieses Land blüht.` : (w.schon ? 'Und das ist längst geschafft: ' : w.sanft ? 'Dein Wunsch kommt dir entgegen: ' : '') + esc(R.WUNSCHTEXT[w.art](w.ziel))}</p><div class="dick">${R.dickeText(nr)}</div><p>Falz ${nr}: ${R.vergleich(nr)}</p><button class="haupt">Weiter</button></div>`;
     buehne(f, (g, t) => {
       if (steht === A.W + A.H * 1e4 && (!gross || A.ruhe)) return; const L = lage(); if (stapelSzene(g, A.W, A.H, F, nr, t, { ...L, ruhe: A.ruhe }).fertig) steht = A.W + A.H * 1e4;
       if (gross) laternen(g, monde, F, stand(nr, 1, A.W, A.H, L), t);

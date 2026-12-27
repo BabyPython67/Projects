@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test'; import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module';
 import { lesbar } from './lesbar.mjs';
-import { starten } from '../werkzeug/server.mjs'; import { hand } from '../werkzeug/hand.mjs'; import { stand, standWahl } from '../werkzeug/staende.mjs';
+import { starten } from '../werkzeug/server.mjs'; import { hand } from '../werkzeug/hand.mjs'; import { stand, standFest, standWahl } from '../werkzeug/staende.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'); let b, s, haken = null; const TOR = +(process.env.TOR || 8140), URL0 = `http://localhost:${TOR}/?pruefen&saat=5&tempo=4&guete=.4`; // TOR=8141 node --test --test-name-pattern=… : Teile gleichzeitig laufen lassen
 before(async () => { s = await starten(TOR, (p, d) => haken?.(p, d)); b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); }); after(async () => { await b.close(); s.close(); });
 async function seite(w, h, touch, mehr = {}) { const x = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block', ...mehr }), p = await x.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message)); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/Service Worker registration blocked|GL Driver Message|GPU stall/.test(m.text())) fehler.push(m.text()); }); return { x, p, fehler, H: hand(p, touch) }; }
@@ -81,6 +81,24 @@ test('Ein Kauf, der einen Wunsch erfüllt, wird sofort gefeiert', { timeout: 600
 test('Zu teuer: der Knopf sagt, wie viel fehlt, und nimmt nichts', { timeout: 60000 }, async () => {
   const o = await seite(390, 844, true), { p, H } = o; await einlegen(o, stand(7)); await H.boegenZu(); await H.bereit(); await p.evaluate(() => { papiermond.stand.tau = 1; }); await H.tippen('#k-tau'); const vor = await p.evaluate(() => JSON.stringify([papiermond.stand.tau, papiermond.stand.ausbau])); await H.warte(500); await p.locator('.kauf[aria-disabled]').first().click({ force: true });
   assert.match(await p.textContent('#bogen'), /Es fehlt|Es fehlen/); assert.equal(await p.evaluate(() => JSON.stringify([papiermond.stand.tau, papiermond.stand.ausbau])), vor); assert.deepEqual(o.fehler, []); await o.x.close();
+});
+for (const [art, f] of [['stern', '390×664'], ['voll', '844×390'], ['regen', '320×568'], ['sturm', '390×844'], ['nord', '820×1180'], ['kranich', '667×375']]) test(`Besondere Nacht ${art}, ${f}: Karte, Auftakt, Tisch, Nacht und Morgen`, { timeout: 120000 }, async () => {
+  const [w, h] = f.split('×').map(Number), o = await seite(w, h, true), { p, H } = o; await einlegen(o, standFest(art)); const name = await p.evaluate(a => papiermond.R.FESTE[a].name, art);
+  await p.locator('#decke:not([hidden])').waitFor(); assert.match(await p.textContent('#bogen'), new RegExp(name)); assert.equal(await p.locator('#bogen canvas').count(), 1); assert.deepEqual(await ueberlauf(p), [], 'Karte');
+  await H.boegenZu(); await H.bereit(); assert.match(await p.textContent('#hinweis'), new RegExp('^' + name + ': ')); assert.deepEqual(await ueberlauf(p), [], 'Tisch'); assert.equal(await p.evaluate(() => papiermond.stand.gesehen['fest-' + papiermond.stand.fest.art]), 1);
+  assert.equal(await p.evaluate(() => { const s = papiermond.stand; return s.tisch.falze.length - (s.papier === 'alt' ? s.letzte.falze.length : 0); }), +(art === 'sturm')); assert.equal(await p.evaluate(() => papiermond.stand.pflanzen.filter(p => 'xv'.includes(p.art)).length), { stern: 3, kranich: 3 }[art] || 0);
+  await H.nacht(); await H.warte(400); assert.deepEqual(await ueberlauf(p), [], 'Morgen'); assert.equal(await p.evaluate(() => papiermond.stand.album.at(-1).fest), art); assert.equal(await p.evaluate(() => papiermond.stand.pflanzen.filter(p => 'xv'.includes(p.art)).length), 0);
+  assert.deepEqual(o.fehler, []); await o.x.close();
+});
+test('Auftakt: ein Tipp beendet ihn, wer Bewegung reduziert, sieht gleich den fertigen Tisch, und er kommt nur einmal', { timeout: 90000 }, async () => {
+  for (const ruhig of [false, true]) { const o = await seite(390, 844, true, ruhig ? { reducedMotion: 'reduce' } : {}), { p, H } = o; const s = JSON.parse(standFest('sturm')); s.gesehen['fest-sturm'] = 1; await einlegen(o, JSON.stringify(s), URL0.replace('tempo=4', 'tempo=.4')); await H.boegenZu();
+    const laeuft = () => p.evaluate(async () => (await import('./js/tisch.js')).auftaktLaeuft()); if (ruhig) { await H.warte(300); assert.ok(!await laeuft()); } else { await p.waitForFunction(async () => (await import('./js/tisch.js')).auftaktLaeuft(), null, { timeout: 10000 }); await p.touchscreen.tap(195, 330); await H.warte(300); assert.ok(!await laeuft(), 'beendet'); }
+    assert.equal(await p.evaluate(() => papiermond.stand.tisch.falze.length), 1); assert.equal(await p.evaluate(() => papiermond.stand.tisch.schnitte.length), 0); await H.bereit(); await H.tippen('#k-menue'); await H.tippen('.zu'); await H.warte(300); assert.ok(!await laeuft(), 'nur einmal am Abend'); assert.deepEqual(o.fehler, []); await o.x.close(); }
+});
+for (const f of ['390×664', '844×390', '820×1180']) test(`Umzug mit Werkzeug, ${f}: jede Eigenheit bringt eines mit, und es ist im neuen Land da`, { timeout: 90000 }, async () => {
+  const [w, h] = f.split('×').map(Number), o = await seite(w, h, true), { p, H } = o; await einlegen(o, standWahl()); await H.tippen(p.locator('.monde button').first()); await H.warte(700); assert.deepEqual(await ueberlauf(p), []); assert.equal(await p.locator('.gabe canvas').count(), 3);
+  const g = await p.locator('.kauf.wahl').nth(1).locator('.gabe').getAttribute('data-g'); await H.tippen(p.locator('.kauf.wahl').nth(1)); await p.waitForFunction(() => papiermond.stand.land.nr === 2, null, { timeout: 30000 }); assert.deepEqual(await p.evaluate(() => papiermond.stand.erbe), { [g]: 1 });
+  await H.bereit(); await H.boegenZu(); await H.bereit(); await H.tippen('#k-tau'); assert.match(await p.textContent(`.kauf[data-k="${g}"]`), /\+1/); assert.equal(await p.locator('.kauf .erbe').count(), 1); assert.deepEqual(await ueberlauf(p), []); assert.deepEqual(o.fehler, []); await o.x.close();
 });
 test('Alles voll ausgebaut: die letzte Stufe kaufen und den Ausbau wieder öffnen', { timeout: 60000 }, async () => {
   const o = await seite(390, 844, true), { p, H } = o; await einlegen(o, stand(7)); await H.boegenZu(); await H.bereit();

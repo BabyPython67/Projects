@@ -1,5 +1,5 @@
 // Spielregeln ohne Anzeige: läuft genauso im Browser wie in Node (Tests, Bots).
-import { abbilden, urbilder, mondRaster, loecher, wemBei, spiegeln, seite } from './geo.js';
+import { abbilden, urbilder, mondRaster, loecher, wemBei, falzGueltig } from './geo.js';
 
 export const FASSUNG = 1;
 export const GROESSEN = [
@@ -31,6 +31,15 @@ export const EIGENHEITEN = {
   weit: { name: 'Weites Land', text: 'Platz für halb so viele Pflanzen mehr, aber alles kostet 30 % mehr.' },
   blank: { name: 'Blankes Wasser', ab: 4, text: 'Wasser wirft das Licht zurück: Je mehr davon aufs Wasser fällt, desto heller der Mond, bis doppelt.' },
   echo: { name: 'Langes Echo', ab: 5, text: 'Jeder Schnitt erbt die halbe Kette des vorigen. Die Reihenfolge zählt.' }
+};
+// Besondere Nächte: Alle paar Nächte ist eine anders und verlangt einen anderen Plan. Jedes Land bringt eine neue mit
+export const FESTE = {
+  stern: { name: 'Sternschnuppen', ab: 2, kurz: 'jeder Stern verdoppelt seinen Schnitt', text: 'Drei Sterne sind ins Land gefallen. Jeder Stern in einem Schnitt verdoppelt dessen Tau.' },
+  voll: { name: 'Vollmond', ab: 3, kurz: 'große Löcher kosten kein Licht', text: 'Heute reicht das Licht für alles: So groß ein Loch auch ist, der Mond wird nie dunkler als ×1.' },
+  regen: { name: 'Regennacht', ab: 4, kurz: 'alles ist wach, doppelte Saat', text: 'Der Regen hat alle Knospen geweckt, und es keimt doppelt so viel.' },
+  sturm: { name: 'Sturmnacht', ab: 5, kurz: 'ein Falz ist geschenkt', text: 'Der Wind hat den Mond schon einmal gefaltet. Dieser Falz ist geschenkt.' },
+  nord: { name: 'Nordlicht', ab: 6, kurz: 'Blüten wachsen zwei Stufen', text: 'Jede Blüte, die heute aufgeht, wächst gleich zwei Stufen.' },
+  kranich: { name: 'Kraniche', ab: 7, kurz: 'lass die drei Gäste schlafen', text: 'Drei Kraniche rasten im Land. Wen kein Licht weckt, der lässt am Morgen eine große Blüte zurück.' }
 };
 export const ARTEN = {
   b: { name: 'Nachtkerze', text: 'Geht auf, wenn Licht auf sie fällt, und ruht dann eine Nacht. Jedes Mal ist sie doppelt so viel wert. Nach dem letzten Mal verwelkt sie.' },
@@ -69,12 +78,16 @@ export function neuesSpiel(seed = 1, jetzt = 0) {
     pflanzen: [], nebel: [], wunsch: [], wunschNr: 0,
     papier: 'schreib', angebot: [], tisch: { falze: [], schnitte: [], tiefe: 0, frei: 0 },
     letzte: { tau: 0, falze: [] }, album: [], gesehen: {}, best: { kette: 0, tau: 0 },
-    tag: null, ende: 0, wahl: null, opt: { ton: 1, ruhe: 0 }, sicher: 0
+    tag: null, ende: 0, wahl: null, erbe: {}, fest: null, opt: { ton: 1, ruhe: 0 }, sicher: 0
   };
   s.pflanzen.push(pflanze(s, 'b', -.42, .14), pflanze(s, 'b', .38, -.12));
   return s;
 }
 export const leererAusbau = () => ({ schnitt: 0, falz: 0, land: 0, licht: 0, boden: 0, wurzel: 0 });
+// Was zu einer besonderen Nacht gehört, ist nur zu Gast: Sterne (x) und Kraniche (v) zählen nicht als Pflanzen
+const GAST = { x: 1, v: 1 };
+export const wachsend = s => s.pflanzen.reduce((n, p) => n + !GAST[p.art], 0);
+export const festHeute = s => s.fest && s.fest.nacht === s.nacht && !s.tag?.offen && !s.wahl ? s.fest.art : null;
 export function pflanze(s, art, x, y, mehr = {}) { return { id: s.nid++, art, x, y, lv: 0, ruht: 0, ...mehr }; }
 
 export const eig = (s, e) => s.land.eig.includes(e);
@@ -85,8 +98,9 @@ export function falzeFrei(s) {
   if (s.tag?.offen) return 4;
   if (s.nacht === 1) return 1;
   const p = s.papier;
-  if (p === 'alt') return s.letzte.falze.length + 1;
-  return Math.max(1, 2 + s.ausbau.falz + (p === 'seide') - (p === 'pack') - eig(s, 'duenn'));
+  const wind = festHeute(s) === 'sturm' && s.fest.falz ? 1 : 0;
+  if (p === 'alt') return s.letzte.falze.length + 1 + wind;
+  return Math.max(1, 2 + s.ausbau.falz + (p === 'seide') - (p === 'pack') - eig(s, 'duenn')) + wind;
 }
 export function schnitteFrei(s) {
   if (s.tag?.offen) return 3;
@@ -95,7 +109,8 @@ export function schnitteFrei(s) {
   if (p === 'gold') return 1;
   return Math.max(1, 2 + s.ausbau.schnitt - (p === 'seide') - (p === 'noten') + 2 * (p === 'pack') + 2 * eig(s, 'duenn'));
 }
-export const kosten = (s, a) => Math.round(AUSBAU[a].basis * AUSBAU[a].mal ** s.ausbau[a] * 3 ** (s.land.nr - 1) * (eig(s, 'weit') ? 1.3 : 1));
+// Was man mitgebracht hat, verteuert nichts: Der Preis zählt nur, was hier gekauft ist
+export const kosten = (s, a) => Math.round(AUSBAU[a].basis * AUSBAU[a].mal ** Math.max(0, s.ausbau[a] - (s.erbe?.[a] || 0)) * 3 ** (s.land.nr - 1) * (eig(s, 'weit') ? 1.3 : 1));
 // Für die Anzeige „jetzt, danach“: was eine Stufe bewirkt, gerechnet mit Schreibpapier. Liest nur.
 export function ausbauWert(s, a, stufe = s.ausbau[a]) {
   const t = { ...s, tag: null, nacht: Math.max(2, s.nacht), papier: 'schreib', ausbau: { ...s.ausbau, [a]: stufe } };
@@ -157,7 +172,7 @@ function bewohner(s, r) { // hält Schläfer, Glühwürmchen, Königin und Nebel
 }
 function landWaechst(s) {
   const r = zufall(s);
-  for (let i = 0; i < 3 + s.ausbau.land; i++) if (s.pflanzen.length < platz(s)) dazu(s, r, 'b');
+  for (let i = 0; i < 3 + s.ausbau.land; i++) if (wachsend(s) < platz(s)) dazu(s, r, 'b');
   bewohner(s, r);
 }
 
@@ -176,10 +191,10 @@ export function scheinen(s, mond, N = 160) {
     auf++;
     if (x * x + y * y < (1 - rp) ** 2 && !imNebel(s, x, y) && nah.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 > (1.9 * rp) ** 2)) { leer++; if ((i * 7 + j * 13) % 5 === 0) leere.push([x, y, w]); }
   }
-  const offen = auf / da, klar = eig(s, 'klar');
+  const offen = auf / da, klar = eig(s, 'klar'), fest = festHeute(s);
   // Das Mondlicht ist immer gleich viel: Je mehr offen ist, desto dünner verteilt es sich
-  const hell = Math.min(klar ? 5 : 3, (.1 / Math.max(offen, .002)) ** (klar ? 1.5 : 1)) * (papier === 'russ' ? 2 : 1) * (eig(s, 'blank') ? 1 + Math.min(1, nass / da * 8) : 1);
-  const schnitte = mond.schnitte.map(() => ({ treffer: [], geweckt: [], summe: 0, kette: 0, tau: 0 }));
+  const hell = Math.max(fest === 'voll' ? 1 : 0, Math.min(klar ? 5 : 3, (.1 / Math.max(offen, .002)) ** (klar ? 1.5 : 1))) * (papier === 'russ' ? 2 : 1) * (eig(s, 'blank') ? 1 + Math.min(1, nass / da * 8) : 1);
+  const schnitte = mond.schnitte.map(() => ({ treffer: [], geweckt: [], summe: 0, kette: 0, tau: 0, sterne: [] }));
   const status = {}; // je Pflanze: wie es ihr erging
   const sicker = papier === 'perga' ? 1.55 : 1;
   const messen = (p, f = 1) => { // Anteil im Licht und welcher Schnitt
@@ -206,6 +221,8 @@ export function scheinen(s, mond, N = 160) {
   for (const p of s.pflanzen) {
     const [a, c] = licht.get(p);
     if (p.art === 's') { if (a >= .35) { schnitte[c].geweckt.push(p.id); status[p.id] = 'geweckt'; } else status[p.id] = 'schlaeft'; }
+    else if (p.art === 'x') { if (a >= .5) { schnitte[c].sterne.push(p.id); status[p.id] = 'auf'; } else status[p.id] = 'dunkel'; }
+    else if (p.art === 'v') status[p.id] = a >= .35 ? 'geweckt' : 'schlaeft';
     else if (p.art === 'b') { if (a >= .5) { if (kann(p)) treffe(p, c, 'auf'); else status[p.id] = 'zu'; } else status[p.id] = a > .12 ? 'knapp' : 'dunkel'; }
     else if (p.art === 'g' || p.art === 'f') { if (a >= .5) treffe(p, c, 'auf'); else status[p.id] = 'dunkel'; }
     else if (p.art === 'u') { if (a < .5) status[p.id] = 'dunkel'; else if (!kann(p)) status[p.id] = 'zu'; else if (c + 1 === p.nr) treffe(p, c, 'auf'); else status[p.id] = 'falsch'; }
@@ -218,13 +235,13 @@ export function scheinen(s, mond, N = 160) {
   }
   for (const g of s.pflanzen) if (g.art === 'g' && getroffen.has(g)) for (const p of s.pflanzen)
     if ((p.art === 'b') && !getroffen.has(p) && kann(p) && Math.hypot(p.x - g.x, p.y - g.y) < .24) treffe(p, getroffen.get(g), 'mit');
-  const paare = {};
+  const paare = {}; let zwillinge = 0;
   for (const p of s.pflanzen) if (p.art === 'z') (paare[p.paar] ||= []).push(p);
   for (const k in paare) {
     const [a, b] = paare[k];
     if (!b) continue;
     const la = licht.get(a), lb = licht.get(b);
-    if (la[0] >= .5 && lb[0] >= .5 && la[1] === lb[1] && kann(a)) { treffe(a, la[1], 'auf'); treffe(b, lb[1], 'auf'); }
+    if (la[0] >= .5 && lb[0] >= .5 && la[1] === lb[1] && kann(a)) { treffe(a, la[1], 'auf'); treffe(b, lb[1], 'auf'); zwillinge++; }
     else for (const p of [a, b]) status[p.id] = licht.get(p)[0] >= .5 ? (kann(p) ? 'allein' : 'zu') : 'dunkel';
   }
   for (const p of s.pflanzen) if (p.art === 'k') {
@@ -234,18 +251,18 @@ export function scheinen(s, mond, N = 160) {
   const nachId = new Map(s.pflanzen.map(p => [p.id, p]));
   const mal = hell * (s.tag?.offen ? 1 : 1.3 ** s.ausbau.licht * blattFaktor(s))
     * ({ schreib: 1.25, samen: .5 }[papier] || 1) * (eig(s, 'wind') ? 1.4 : 1)
-    * (eig(s, 'wald') ? 1.08 ** s.pflanzen.filter(p => status[p.id] === 'schlaeft').length : 1);
+    * (eig(s, 'wald') ? 1.08 ** s.pflanzen.filter(p => p.art === 's' && status[p.id] === 'schlaeft').length : 1);
   let tau = 0, blueten = 0, kette = 0, erbe = 0;
   for (const c of schnitte) {
     c.summe = c.treffer.reduce((n, id) => n + wert(s, nachId.get(id)), 0);
     c.kette = c.geweckt.length ? Math.min(1, c.treffer.length) : c.treffer.length * (papier === 'gold' ? 2 : 1) + (papier === 'noten' && c.treffer.length ? 3 : 0) + (c.treffer.length ? erbe : 0);
     if (eig(s, 'echo')) erbe = Math.floor(c.kette / 2);
-    c.tau = c.summe * c.kette * mal; tau += c.tau; blueten += c.treffer.length;
+    c.tau = c.summe * c.kette * 2 ** c.sterne.length * mal; tau += c.tau; blueten += c.treffer.length;
     if (!c.geweckt.length) kette = Math.max(kette, c.treffer.length);
   }
   const pilz = new Set(s.pflanzen.filter(p => p.art === "p").map(p => p.id)), koenigin = s.pflanzen.some(p => p.art === "k" && status[p.id] === "auf");
   const zaehl = new Set(s.pflanzen.filter(p => p.art === 'u').map(p => p.id));
-  return { pilz, zaehl, koenigin, raster, offen, hell, mal, schnitte, status, tau: Math.round(tau), blueten, kette, leer: leer / da, leere, geweckt: schnitte.reduce((n, c) => n + c.geweckt.length, 0) };
+  return { fest, paare: zwillinge, pilz, zaehl, koenigin, raster, offen, hell, mal, schnitte, status, tau: Math.round(tau), blueten, kette, leer: leer / da, leere, geweckt: schnitte.reduce((n, c) => n + c.geweckt.length, 0) };
 }
 
 // Wie viele Keime passen und wo: Jeder Keim geht unter allen Abbildern seines Schnitts auf
@@ -253,15 +270,15 @@ function saeen(s, mond, e, r) {
   let menge = 3 + s.ausbau.boden;
   if (eig(s, 'karg')) menge = Math.ceil(menge / 2);
   if (mond.papier === 'samen') menge *= 3;
-  if (mond.papier === 'russ') return [];
+  if (mond.papier === 'russ') return []; if (e.fest === 'regen') menge *= 2;
   menge = Math.round(menge * Math.min(1, e.leer / .035));
   const rp = radius(s), karte = wasser(s), neu = [];
   let versuche = 0;
-  while (menge > 0 && e.leere.length && versuche++ < 80 && s.pflanzen.length < platz(s)) {
+  while (menge > 0 && e.leere.length && versuche++ < 80 && wachsend(s) < platz(s)) {
     const [x, y, c] = e.leere[Math.floor(r() * e.leere.length)], t = mond.schnitte[c].tiefe;
     const q = abbilden(mond.falze, [x, y], 0, t), orte = mische(urbilder(mond.falze, q, t), r);
     for (const o of orte) {
-      if (menge <= 0 || s.pflanzen.length >= platz(s)) break;
+      if (menge <= 0 || wachsend(s) >= platz(s)) break;
       if (o[0] ** 2 + o[1] ** 2 > (1 - rp) ** 2 || imWasser(karte, o[0], o[1]) || !s.pflanzen.every(p => Math.hypot(p.x - o[0], p.y - o[1]) > 1.9 * rp)) continue;
       const p = pflanze(s, 'b', o[0], o[1], { neu: 1 }); s.pflanzen.push(p); neu.push(p.id); menge--;
     }
@@ -273,6 +290,7 @@ export function aufhaengen(s, jetzt = s.zeit) {
   const t = s.tisch;
   const mond = { falze: t.falze.slice(), schnitte: t.schnitte.map(c => ({ poly: c.poly, tiefe: c.tiefe })), papier: s.papier };
   if (s.tag?.offen) return tagAbschliessen(s, mond);
+  const davor = { fest: s.fest && { ...s.fest }, letzte: s.letzte }; // damit sich die Nacht noch einmal stellen lässt
   const r = zufall(s), e = scheinen(s, mond), rp = radius(s);
   const vorher = s.pflanzen.map(p => ({ ...p })), nebelVorher = s.nebel.map(n => ({ ...n }));
   s.tau += e.tau;
@@ -282,20 +300,21 @@ export function aufhaengen(s, jetzt = s.zeit) {
   for (const p of s.pflanzen) {
     if (p.ruht > 0) p.ruht--;
     if (traf.has(p.id)) {
-      if (p.art === 'b') { p.lv++; p.ruht = eig(s, 'eile') ? 0 : 1; if (p.lv >= maxStufe(s) || mond.papier === 'loesch') { weg.add(p.id); verwelkt++; } }
+      if (p.art === 'b') { p.lv += e.fest === 'nord' ? 2 : 1; p.ruht = eig(s, 'eile') ? 0 : 1; if (p.lv >= maxStufe(s) || mond.papier === 'loesch') { weg.add(p.id); verwelkt++; } }
       if (p.art === 'z') { p.lv++; p.ruht = 1; if (p.lv >= 3) weg.add(p.id); }
       if (p.art === 'p') { p.lv++; if (p.lv >= 4) weg.add(p.id); }
       if (p.art === 'k') weg.add(p.id);
       if (p.art === 'f') p.lv++;
       if (p.art === 'u') { p.lv++; p.ruht = 1; if (p.lv >= 3) weg.add(p.id); else p.nr = 1 + p.nr % 3; }
     }
-    if (e.status[p.id] === 'verbrannt') weg.add(p.id);
+    if (e.status[p.id] === 'verbrannt' || GAST[p.art]) weg.add(p.id);
   }
   s.pflanzen = s.pflanzen.filter(p => !weg.has(p.id));
+  const gaben = vorher.filter(p => p.art === 'v' && e.status[p.id] === 'schlaeft').map(p => pflanze(s, 'b', p.x, p.y, { lv: 3, neu: 1 })); s.pflanzen.push(...gaben);
   for (const p of s.pflanzen) if (e.status[p.id] === 'geweckt') { const q = platzFinden({ ...s, pflanzen: s.pflanzen.filter(o => o !== p) }, r); if (q) { p.x = q[0]; p.y = q[1]; } }
   for (const p of s.pflanzen) if (p.art === 'f' && !traf.has(p.id)) p.lv = 0;
   falterSetzen(s, vorher, e, r);
-  const neu = saeen(s, mond, e, r);
+  const neu = [...gaben.map(p => p.id), ...saeen(s, mond, e, r)];
   // Pilze kommen am Rand des Lichts
   if (s.land.nr >= 2) {
     const soll = 1 + Math.ceil(s.ausbau.land * 1.5), karte = wasser(s);
@@ -317,15 +336,31 @@ export function aufhaengen(s, jetzt = s.zeit) {
   s.letzte = { tau: e.tau, falze: mond.falze };
   s.best.kette = Math.max(s.best.kette, e.kette); s.best.tau = Math.max(s.best.tau, e.tau);
   if (mond.schnitte.length) {
-    s.album.push({ ...mond, nacht: s.nacht, land: s.land.nr, tau: e.tau, kette: e.kette, lieb: 0 });
+    s.album.push({ ...mond, nacht: s.nacht, land: s.land.nr, tau: e.tau, kette: e.kette, lieb: 0, ...(e.fest && { fest: e.fest }) });
     while (s.album.length > ALBUM) albumLichten(s);
   }
   if (s.nacht === 1) for (let i = 0; i < 4; i++) dazu(s, r, 'b', { neu: 1 });
   s.nacht++; s.land.nacht++; s.zeit = jetzt;
   if (s.nacht === 4) neueWuensche(s);
   const erfuellt = wuenschePruefen(s, e);
+  if (!s.wahl) { if (!s.fest || s.fest.nacht < s.nacht) festPlanen(s, r); if (s.fest?.nacht === s.nacht) festBeginnen(s, r); }
   s.papier = 'schreib'; s.angebot = papiereZiehen(s, r); tischLeeren(s);
-  return { ...e, mond, vorher, nebelVorher, neu, verwelkt, erfuellt };
+  return { ...e, mond, vorher, nebelVorher, davor, neu, gaben: gaben.length, verwelkt, erfuellt };
+}
+// ---- Besondere Nächte ----
+// In wie vielen Nächten die nächste kommt, sobald man es wissen darf
+export const festBald = s => { const n = s.fest && !s.tag?.offen && !s.wahl ? s.fest.nacht - s.nacht : 0; return n === 1 || n === 2 ? n : 0; };
+export const festeAb = s => Object.keys(FESTE).filter(f => FESTE[f].ab <= s.land.nr);
+function festPlanen(s, r, erste) { // was noch nie da war, kommt zuerst
+  const da = s.fest?.da || [], alle = festeAb(s); if (!alle.length) return void (s.fest = null);
+  const neu = alle.find(f => !da.includes(f)), rest = alle.filter(f => f !== s.fest?.art), art = neu || (rest.length ? rest : alle)[Math.floor(r() * (rest.length || 1))];
+  s.fest = { art, nacht: s.nacht + (erste ? 3 : 4) + Math.floor(r() * 2), da };
+}
+function festBeginnen(s, r) {
+  const { art, da } = s.fest; if (!da.includes(art)) da.push(art);
+  if (art === 'regen') for (const p of s.pflanzen) p.ruht = 0;
+  if (art === 'stern' || art === 'kranich') for (let i = 0; i < 3; i++) { const q = platzFinden(s, r, 2.2) || platzFinden(s, r, 1.6); if (q) s.pflanzen.push(pflanze(s, art === 'stern' ? 'x' : 'v', q[0], q[1])); }
+  if (art === 'sturm') { const a = r() * 6.283; s.fest.falz = { nx: Math.cos(a), ny: Math.sin(a), d: .06 + r() * .3 }; }
 }
 const umlauf = p => (Math.atan2(p.y, p.x) / (Math.PI * 2) + 1.25) % 1;
 function falterSetzen(s, vorher, e, r) { // Falter setzen sich neben die Blüten, die in der Runde der Spieluhr zuletzt aufgingen
@@ -344,6 +379,7 @@ function papiereZiehen(s, r) { return s.nacht < 6 ? [] : mische(papiereAb(s), r)
 export function papierWaehlen(s, p) { if (!s.angebot.includes(p) || s.tisch.falze.length > s.tisch.frei || s.tisch.schnitte.length) return false; s.papier = p; tischLeeren(s); return true; }
 export function tischLeeren(s) {
   const alt = s.papier === 'alt' && !s.tag?.offen ? s.letzte.falze.slice() : [];
+  if (festHeute(s) === 'sturm' && s.fest.falz && falzGueltig(alt, s.fest.falz)) alt.push(s.fest.falz);
   s.tisch = { falze: alt, schnitte: [], tiefe: alt.length, frei: alt.length };
 }
 // Tisch-Züge
@@ -354,14 +390,15 @@ export function aufklappen(s) { const t = s.tisch; if (!t.tiefe) return false; t
 // ---- Wünsche: jeder erfüllte ist ein Falz im großen Blatt ----
 const rund = x => { if (x < 20) return Math.round(x); const p = 10 ** (Math.floor(Math.log10(x)) - 1); return Math.round(x / p) * p; };
 export function neueWuensche(s) {
-  const r = zufall(s), l = s.land.nr, k = 3 ** (l - 1), h = Math.min(1 + (l - 1) * .12, 2.2);
+  const r = zufall(s), l = s.land.nr, k = 3 ** (l - 1), h = Math.min(1 + (l - 1) * .09, 1.9);
   const n = x => Math.round(x * h);
   const alle = [
     { art: 'kette', ziel: n(8) }, { art: 'nacht', ziel: rund(450 * k * h) }, { art: 'garten', ziel: Math.min(56, n(20)) },
     { art: 'ruhig', ziel: Math.min(5, 2 + Math.floor((l + 1) / 3)) }, { art: 'einer', ziel: rund(320 * k * h) },
-    { art: 'fein', ziel: n(8) }, { art: 'spitze', ziel: Math.min(40, n(12)) }
+    { art: 'fein', ziel: n(6) }, { art: 'spitze', ziel: Math.min(40, n(12)) }
   ];
   if (l >= 2) alle.push({ art: 'pilze', ziel: Math.min(6, 2 + Math.floor(l / 2)) });
+  if (l >= 3) alle.push({ art: 'zwilling', ziel: Math.min(3, 1 + Math.floor(l / 4)) });
   if (l >= 4) alle.push({ art: 'schwarm', ziel: Math.min(8, 1 + l - 3) });
   if (l >= 5) alle.push({ art: 'koenigin', ziel: 1 });
   if (l >= 7) alle.push({ art: 'falter', ziel: 3 });
@@ -369,33 +406,41 @@ export function neueWuensche(s) {
   // Kette und Garten führen in jedes Land ein, der Rest wird gemischt, sortiert wird nach Schwere
   s.wunsch = l === 1
     ? [{ art: 'kette', ziel: 4 }, { art: 'garten', ziel: 12 }, { art: 'nacht', ziel: 120 }, { art: 'ruhig', ziel: 2 }, { art: 'spitze', ziel: 10 }, { art: 'einer', ziel: 200 }]
-    : mische(alle, r).slice(0, 8);
-  s.wunsch.push({ art: 'land', ziel: rund((l === 1 ? 6000 : 40000) * k * h) });
+    : mische(alle, r);
+  // Was in diesem Land neu ist, steht von Anfang an unter den ersten drei
+  const erst = s.wunsch.findIndex(w => w.art === NEUER_WUNSCH[l]); if (erst > 2) s.wunsch.splice(2, 0, ...s.wunsch.splice(erst, 1)); s.wunsch = s.wunsch.slice(0, 8);
+  // Der erste Wunsch in einem neuen Land geht schnell auf
+  if (l > 2) { const w = s.wunsch.find(w => LEICHT[w.art]); s.wunsch.splice(s.wunsch.indexOf(w), 1); w.ziel = w.ziel >= 100 ? rund(w.ziel * LEICHT[w.art]) : Math.max(2, Math.round(w.ziel * LEICHT[w.art])); s.wunsch.unshift(w); }
+  s.wunsch.push({ art: 'land', ziel: rund((l === 1 ? 3600 : 36000) * k * h) });
   for (const w of s.wunsch) { w.ok = 0; w.ist = 0; }
 }
+const LEICHT = { kette: .55, nacht: .3, garten: .55, einer: .3, spitze: .55 };
+const NEUER_WUNSCH = { 2: 'pilze', 3: 'zwilling', 4: 'schwarm', 5: 'koenigin', 7: 'falter', 8: 'zaehl' };
+const viele = (z, eins, mehr, ein = 'Eine') => z === 1 ? `${ein} ${eins}` : `${z} ${mehr}`;
 export const WUNSCHTEXT = {
-  kette: z => `${z} Blüten mit einem einzigen Schnitt`, nacht: z => `${zahl(z)} Tau in einer Nacht`,
-  garten: z => `${z} Pflanzen wachsen gleichzeitig`, ruhig: z => `${z} Nächte in Folge blüht es, und niemand wacht auf`,
-  einer: z => `${zahl(z)} Tau mit nur einem Schnitt im Mond`, fein: z => `${z} Blüten bei Leuchtkraft ×2 oder mehr`,
-  spitze: z => `Ein Mond mit ${z} Löchern`, pilze: z => `${z} Glimmerpilze in einer Nacht`,
-  schwarm: z => `${z} Blüten von Glühwürmchen mitgeweckt`, koenigin: () => 'Die Königin der Nacht blüht',
-  falter: z => `Einen Nachtfalter ${z} Nächte in Folge treffen`, zaehl: z => `${z} Zählblumen in einer Nacht`,
+  kette: z => `${viele(z, 'Blüte', 'Blüten')} mit einem einzigen Schnitt`, nacht: z => `${zahl(z)} Tau in einer Nacht`,
+  garten: z => `${z} Pflanzen wachsen gleichzeitig`, ruhig: z => z === 1 ? 'Eine Nacht lang blüht es, und niemand wacht auf' : `${z} Nächte in Folge blüht es, und niemand wacht auf`,
+  einer: z => `${zahl(z)} Tau mit nur einem Schnitt im Mond`, fein: z => `${viele(z, 'Blüte', 'Blüten')} bei Leuchtkraft ×2 oder mehr`,
+  spitze: z => `Ein Mond mit ${z} Löchern`, pilze: z => `${viele(z, 'Glimmerpilz', 'Glimmerpilze', 'Ein')} in einer Nacht`,
+  zwilling: z => z === 1 ? 'Ein Zwillingspaar geht gemeinsam auf' : `${z} Zwillingspaare in einer Nacht`,
+  schwarm: z => `${viele(z, 'Blüte', 'Blüten')} von Glühwürmchen mitgeweckt`, koenigin: () => 'Die Königin der Nacht blüht',
+  falter: z => z === 1 ? 'Einen Nachtfalter treffen' : `Einen Nachtfalter ${z} Nächte in Folge treffen`, zaehl: z => `${viele(z, 'Zählblume', 'Zählblumen')} in einer Nacht`,
   land: z => `Große Nacht: ${zahl(z)} Tau auf einmal`
 };
 // Dieselben Wünsche in einer Zeile, für kleine Bildschirme. Ganz stehen sie auf der Karte „Das große Blatt“
 export const WUNSCHKURZ = {
-  kette: z => `${z} Blüten, ein Schnitt`, nacht: z => `${zahl(z)} Tau in einer Nacht`, garten: z => `${z} Pflanzen im Land`, ruhig: z => `${z} ruhige Nächte in Folge`,
-  einer: z => `${zahl(z)} Tau, ein Schnitt`, fein: z => `${z} Blüten, Leuchtkraft ×2`, spitze: z => `${z} Löcher im Mond`, pilze: z => `${z} Pilze in einer Nacht`,
-  schwarm: z => `${z} dank Glühwürmchen`, koenigin: () => 'Die Königin blüht', falter: z => `Falter ${z} Nächte in Folge`, zaehl: z => `${z} Zählblumen, eine Nacht`,
+  kette: z => `${viele(z, 'Blüte', 'Blüten')}, ein Schnitt`, nacht: z => `${zahl(z)} Tau in einer Nacht`, garten: z => `${z} Pflanzen im Land`, ruhig: z => z === 1 ? 'Eine ruhige Nacht' : `${z} ruhige Nächte in Folge`,
+  einer: z => `${zahl(z)} Tau, ein Schnitt`, fein: z => `${viele(z, 'Blüte', 'Blüten')}, Leuchtkraft ×2`, spitze: z => `${z} Löcher im Mond`, pilze: z => `${viele(z, 'Pilz', 'Pilze', 'Ein')} in einer Nacht`,
+  zwilling: z => z === 1 ? 'Ein Zwillingspaar blüht' : `${z} Zwillingspaare`, schwarm: z => `${z === 1 ? 'Eine' : z} dank Glühwürmchen`, koenigin: () => 'Die Königin blüht', falter: z => z === 1 ? 'Einen Falter treffen' : `Falter ${z} Nächte in Folge`, zaehl: z => `${viele(z, 'Zählblume', 'Zählblumen')} in einer Nacht`,
   land: z => `Große Nacht: ${zahl(z)} Tau`
 };
 // Fünf Wünsche reichen, dann kommt die Große Nacht. Wer an einem hängt, nimmt einen anderen.
 export const WUENSCHE_JE_LAND = 5;
 // Wer an der Großen Nacht hängt, dem kommt sie ab der vierten Nacht entgegen
-export const NACHLASS = .94;
+export const NACHLASS = .88;
 // Der Garten zählt immer. Ruhige Nächte zählen, seit der Wunsch auf der Liste steht: ab merkt sich, wie viele es da schon waren
 const ruhige = (s, w) => { if (w.ab === undefined) w.ab = w.ist ? 0 : s.land.ruhig; if (s.land.ruhig < w.ab) w.ab = 0; return s.land.ruhig - w.ab; };
-const laufend = (s, w) => { if (w.art === 'garten') w.ist = s.pflanzen.length; else if (w.art === 'ruhig') w.ist = ruhige(s, w); return w; };
+const laufend = (s, w) => { if (w.art === 'garten') w.ist = wachsend(s); else if (w.art === 'ruhig') w.ist = ruhige(s, w); return w; };
 export function offeneWuensche(s) {
   if (s.wunsch.filter(w => w.ok).length < WUENSCHE_JE_LAND) return s.wunsch.filter(w => !w.ok && w.art !== 'land').slice(0, 3).map(w => laufend(s, w));
   return s.wunsch.filter(w => !w.ok && w.art === 'land');
@@ -408,7 +453,7 @@ export function wuenschePruefen(s, e) {
   for (const w of offen) {
     if (s.wunsch.filter(x => x.ok).length >= WUENSCHE_JE_LAND && w.art !== 'land') break;
     let v = 0;
-    if (w.art === 'garten') v = s.pflanzen.length;
+    if (w.art === 'garten') v = wachsend(s);
     else if (w.art === 'ruhig') v = voll.includes(w) ? w.ziel : ruhige(s, w);
     else if (!e) continue;
     else if (w.art === 'kette') v = e.kette;
@@ -417,22 +462,27 @@ export function wuenschePruefen(s, e) {
     else if (w.art === 'fein') v = e.hell >= 2 ? e.blueten : 0;
     else if (w.art === 'spitze') v = loecher(e.raster).length;
     else if (w.art === 'pilze') v = e.schnitte.reduce((n, c) => n + c.treffer.filter(id => e.status[id] === 'auf' && e.pilz?.has(id)).length, 0);
+    else if (w.art === 'zwilling') v = e.paare || 0;
     else if (w.art === 'schwarm') v = Object.values(e.status).filter(x => x === 'mit').length;
     else if (w.art === 'koenigin') v = e.koenigin ? 1 : 0;
     else if (w.art === 'falter') v = Math.max(0, ...s.pflanzen.filter(p => p.art === 'f').map(p => p.lv));
     else if (w.art === 'zaehl') v = e.schnitte.reduce((n, c) => n + c.treffer.filter(id => e.zaehl?.has(id)).length, 0);
     if (w.art === 'land' && v < w.ziel) { w.nacht = (w.nacht || 0) + 1; if (w.nacht > 3) { w.ziel = rund(w.ziel * NACHLASS); v = Math.max(v, w.ist); } }
     w.ist = w.art === 'ruhig' || w.art === 'garten' ? v : Math.max(w.ist, v);
-    if (v >= w.ziel) { w.ok = 1; s.falze++; fertig.push(w); }
+    if ((w.art === 'ruhig' || w.art === 'garten' ? v : w.ist) >= w.ziel) { w.ok = 1; s.falze++; fertig.push(w); }
   }
   // Rückt der Wunsch nach einem vollen Garten nach und der Garten ist längst voll, zählt er gleich mit. Die Feier sagt das dazu
   if (fertig.length) for (let w; (w = offeneWuensche(s).find(q => q.art === 'garten' && q.ist >= q.ziel));) { w.ok = 1; w.schon = 1; s.falze++; fertig.push(w); }
-  // Auch die kleinen Wünsche werden bescheidener, wenn lange keiner aufgeht
-  if (e) { s.land.warte = fertig.length ? 0 : (s.land.warte || 0) + 1; if (s.land.warte > 8 && s.land.warte % 3 === 0) for (const w of offeneWuensche(s)) if (w.art !== 'land') w.ziel = w.ziel >= 100 ? rund(w.ziel * .82) : Math.max(1, w.ziel - 1 - Math.floor(w.ziel / 12)); }
+  // Auch die kleinen Wünsche werden bescheidener, wenn lange keiner aufgeht. Reicht dann, was man schon geschafft hat, geht er gleich auf
+  if (e) { s.land.warte = fertig.length ? 0 : (s.land.warte || 0) + 1; if (s.land.warte > 4 && s.land.warte % 2 === 1) for (const w of offeneWuensche(s)) if (w.art !== 'land') { w.ziel = w.ziel >= 100 ? rund(w.ziel * .82) : Math.max(1, w.ziel - 1 - Math.floor(w.ziel / 12)); if (w.ist >= w.ziel && s.wunsch.filter(x => x.ok).length < WUENSCHE_JE_LAND) { w.ok = w.sanft = 1; s.land.warte = 0; s.falze++; fertig.push(w); } } }
   if (s.wunsch.some(w => w.art === 'land' && w.ok)) s.wahl = wahlBauen(s);
   return fertig;
 }
-function wahlBauen(s) { const r = zufall(s); return { eig: mische(Object.keys(EIGENHEITEN).filter(e => (EIGENHEITEN[e].ab || 1) <= s.land.nr), r).slice(0, 3) }; }
+function wahlBauen(s) { const r = zufall(s); return { gabe: gabenZiehen(s, r), eig: mische(Object.keys(EIGENHEITEN).filter(e => (EIGENHEITEN[e].ab || 1) <= s.land.nr), r).slice(0, 3) }; }
+// Zu jeder Eigenheit gehört ein Werkzeug, das man für immer mitnimmt: In jedem weiteren Land ist es von Anfang an eine Stufe weiter
+export const GABEN = ['falz', 'schnitt', 'land', 'boden', 'wurzel'];
+const gabenFrei = s => GABEN.filter(a => (s.erbe?.[a] || 0) < AUSBAU[a].max);
+export const gabenZiehen = (s, r = zufall(s)) => mische(gabenFrei(s), r).slice(0, 3);
 export const ALBUM = 70;
 // Ist das Album voll, geht der schwächste Mond des Landes, von dem am meisten da sind. So bleibt jedes Land vertreten.
 function albumLichten(s) {
@@ -443,13 +493,16 @@ function albumLichten(s) {
 export function weiterziehen(s, albumNr, eigenheit) {
   if (!s.wahl || !s.wahl.eig.includes(eigenheit)) return false;
   const m = s.album[albumNr] || s.album[s.album.length - 1], nr = s.land.nr + 1;
+  // Ältere Stände haben noch nichts mitgenommen und bekommen es jetzt nach
+  const nimm = a => { if (a && gabenFrei(s).includes(a)) s.erbe[a] = (s.erbe[a] || 0) + 1; }; s.erbe = { ...s.erbe }; nimm(s.wahl.gabe?.[s.wahl.eig.indexOf(eigenheit)]);
+  for (let i = 0; i < GABEN.length * 7 && Object.values(s.erbe).reduce((n, k) => n + k, 0) < nr - 1; i++) nimm(GABEN[i % GABEN.length]);
   s.land = { nr, eig: [eigenheit], wasser: m ? { falze: m.falze, schnitte: m.schnitte } : null, nacht: 1, ruhig: 0 };
   // Hinter dem Mond hat jedes Land zwei Eigenheiten
   if (s.falze >= MOND_FALZE) { const r = zufall(s), rest = Object.keys(EIGENHEITEN).filter(e => e !== eigenheit); s.land.eig.push(rest[Math.floor(r() * rest.length)]); }
-  s.wahl = null; s.tau = 0; s.ausbau = leererAusbau(); s.pflanzen = []; s.nebel = []; s.letzte = { tau: 0, falze: [] };
+  s.wahl = null; s.tau = 0; s.ausbau = { ...leererAusbau(), ...s.erbe }; s.pflanzen = []; s.nebel = []; s.letzte = { tau: 0, falze: [] };
   s.papier = 'schreib'; const r = zufall(s); s.angebot = papiereZiehen(s, r); tischLeeren(s);
   for (let i = 0; i < 6; i++) dazu(s, r, 'b');
-  neueWuensche(s);
+  neueWuensche(s); festPlanen(s, r, true); bewohner(s, r);
   return true;
 }
 

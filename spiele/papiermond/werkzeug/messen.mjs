@@ -8,7 +8,8 @@ for (const art of A.split(',')) {
     const s = R.neuesSpiel(100 + l), r = R.zufall({ rng: 7 + l }), da = new Set(), wann = [1]; let durst = 0, letzt = 1, echt = 1, echtDurst = 0;
     const neu = (n, was) => { if (!da.has(was)) { da.add(was); (erst[was] ||= []).push(n); } };
     while (s.nacht <= +N) {
-      const n = s.nacht, vor = { ...s.ausbau }, nr = s.land.nr, e = nachtSpielen(s, art, r); let was = 0, gross = 0;
+      const n = s.nacht, vor = { ...s.ausbau }, nr = s.land.nr, fest = R.festHeute(s), e = nachtSpielen(s, art, r); let was = 0, gross = 0;
+      if (fest && !da.has(R.FESTE[fest].name)) { neu(n, R.FESTE[fest].name); was = gross = 1; }
       for (const p of s.pflanzen) if (NAME[p.art] && !da.has(NAME[p.art])) { neu(n, NAME[p.art]); was = gross = 1; } if (s.nebel.length && !da.has('Nebel')) { neu(n, 'Nebel'); was = gross = 1; }
       for (const p of s.angebot) if (!da.has('Papier ' + p)) { neu(n, 'Papier ' + p); was = gross = 1; }
       for (const a in vor) if (s.ausbau[a] > vor[a]) was = 1; if (e.erfuellt.length) was = gross = 1; if (s.land.nr !== nr) { was = gross = 1; wann.push(n); neu(n, 'Land ' + s.land.nr); }
