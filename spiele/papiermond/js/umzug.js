@@ -20,7 +20,7 @@ let U = null;
 export function umziehen({ alt, mond, danach }) {
   const { S } = A, raster = G.mondRaster(mond, 200), l = $('ankunft');
   U = { t: A.ruhe ? LAND : 0, eile: 1, alt, danach, bild: B.mondBild(mond, Math.min(1300, Math.round(A.blick.s * A.P * 2.08)), raster), licht: Y.lichtTextur(raster), haken: G.haken(raster), noten: K.notenAus(G.loecher(raster)).slice(0, 9) };
-  l.innerHTML = `<b>${ortsname(S.land.nr)}</b><span>${S.land.nr}. Land: ${esc(S.land.eig.map(e => R.EIGENHEITEN[e].name).join(' und '))}</span>`; l.hidden = true; A.modus = 'umzug'; K.padLaut(1.3); $('ui').style.transition = 'none'; // die Bedienung verschwindet sofort, sonst blitzt sie über dem alten Land auf
+  l.innerHTML = `<b>${ortsname(S.land.nr)}</b><span>${S.land.nr}. Land: ${esc(S.land.eig.map(e => R.EIGENHEITEN[e].name).join(' und '))}</span>`; l.hidden = true; A.modus = 'umzug'; K.phase('umzug'); $('ui').style.transition = 'none'; // die Bedienung verschwindet sofort, sonst blitzt sie über dem alten Land auf
   if (!A.ruhe) K.geraeusch('hoch', { v: .6, in: .3 });
 }
 const schneller = () => { if (!U) return; if (U.t < LAND) U.eile = 4; else { U.t = Math.max(U.t, ZURUECK); U.eile = 2; } };
@@ -48,5 +48,5 @@ export function umzugZeichnen(dt) {
   if (da('noten')) U.noten.forEach((n, i) => K.zunge(n.m, { v: .22, x: n.x, in: i * .09, weich: .5, lang: 1.6 }));
   if (da('titel')) { $('ankunft').hidden = false; $('ankunft').classList.remove('weg'); }
   if (da('weg')) $('ankunft').classList.add('weg');
-  if (t >= (A.ruhe ? ZURUECK : ENDE)) { const u = U; U = null; O.leeren(); $('ankunft').hidden = true; $('ui').style.transition = ''; Z.weg(u.bild, u.alt); Z.wegT(u.licht); K.padLaut(1); u.danach(); }
+  if (t >= (A.ruhe ? ZURUECK : ENDE)) { const u = U; U = null; O.leeren(); $('ankunft').hidden = true; $('ui').style.transition = ''; Z.weg(u.bild, u.alt); Z.wegT(u.licht); K.phase('tisch'); u.danach(); }
 }

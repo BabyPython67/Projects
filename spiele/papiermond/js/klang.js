@@ -1,10 +1,11 @@
-// Klang: nur echte Aufnahmen. Einzeltöne eines Instruments für den Mond, Papier für die Hände, eine Nacht im Hintergrund.
+// Klang: nur echte Aufnahmen. Einzeltöne eines Instruments für den Mond, Papier für die Hände. Die Nacht dahinter führt js/nachtklang.js.
 // Quellen und Lizenzen: klang/QUELLEN.md. Geschnitten mit werkzeug/klang_schneiden.py.
-let ac = null, aus, hall, trocken, laut = 1, art, ort = 0;
+let ac = null, aus, hall, trocken, laut = 1, hinten = 1, art, ort = [1, null], regie = null;
 const puffer = {}, holt = {}, bytes = {};
 // Nach Gehör gewählt in der Hörprobe vom 26. Dezember 2026. Die anderen Fassungen stehen in werkzeug/klang_schneiden.py
 import { gesichtVon } from './gesicht.js';
-const wahl = { ton: 'vibra', falten: 'weich', schneiden: 'schnipp', nacht: ['wiese', 'wald', 'wind'], stufe: .3 };
+import { nachtklang } from './nachtklang.js';
+const wahl = { ton: 'vibra', falten: 'weich', schneiden: 'schnipp' };
 
 // Grundton und Tonvorrat je Land
 export const TONARTEN = [
@@ -15,16 +16,18 @@ art = TONARTEN[0];
 // Je Satz eine Datei mit Fächern gleicher Länge (Sekunden). Instrumente: tiefster Ton, höchster, Abstand in Halbtönen, Ausgleich der Lautstärke
 const INSTRUMENT = { vibra: [48, 87, 3, 1.15, 3.7] };
 const PAPIER = ['auf', 'auf', 'falz', 'falz', 'hoch', 'leg'], SCHERE = ['ab', 'biss', 'biss', 'biss', 'biss'];
-const SAETZE = { weich: [1, PAPIER], schnipp: [.8, SCHERE], kauz: [3.7, ['ruf', 'ruf']] };
-const NACHTLAENGE = 26.5;
+const SAETZE = { weich: [1, PAPIER], schnipp: [.8, SCHERE] };
 
-const lade = async name => (await fetch(`klang/${name}.mp3`)).arrayBuffer();
+const lade = async name => { const a = await fetch(`klang/${name}.mp3`); if (!a.ok) throw Error(name); return a.arrayBuffer(); };
+const entpacken = (k, a) => new Promise((j, f) => k.decodeAudioData(a, j, f));
+// Die langen Nachtaufnahmen reichen nur bis 8 kHz. Mit halber Abtastrate entpackt brauchen sie halb so viel Speicher
+async function ladeNacht(name) { const a = await lade(name); let k = ac; try { k = new OfflineAudioContext(2, 1, 24000); } catch { /* dann in voller Größe */ } return entpacken(k, a); }
 // Schon auf dem Titelbild holen, damit der erste Griff nicht stumm ist. Entpackt wird erst nach dem ersten Tippen.
 export const vorladen = () => [wahl.ton, wahl.falten, wahl.schneiden].forEach(n => { bytes[n] ||= lade(n); bytes[n].catch(() => delete bytes[n]); });
 function hole(name) {
   return holt[name] ||= (async () => {
     try {
-      const a = await (bytes[name] || lade(name)), b = await new Promise((j, f) => ac.decodeAudioData(a, j, f)), fach = INSTRUMENT[name]?.[4] || SAETZE[name]?.[0];
+      const a = await (bytes[name] || lade(name)), b = await entpacken(ac, a), fach = INSTRUMENT[name]?.[4] || SAETZE[name]?.[0];
       // Manche Browser lassen die Stille stehen, die MP3 vorn anfügt. Darum sucht jedes Fach seinen Anfang selbst, sonst käme jeder Ton zu spät.
       b.ab = []; if (fach) { const d = b.getChannelData(0), r = b.sampleRate; for (let k = 0; (k + 1) * fach < b.duration + .01; k++) { let i = Math.floor((k * fach + .06) * r); const e = Math.min(d.length, i + r * .5); while (i < e && Math.abs(d[i]) < .008) i++; b.ab.push(Math.max(0, i / r - .004)); } }
       puffer[name] = b; delete bytes[name];
@@ -43,13 +46,17 @@ export function wecken() {
     const k = ac.createConvolver(), n = Math.floor(ac.sampleRate * 2.4), b = ac.createBuffer(2, n, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let v = 0; for (let i = 0; i < n; i++) { const t = i / n; v += (Math.random() * 2 - 1 - v) * (.55 - .45 * t); d[i] = v * (1 - t) ** 3.4 * Math.min(1, i / 400); } }
     k.buffer = b; hall = ac.createGain(); hall.gain.value = .5; hall.connect(k); k.connect(aus);
-    laden(); nachtlicht();
+    laden(); regie = nachtklang({ ac, ziel: aus, hall, lade: ladeNacht, vorholen: n => fetch(`klang/${n}.mp3`).then(a => a.arrayBuffer()).catch(() => {}) }); regie.grund(hinten); regie.ort(...ort); regie.takt();
+    setInterval(() => { if (wach() && laut) regie.takt(); }, 400); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => regie.beruehrt(), { passive: true });
   }
-  if (ac.state !== 'running') ac.resume().catch(() => {});
+  if (ac.state !== 'running') { regie.wach(); ac.resume().catch(() => {}); }
 }
 export const schlafen = () => ac && ac.state === 'running' && ac.suspend().catch(() => {});
 export function lautstaerke(v) { laut = v; if (ac) aus.gain.setTargetAtTime(v, ac.currentTime, .05); }
-export function stimmung(nr) { ort = nr - 1; art = TONARTEN[gesichtVon(nr).ton]; if (ac) nachtlicht(); }
+export function hintergrund(v) { hinten = v; regie?.grund(v); }
+export function stimmung(nr, fest = null) { ort = [nr, fest]; art = TONARTEN[gesichtVon(nr).ton]; regie?.ort(nr, fest); }
+export const phase = p => regie?.phase(p); // tisch, nacht, morgen, umzug
+export const nachtstand = () => regie?.stand || {};
 export const zeit = () => ac ? ac.currentTime : 0;
 export const eins = l => l[Math.floor(Math.random() * l.length)];
 const wach = () => ac && ac.state === 'running';
@@ -82,30 +89,25 @@ export function wehe() { zunge(art.g + 13, { v: .7, lang: 1.3, weich: .9 }); zun
 export function grosserFalz(n) { geraeusch('falz', { v: 1.1, r: .7, h: .4 }); [0, 2, 4, 7].forEach((k, i) => zunge(stufe(k + n % 5), { v: .5, in: .25 + i * .13, lang: 3.2, x: (i - 1.5) * .3 })); zunge(art.g + 12, { v: .8, in: .2, lang: 3.4, weich: .5 }); }
 export function gekauft() { zunge(art.g + 12, { v: .85, in: .1, lang: 3.4 }); zunge(art.g + 19, { v: .4, in: .16, lang: 3.2, weich: .3 }); }
 
-// ---- Die Nacht im Hintergrund: eine lange Aufnahme als nahtlose Schleife, ab und zu ruft ein Kauz ----
-let nacht = null, pegel = 1, kauz = 0;
-const nachtLaut = () => wahl.stufe * pegel;
-export async function nachtlicht() {
-  if (!ac) return; const name = wahl.nacht.length ? wahl.nacht[ort % wahl.nacht.length] : null; if (nacht?.name === name) return;
-  if (nacht) { const alt = nacht; alt.g.gain.setTargetAtTime(0, ac.currentTime, .7); setTimeout(() => { try { alt.q?.stop(); } catch { /* schon aus */ } }, 5000); }
-  nacht = null; if (!name) return; const g = ac.createGain(); g.gain.value = 0; g.connect(aus); const n = nacht = { name, g, q: null };
-  await hole(`nacht-${name}`); const b = puffer[`nacht-${name}`]; if (nacht !== n || !b) return;
-  n.q = ac.createBufferSource(); n.q.buffer = b; n.q.loop = true; n.q.loopStart = .2; n.q.loopEnd = .2 + NACHTLAENGE; n.q.connect(g); n.q.start(0, .2 + Math.random() * 20); g.gain.setTargetAtTime(nachtLaut(), ac.currentTime, 1.6);
-  if (name === 'wald') { hole('kauz'); clearInterval(kauz); kauz = setInterval(() => { if (nacht?.name !== 'wald') return clearInterval(kauz); if (wach() && laut && Math.random() < .3) rufe(); }, 9000); }
+// ---- Der Mond von gestern klingt nach, während du schneidest: erst wie gehabt, dann mit langen Pausen, dünner, tiefer oder rückwärts. Manchmal fällt dem Land ein älterer Mond ein ----
+let platte = null; const PLATTE = 22;
+export function plattenrunde(noten, k, alt, w = Math.random) { // die k-te Runde: welche Töne, wie lang, wie viel Pause davor
+  if (!k) return { noten, dauer: PLATTE, pause: .3, v: .13 };
+  const wie = ['duenn', 'tief', 'zurueck', 'alt'][(k - 1 + Math.floor(w() * 2)) % 4], q = wie === 'alt' && alt?.() || noten, dauer = PLATTE * (1.1 + w() * .5), pause = Math.min(75, 14 + k * 8) + w() * 26;
+  const l = wie === 'duenn' ? q.filter((n, i) => i % 2 === k % 2) : wie === 'zurueck' ? q.map(n => ({ ...n, w: 1 - n.w })).reverse() : wie === 'tief' ? q.filter((n, i) => q.length < 8 || i % 3).map(n => ({ ...n, m: n.m - 12 })) : q;
+  return { noten: l.length ? l : q, dauer, pause, v: Math.max(.08, .125 - k * .008), wie };
 }
-export function rufe() { if (wach()) fach('kauz', eins([0, 1]), { v: nachtLaut() * .8, x: Math.random() * 2 - 1, h: .5 }); }
-export function padLaut(v) { pegel = v; if (nacht) nacht.g.gain.setTargetAtTime(nachtLaut(), ac.currentTime, .8); }
-
-// ---- Der Mond von gestern spielt leise weiter, während du schneidest ----
-let platte = null;
-export function plattenspieler(loecher, dauer = 22, v = .13) {
+export function plattenspieler(loecher, aeltere) {
   if (platte) clearInterval(platte.i); platte = null;
   if (!loecher || !loecher.length) return;
-  const noten = notenAus(loecher); let runde = 0, pos = 0, beginn = null;
+  const noten = notenAus(loecher), alt = () => { const l = aeltere?.(); return l?.length ? notenAus(l) : null; }; let k = 0, pos = 0, beginn = null, r = plattenrunde(noten, 0);
   platte = { i: setInterval(() => {
-    if (!wach() || !laut) { beginn = null; return; }
-    if (beginn === null) { beginn = ac.currentTime + .3; runde = pos = 0; }
-    for (;;) { const n = noten[pos], t = beginn + (runde + n.w) * dauer - ac.currentTime; if (t > .5) break; if (t > -.1) zunge(n.m, { v: v * n.v, x: n.x, in: t, weich: .7, lang: 3 }); if (++pos >= noten.length) { pos = 0; runde++; } }
+    if (!wach() || !laut || !hinten) { beginn = null; return; }
+    if (beginn === null) { beginn = ac.currentTime + r.pause; pos = 0; }
+    for (;;) {
+      if (pos >= r.noten.length) { const ende = beginn + r.dauer; r = plattenrunde(noten, ++k, alt); beginn = ende + r.pause; pos = 0; }
+      const n = r.noten[pos], t = beginn + n.w * r.dauer - ac.currentTime; if (t > .5) break; if (t > -.1) zunge(n.m, { v: r.v * n.v * (hinten < 1 ? .5 : 1), x: n.x, in: t, weich: r.wie === 'tief' ? .85 : .7, lang: 3 }); pos++;
+    }
   }, 180) };
 }
 export function notenAus(loecher) {

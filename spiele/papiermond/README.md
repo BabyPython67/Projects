@@ -101,7 +101,9 @@ Daran habe ich alles gemessen. Es gibt keine Prozentwolken über dem Bild, keine
 - **Umzug:** Der Sicherungscode enthält das ganze Spiel mit Prüfsumme. Nach vielen Wochen ist er rund 12.000 Zeichen lang.
 - **Neue Fassungen:** `sw.js` trägt eine Prüfsumme über alle Dateien. Eine neue Fassung wird als Ganzes geladen und übernimmt erst dann, nie mitten in einer Nacht. Alten Ständen fehlende Felder bekommen die heutigen Vorgaben. Nach jeder Änderung `npm run fassung`, ein Test passt darauf auf.
 - **Wer festhängt:** Wünsche werden bescheidener, wenn lange keiner aufgeht, und erfüllen sich sofort, wenn die eigene Bestleistung dann reicht. Können verkürzt den Weg, Geduld reicht aber auch.
-- **Was hier nicht prüfbar war:** Es gab kein echtes iPad und kein Safari, nur Chromium in den passenden Bildschirmgrößen. Hören kann ich nicht. Die Klänge sind deshalb in einer Hörprobe von einem Menschen ausgesucht, geprüft habe ich nur, dass sie zur richtigen Zeit in der richtigen Lautstärke spielen.
+- **Klang im Hintergrund:** Zuerst lief je Land eine Aufnahme von 26 Sekunden im Kreis, dazu ohne Ende das Lied des letzten Monds. Das stört auf Dauer. Jetzt hat jedes Land drei Grundklänge und eigene Rufe. Alle halbe bis ganze Minute löst einer den anderen weich ab, kommt näher oder rückt weg, und zwischendurch wird es fast still. Tiere rufen selten und nie zweimal gleich, manchmal antwortet eines von der anderen Seite. Nur an manchen Morgen singen Vögel. Bei Regen und Sturm schweigen die Tiere. Mit der Zeit tritt alles zurück, und wenn niemand spielt, erst recht. Das Lied des letzten Monds erklingt einmal ganz und danach mit langen Pausen und jedes Mal anders. Lauter als vorher wird der Hintergrund nie, im Mittel ist er etwa halb so laut. Im Menü lassen sich die „Klänge der Nacht“ allein leiser und aus stellen.
+- **Große Klangdateien:** Die Nachtaufnahmen sind zusammen 9 MB groß. Sie kommen erst nach und nach, zuerst die des Landes, in dem man ist. Einmal geladen bleiben sie da, auch ohne Netz und über neue Fassungen hinweg. Fehlt eine, spielen die anderen.
+- **Was hier nicht prüfbar war:** Es gab kein echtes iPad und kein Safari, nur Chromium in den passenden Bildschirmgrößen. Hören kann ich nicht. Instrument, Papier und die ersten Nachtaufnahmen hat ein Mensch in einer Hörprobe ausgesucht. Die späteren Nachtklänge hat vor dem Einbau niemand gehört: Ein Erkennungsmodell für Geräusche hat 83 Aufnahmen nach Stimmen, Motoren und Schlägen abgesucht, und zehn Minuten Nacht je Land sind durchgerechnet und an Klangbild und Lautheit geprüft.
 
 ## Messung
 
@@ -169,7 +171,7 @@ Nach dem Neubau rechnet eine Nacht bei vierfach gebremstem Prozessor im Mittel 2
 1. Seite in Safari öffnen, „Anfangen“ tippen. Kommt Ton, auch nach dem Sperren und Entsperren?
 2. Die ersten zwei Nächte falten und schneiden: Folgt das Papier dem Finger ohne Verzögerung? Rasten Blüten ein, ohne zu kleben? Mit dem Stift ausprobieren.
 3. Mit zwei Fingern vergrößern und danach schneiden. Es darf sich nichts von selbst falten.
-4. In einer Nacht hinhören: Ist die Spieluhr angenehm, auch bei vielen Tönen? Ist der Hintergrund zu laut oder zu dünn?
+4. In einer Nacht hinhören: Ist die Spieluhr angenehm, auch bei vielen Tönen? Nach zehn Minuten noch einmal: Stört ein Geräusch im Hintergrund, und welches?
 5. iPad drehen, auch mit halb gefaltetem Mond. Läuft etwas über den Rand?
 6. Mitten in der Nacht Safari schließen und wieder öffnen: Der Tau der Nacht muss da sein.
 7. Über „Teilen“ auf den Home-Bildschirm legen, vorher den Sicherungscode kopieren und in der App einspielen.
@@ -178,7 +180,7 @@ Nach dem Neubau rechnet eine Nacht bei vierfach gebremstem Prozessor im Mittel 2
 
 ## Ehrliche Einschätzung
 
-- **Gewisses Etwas:** Das Entfalten trägt, das würde ich mit gutem Gewissen herzeigen. Dass der Mond auch Spieluhr ist, merkt man ohne Hinweis vielleicht erst spät. Die Klänge sind nach Gehör gewählt, ob sie im Zusammenspiel vieler Löcher tragen, muss sich beim Spielen zeigen.
+- **Gewisses Etwas:** Das Entfalten trägt, das würde ich mit gutem Gewissen herzeigen. Dass der Mond auch Spieluhr ist, merkt man ohne Hinweis vielleicht erst spät. Instrument und Papier sind nach Gehör gewählt, die meisten Nachtklänge nicht. Ob sie so angenehm sind, wie sie gemessen aussehen, muss sich beim Spielen zeigen.
 - **Über Wochen fesselnd:** Die ersten rund 95 Nächte tragen, weil ständig etwas dazukommt. Das sind bei fünf bis zehn Nächten am Tag zehn bis neunzehn Tage. Danach leben die Nächte vom Können, von den besonderen Nächten und vom Mond des Tages. Neue Orte kommen weiter, neue Arten nicht mehr. Das ist die schwächste Stelle. Ob Menschen wirklich Wochen bleiben, kann ein Bot nicht zeigen.
 - **Tiefe zum Meistern:** Falten auf Ketten, Säen gegen Ernten und die Papierwahl sind echte Abwägungen, und die Messung bestätigt den Abstand. Zwischen gut und sehr gut ist er kleiner, als ich es gern hätte.
 - **Andere würden es spielen:** Der Einstieg ist kurz und das Bild eigen. Auf einem kleinen Handy wird es spät eng, das Vergrößern hilft nur teilweise. Am besten sitzt es auf dem iPad.
@@ -190,7 +192,7 @@ Bis zur Veröffentlichung fehlt: eine Runde auf einem echten iPad, vier bis fün
 ## Bilder, Klänge, Schrift
 
 - Alle Bilder und Icons malt das Spiel selbst (`js/ort.js`, `js/pflanzen.js`, `js/bild.js`, `werkzeug/icons.mjs`).
-- Alle Klänge sind Aufnahmen: Vibraphon, Buchseiten, Papier und drei echte Nächte. Alle sind gemeinfrei, CC0 oder ohne Einschränkung freigegeben. Jede Datei mit Aufnahme, Quelle und Lizenz steht in [klang/QUELLEN.md](klang/QUELLEN.md). Geschnitten werden sie mit `werkzeug/klang_schneiden.py`.
+- Alle Klänge sind Aufnahmen: Vibraphon, Buchseiten, Papier und 31 Stücke aus echten Nächten und Morgen. Alle sind gemeinfrei, CC0 oder ohne Einschränkung freigegeben. Jede Datei mit Aufnahme, Quelle und Lizenz steht in [klang/QUELLEN.md](klang/QUELLEN.md). Geschnitten werden sie mit `werkzeug/klang_schneiden.py` und `werkzeug/nacht_schneiden.py`.
 - Schriften: Averia Serif Libre von Dan Sayers (`fonts/OFL-Averia.txt`) für Sätze und Londrina Solid von Marcelo Magalhães (`fonts/OFL-Londrina.txt`, [Quelle](https://github.com/marcelommp/Londrina-Typeface)) für Zahlen und Überschriften, beide SIL Open Font License 1.1, bezogen über Fontsource.
 
 ## Aufbau
@@ -205,6 +207,6 @@ Bis zur Veröffentlichung fehlt: eine Runde auf einem echten iPad, vier bis fün
 | `titel.js`, `tisch.js`, `nacht.js`, `morgen.js` | die vier Szenen |
 | `feier.js`, `stapel.js`, `vergleich.js`, `umzug.js`, `ansicht.js` | erfüllte Wünsche und das große Blatt, die Dinge daneben, der Weg ins nächste Land, Standbilder der Szene für Karten und zum Teilen |
 | `leiste.js`, `boegen.js`, `schmuck.js`, `kern.js` | Kopfleiste und Werkzeuge, Karten, ihre Bilder, gemeinsamer Zustand |
-| `klang.js`, `spiel.js` | Ton, Ablauf |
+| `klang.js`, `nachtklang.js`, `spiel.js` | Ton der Hände und des Mondes, die Nacht im Hintergrund, Ablauf |
 
 Mit `?pruefen&saat=5&tempo=4` läuft das Spiel mit festem Zufall und schneller, in der Konsole hilft dann `papiermond.vorspulen(10)`.

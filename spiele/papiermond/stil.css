@@ -147,7 +147,7 @@ h3.fest{color:var(--licht)}.festsatz{margin:-3px 0 9px;line-height:1.3}.stern{di
 .riesig{display:flex;justify-content:center;align-items:center;gap:12px;margin:4px 0 8px}.riesig .tropfen{width:40px;height:46px}
 .art{text-wrap:pretty;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;padding:6px 0;line-height:1.35}.art canvas{width:64px;height:64px}.art b{display:block;font:400 21px/1.15 Schnitt,Averia,serif;color:var(--licht)}.regel{grid-template-columns:1fr}
 textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;background:var(--karte3);color:var(--hell);border:1px solid var(--dunst);border-radius:3px;padding:8px;resize:none;-webkit-user-select:text;user-select:text;word-break:break-all;margin-top:8px}textarea::placeholder{color:var(--leise)}
-.schalter{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;font:400 22px Schnitt,Averia,serif;border-bottom:1px solid color-mix(in srgb,var(--dunst) 60%,#0000)}.schalter i{font:400 var(--t2) Averia,Georgia,serif;color:var(--licht);text-align:right}
+.schalter{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;font:400 22px Schnitt,Averia,serif;border-bottom:1px solid color-mix(in srgb,var(--dunst) 60%,#0000)}.schalter i{font:400 var(--t2) Averia,Georgia,serif;color:var(--licht);text-align:right}.schalter:disabled{opacity:.72}
 
 /* ---------- Wunsch erfüllt, Ende ---------- */
 #feier{position:fixed;inset:0;z-index:4;background:var(--nacht);animation:blende .4s;overflow:hidden}#feier canvas{position:absolute;inset:0;width:100%;height:100%}
