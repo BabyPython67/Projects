@@ -14,6 +14,7 @@ export function glanz(x, y, r, a) { // warmer Schein um eine Blüte, die gerade 
   los(); const v = c.createRadialGradient(x, y, r * .7, x, y, r * 1.5); v.addColorStop(0, 'rgba(255,226,120,0)'); v.addColorStop(.3, 'rgba(255,214,92,.74)'); v.addColorStop(.5, 'rgba(255,182,56,.42)'); v.addColorStop(1, 'rgba(255,150,30,0)');
   c.globalAlpha = a; c.fillStyle = v; c.beginPath(); c.arc(x, y, r * 1.5, 0, 7); c.fill();
 }
+export function kringel(x, y, r, flach, a) { if (a <= 0 || r <= 0) return; los(); c.globalAlpha = a; c.strokeStyle = 'rgba(214,232,255,.9)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x, y, r, r * flach, 0, 0, 7); c.stroke(); }
 export function schild(x, y, n, f, auf = 1, mal = 1) { // Zahl auf rotem Papierpunkt
   los(); const e = auf < 1 ? auf * (1 + sin(auf * PI) * .35) : 1, r = (A.W < 500 ? 9.5 : 12) * mal * e; if (r < 1) return; c.shadowColor = 'rgba(30,8,4,.5)'; c.shadowBlur = 4 * A.P; c.shadowOffsetY = 1.5 * A.P;
   c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = '#fff'; c.font = `400 ${r * 1.55}px ${SCHRIFT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + r * .06);

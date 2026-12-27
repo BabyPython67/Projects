@@ -68,6 +68,11 @@ test('Jedes Papier und jede Eigenheit verändert, was sie verspricht', () => {
 test('Wünsche falten das große Blatt, nach der Großen Nacht geht es weiter', () => {
   const s = R.neuesSpiel(11, 0), r = R.zufall({ rng: 5 }); let n = 0; while (!s.wahl && n++ < 120) nachtSpielen(s, 'klug', r); assert.ok(s.wahl); assert.equal(s.falze, 6); assert.ok(R.weiterziehen(s, 0, s.wahl.eig[0])); assert.equal(s.land.nr, 2); assert.equal(s.tau, 0); assert.equal(s.falze, 6); assert.ok(s.land.wasser);
 });
+test('Vergleiche steigen Falz für Falz, stimmen mit der Dicke überein und reichen weit über das letzte Ziel hinaus', () => {
+  const V = R.VERGLEICHE.map(v => v[0]); assert.deepEqual(V, [...new Set(V)].sort((a, b) => a - b)); assert.equal(new Set(R.VERGLEICHE.map(v => v[1])).size, V.length, 'keiner doppelt'); assert.ok(V.at(-1) >= 150); const LJ = 9.46e15, all = 9.3e10 * LJ;
+  for (const [n, mal, art] of [[52, 3, 1.5e11], [53, 6, 1.5e11], [57, 3, 4.5e12], [70, 3, 4.24 * LJ], [72, 12, 4.24 * LJ], [80, 9, 1344 * LJ], [86, 8, 1e5 * LJ], [90, 5, 2.5e6 * LJ], [92, 20, 2.5e6 * LJ], [103, 1, all], [104, 2, all], [105, 4, all], [107, 18, all], [108, 30, all], [109, 70, all], [110, 100, all], [113, 1e3, all], [123, 1e6, all], [133, 1e9, all], [143, 1e12, all]]) { const q = R.dicke(n) / art / mal; assert.ok(q > .97 && q < 1.5, `Falz ${n}: ${R.vergleich(n)}, wirklich ${(q * mal).toPrecision(3)}`); }
+  for (let n = 0; n < 170; n++) assert.ok(R.dickeText(n).length <= 23, R.dickeText(n));
+});
 test('42 Falze reichen bis zum Mond, 41 nicht', () => { assert.ok(R.dicke(42) > 384400e3 && R.dicke(41) < 384400e3); assert.equal(R.vergleich(42), 'der Mond'); });
 test('Speichern und Laden: gleicher Stand, gleiche nächste Nacht', () => {
   const s = R.neuesSpiel(21, 1000), r = R.zufall({ rng: 1 }); for (let i = 0; i < 40; i++) nachtSpielen(s, 'mittel', r); R.falten(s, G.falzVon([-.5, 0], [.5, .1])); const sp = speicher(); assert.ok(D.speichern(sp, s)); const t = D.laden(sp).s; assert.equal(D.packen(t), D.packen(s)); assert.equal(t.tisch.falze.length, s.tisch.falze.length);
@@ -128,4 +133,49 @@ test('Jeder Wunsch hat eine kurze Fassung, jeder Ort einen eigenen Namen', async
 test('Der Faden hält den Mond dort, wo Papier ist', () => {
   assert.deepEqual(G.haken(G.mondRaster({ falze: [], schnitte: [] })), [[0, -.99]]);
   const r = G.mondRaster({ falze: [], schnitte: [{ poly: [[-.4, -1.1], [.4, -1.1], [.4, -.3], [-.4, -.3]], tiefe: 0 }] }), h = G.haken(r); assert.equal(h.length, 2); assert.ok(h[0][0] < -.38 && h[1][0] > .38 && h.every(([x, y]) => y < -.85 && y > -1), JSON.stringify(h));
+});
+
+// ---------- Besondere Nächte und Mitgebrachtes ----------
+const festnacht = (art, mehr = {}) => { const s = leer(); s.fest = { art, nacht: s.nacht, da: [art], ...mehr }; return s; };
+test('Sternschnuppen: jeder Stern im Schnitt verdoppelt dessen Tau, allein bringt er nichts', () => {
+  const s = festnacht('stern'), k = [G.kreis(.3, 0, .2)]; s.ausbau.licht = 20; s.pflanzen = [{ id: 1, art: 'b', x: .3, y: 0, lv: 0, ruht: 0 }]; const ohne = R.scheinen(s, mond([], k, 'schreib')).tau;
+  s.pflanzen.push({ id: 2, art: 'x', x: .34, y: .05, lv: 0, ruht: 0 }); const e = R.scheinen(s, mond([], k, 'schreib')); nah(e.tau / ohne, 2, .01); assert.equal(e.schnitte[0].sterne.length, 1); assert.equal(e.blueten, 1);
+  s.pflanzen.push({ id: 3, art: 'x', x: .26, y: -.05, lv: 0, ruht: 0 }); nah(R.scheinen(s, mond([], k, 'schreib')).tau / ohne, 4, .01); s.pflanzen.shift(); assert.equal(R.scheinen(s, mond([], k, 'schreib')).tau, 0);
+});
+test('Vollmond: große Löcher machen den Mond nicht dunkler als ×1, kleine bleiben heller', () => {
+  const s = festnacht('voll'), t = leer(); for (const q of [s, t]) q.pflanzen = [{ id: 1, art: 'b', x: .3, y: 0, lv: 0, ruht: 0 }]; const gross = [G.kreis(0, 0, .8)], klein = [G.kreis(.3, 0, .1)];
+  assert.ok(R.scheinen(t, mond([], gross)).hell < .3); nah(R.scheinen(s, mond([], gross)).hell, 1); assert.ok(R.scheinen(s, mond([], klein)).hell > 1); nah(R.scheinen(s, mond([], klein)).hell, R.scheinen(t, mond([], klein)).hell);
+});
+test('Regen weckt alles, Nordlicht lässt zwei Stufen wachsen, Sturm schenkt einen Falz, Kraniche lassen Blüten da', () => {
+  // Echte Nächte, bis jede besondere Nacht einmal da war
+  const weg = {}; for (let saat = 1; saat < 40 && Object.keys(weg).length < 6; saat++) { const s = R.neuesSpiel(saat, 0), r = R.zufall({ rng: saat }); s.land.nr = 7; for (let i = 0; i < 60 && Object.keys(weg).length < 6; i++) {
+    const f = R.festHeute(s); if (f && !weg[f]) { weg[f] = 1; const g = s.pflanzen.filter(p => p.art === 'x' || p.art === 'v');
+      if (f === 'stern' || f === 'kranich') assert.equal(g.length, 3, f); else assert.equal(g.length, 0, f);
+      if (f === 'regen') assert.ok(s.pflanzen.every(p => !p.ruht));
+      if (f === 'sturm') { assert.ok(s.fest.falz); s.papier = 'schreib'; R.tischLeeren(s); assert.equal(s.tisch.falze.length, 1); assert.equal(R.falzeFrei(s), 3 + s.ausbau.falz); let n = 0; for (const [a, b] of [[-.5, .5], [-.3, .4], [-.2, .3], [-.4, .1], [-.1, .5], [-.6, .2], [-.2, .6], [-.3, .1]]) if (R.falten(s, G.falzVon([a, .1], [b, -.1]))) n++; assert.equal(n, 2 + s.ausbau.falz, 'alle eigenen Falze sind noch da'); R.tischLeeren(s); }
+      if (f === 'nord') { const b = s.pflanzen.find(p => p.art === 'b' && !p.ruht); if (b) { s.pflanzen = [b]; s.ausbau.wurzel = 4; s.papier = 'schreib'; R.tischLeeren(s); const lv = b.lv; assert.ok(R.schneiden(s, G.kreis(b.x, b.y, .12))); R.aufhaengen(s); assert.equal(s.pflanzen.find(p => p.id === b.id)?.lv ?? lv + 2, lv + 2); } } }
+    if (s.wahl) R.weiterziehen(s, 0, s.wahl.eig[0]); else nachtSpielen(s, 'mittel', r);
+    if (!['stern', 'kranich'].includes(R.festHeute(s))) assert.ok(!s.pflanzen.some(p => p.art === 'x' || p.art === 'v'), 'Gäste gehen nach ihrer Nacht');
+  } } assert.deepEqual(Object.keys(weg).sort(), Object.keys(R.FESTE).sort());
+  const s = festnacht('kranich'); s.pflanzen = [[0, .5], [.5, 0], [-.5, 0]].map(([x, y], i) => ({ id: i + 1, art: 'v', x, y, lv: 0, ruht: 0 })); s.papier = 'schreib'; R.tischLeeren(s); R.schneiden(s, G.kreis(0, .5, .12)); const e = R.aufhaengen(s);
+  assert.equal(e.gaben, 2); assert.equal(e.status[1], 'geweckt'); assert.equal(e.geweckt, 0, 'ein Kranich zerreißt keine Kette'); assert.ok(!s.pflanzen.some(p => p.art === 'v')); assert.equal(s.pflanzen.filter(p => p.art === 'b' && p.lv > 0).length, 2);
+});
+test('Besondere Nächte: im ersten Land keine, danach kündigt sich jede an, und jede neue kommt zuerst', () => {
+  const s = R.neuesSpiel(4, 0), r = R.zufall({ rng: 4 }); let vorher = 0; const erste = {}, abstand = []; let letzte = 0;
+  for (let i = 0; i < 150; i++) { if (s.wahl) { R.weiterziehen(s, 0, s.wahl.eig[0]); letzte = 0; } const f = R.festHeute(s); if (s.land.nr === 1) assert.equal(f, null);
+    if (f) { assert.equal(vorher, 1, 'gestern stand sie als „Morgen“ da'); assert.ok(R.FESTE[f].ab <= s.land.nr); erste[f] ??= s.land.nr; if (letzte) abstand.push(s.nacht - letzte); letzte = s.nacht; } vorher = R.festBald(s); nachtSpielen(s, 'klug', r); }
+  for (const f in erste) assert.equal(erste[f], R.FESTE[f].ab, `${f} kommt gleich im ersten Land, das sie kennt`); assert.ok(Object.keys(erste).length >= 5); assert.ok(Math.min(...abstand) >= 3 && Math.max(...abstand) <= 8, abstand.join(' '));
+});
+test('Der Mond des Tages kennt keine besonderen Nächte', () => { const s = festnacht('voll'); assert.equal(R.festHeute(s), 'voll'); R.tagOeffnen(s, '2027-01-01'); assert.ok(s.tag.offen); assert.equal(R.festHeute(s), null); assert.equal(R.festBald(s), 0); });
+test('Mitgebrachtes Werkzeug: gilt in jedem weiteren Land, verteuert nichts, ältere Stände bekommen es nach', () => {
+  const s = R.neuesSpiel(6, 0); s.ausbau.falz = 3; s.wahl = { eig: ['klar', 'dicht', 'karg'], gabe: ['schnitt', 'falz', 'boden'] }; s.album = [{ falze: [], schnitte: [], land: 1, nacht: 1, tau: 1 }]; const preis = R.kosten({ ...s, ausbau: { ...s.ausbau, falz: 0 } }, 'falz');
+  assert.ok(R.weiterziehen(s, 0, 'dicht')); assert.deepEqual(s.erbe, { falz: 1 }); assert.equal(s.ausbau.falz, 1); assert.equal(s.ausbau.schnitt, 0); assert.equal(R.kosten(s, 'falz'), preis * 3, 'die erste Stufe kostet so viel wie immer');
+  s.wahl = { eig: ['klar', 'dicht', 'karg'], gabe: ['schnitt', 'falz', 'boden'] }; assert.ok(R.weiterziehen(s, 0, 'klar')); assert.deepEqual(s.erbe, { falz: 1, schnitt: 1 }); assert.equal(s.ausbau.falz, 1); assert.equal(s.ausbau.schnitt, 1);
+  const alt = JSON.parse(D.packen(s)); delete alt.erbe; delete alt.fest; alt.land.nr = 5; alt.wahl = { eig: ['klar', 'dicht', 'karg'] }; const t = D.entpacken(JSON.stringify(alt)); assert.deepEqual(t.erbe, {}); assert.equal(t.wahl.gabe.length, 3); assert.ok(R.weiterziehen(t, 0, 'klar')); assert.equal(Object.values(t.erbe).reduce((a, b) => a + b, 0), 5); assert.ok(t.ausbau[Object.keys(t.erbe)[0]] >= 1);
+});
+test('Ein Wunsch über eins steht in der Einzahl da', () => { for (const T of [R.WUNSCHTEXT, R.WUNSCHKURZ]) for (const a in T) assert.ok(!/^1 |\b1 Nächte/.test(T[a](1)) || ['einer', 'nacht', 'garten', 'spitze'].includes(a), T[a](1)); });
+test('Ein Wunsch, der kleiner wird, geht sofort auf, wenn die eigene Bestleistung jetzt reicht', () => {
+  const s = leer(); s.land.nr = 3; s.wunsch = [{ art: 'pilze', ziel: 4, ist: 3, ok: 0 }, { art: 'schwarm', ziel: 6, ist: 0, ok: 0 }, { art: 'kette', ziel: 9, ist: 2, ok: 0 }, { art: 'land', ziel: 9e9, ist: 0, ok: 0 }]; s.papier = 'schreib'; const vor = s.falze; let n = 0, e;
+  do { R.tischLeeren(s); R.schneiden(s, G.kreis(0, .9, .05)); e = R.aufhaengen(s); } while (!e.erfuellt.length && ++n < 12); assert.equal(e.erfuellt[0].art, 'pilze'); assert.ok(e.erfuellt[0].sanft); assert.equal(s.falze, vor + 1); assert.ok(n >= 3 && n <= 6, `nach ${n} Nächten`);
+  assert.ok(R.offeneWuensche(s).every(w => w.ist < w.ziel)); const r = R.zufall({ rng: 3 }), t = R.neuesSpiel(21, 0); for (let i = 0; i < 90; i++) { nachtSpielen(t, 'mittel', r); if (!t.wahl) assert.ok(R.offeneWuensche(t).every(w => w.ist < w.ziel || w.art === 'garten' || w.art === 'ruhig'), `Nacht ${t.nacht}: erreicht, aber nicht erfüllt`); }
 });

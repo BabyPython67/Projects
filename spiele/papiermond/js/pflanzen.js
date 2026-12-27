@@ -182,6 +182,28 @@ function zaehlSeite(g, o) {
 }
 function gluehSeite(g, o) { const { px } = o; for (const [x, y, r] of [[0, 0, .1], [-.46, -.18, .07], [.43, -.32, .08], [.3, .26, .06], [-.28, .36, .06]]) { g.shadowColor = '#ffd84a'; g.shadowBlur = .3 * px; g.fillStyle = '#fff7c4'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(x, y, r * .7, 0, TAU); g.fill(); } } }
 
+// ---------- Gäste in besonderen Nächten ----------
+const flaechen = (g, px, l, tiefe = .05) => { // gefaltetes Papier: jede Fläche fängt das Licht anders
+  g.save(); g.shadowColor = 'rgba(8,8,24,.55)'; g.shadowBlur = tiefe * px; g.shadowOffsetY = .02 * px; const weg = p => { g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q)); g.closePath(); };
+  for (const [f, ...p] of l) { weg(p); g.fillStyle = f; g.fill(); } g.restore();
+  for (const [f, ...p] of l) { weg(p); g.fillStyle = f; g.fill(); g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = .012; g.stroke(); }
+};
+function sternForm(g, px, r, schein) { // zehn Flächen, abwechselnd im Licht und im Schatten
+  const P = i => { const q = i % 2 ? r * .47 : r, a = (i - 2.5) * Math.PI / 5; return [cos(a) * q, sin(a) * q]; }, rund = Array.from({ length: 10 }, (_, i) => P(i));
+  g.save(); g.lineJoin = 'round'; g.shadowColor = schein ? '#ffd76a' : 'rgba(30,12,4,.6)'; g.shadowBlur = (schein ? .34 : .08) * px; g.beginPath(); rund.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q)); g.closePath(); g.fillStyle = '#7a4a08'; g.strokeStyle = '#7a4a08'; g.lineWidth = r * .13; for (let i = 0; i < (schein ? 2 : 1); i++) { g.stroke(); g.fill(); } g.restore();
+  for (let i = 0; i < 10; i++) { const hell = i % 2 === 0; g.fillStyle = hell ? ['#ffe89a', '#ffdf7d', '#fff3bf', '#ffd766', '#fff0b0'][i >> 1] : ['#e0a01f', '#c98412', '#f0b737', '#b9740c', '#e8ab2b'][i >> 1]; g.beginPath(); g.moveTo(0, 0); g.lineTo(...P(i)); g.lineTo(...P((i + 1) % 10)); g.closePath(); g.fill(); g.strokeStyle = g.fillStyle; g.lineWidth = .008; g.stroke(); }
+}
+function sternSeite(g, o) { g.save(); g.translate(0, .36); g.rotate(-.2); sternForm(g, o.px, .52, true); g.restore(); }
+// Kranich aus einem Blatt gefaltet. q: Flügel, 0 hängend bis 1 ganz oben
+const KRANICH = ['#ffffff', '#dfe6f6', '#aab9dc', '#7e90c0', '#d8432f'];
+export function kranichForm(g, px, q, [w, h, m, d, rot] = KRANICH) {
+  const y = .42 - q * 1.18, y2 = .36 - q * .98;
+  flaechen(g, px, [[d, [-.02, .3], [.34, y2 - .02], [.42, .36]], [m, [.34, y2 - .02], [.42, .36], [.52, .3]]]); // hinterer Flügel
+  flaechen(g, px, [[m, [.2, .34], [.98, -.12], [.34, .5]], [h, [.2, .34], [.98, -.12], [.12, .3]], [m, [-.2, .36], [-.62, -.3], [-.12, .56]], [w, [-.2, .36], [-.62, -.3], [-.02, .32]], [rot, [-.62, -.3], [-.98, -.06], [-.56, -.17]], [h, [-.26, .4], [.06, .74], [.42, .42], [.08, .3]], [m, [.06, .74], [.42, .42], [.08, .42]]]);
+  flaechen(g, px, [[w, [-.16, .34], [-.12, y], [.16, .44]], [h, [-.12, y], [.16, .44], [.34, .34]]], .09); // vorderer Flügel
+}
+function kranichSeite(g, o) { g.save(); g.translate(0, .22); g.scale(.92, .92); kranichForm(g, o.px, o.offen); g.restore(); }
+
 // ---------- Draufsicht: Zeichen auf dem Papier, kräftig und klar unterscheidbar ----------
 function oben(g, art, o) {
   const { F, land, lv, ruht, px } = o, K = kamera(Math.PI / 2), tinte = '#3b2a20', satt = misch(F.f[0], '#7a1f0a', .3), innen = misch(F.f[1], '#ffffff', .15);
@@ -197,6 +219,8 @@ function oben(g, art, o) {
   if (art === 'z') { const f = misch(ZWILLING[o.st], '#20305a', .34); g.globalAlpha = ruht ? .45 : 1; g.strokeStyle = f; g.lineWidth = .1; g.lineCap = 'round'; g.beginPath(); g.arc(0, -.12, .62, .75, 2.4); g.stroke(); for (const s of [-1, 1]) { g.save(); g.translate(s * .42, -.1); bluete(g, K, [{ n: 4, l: .5, b: .24, form: 'herz', zu: ZU, auf: [1.3, 1.6], f1: f, f2: '#ffffff' }], ruht ? .3 : 1, px, .785); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, .09, 0, TAU); g.fill(); g.restore(); } }
   if (art === 'p') { g.shadowColor = 'rgba(10,40,50,.5)'; g.shadowBlur = .08 * px; const v = g.createRadialGradient(-.2, -.25, .05, 0, 0, .75); v.addColorStop(0, '#3fc4bb'); v.addColorStop(1, '#0d6a72'); g.fillStyle = v; g.beginPath(); g.arc(0, 0, .72, 0, TAU); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#d5fff6'; for (const [x, y, r] of [[-.25, -.2, .17], [.3, -.1, .13], [0, .32, .15], [-.4, .24, .08], [.18, -.45, .08]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } }
   if (art === 'g') { for (const [x, y, r] of [[0, 0, .24], [-.5, -.25, .15], [.45, -.4, .16], [.38, .42, .14], [-.34, .5, .13]]) { const v = g.createRadialGradient(x, y, 0, x, y, r * 2.1); v.addColorStop(0, '#f2b705'); v.addColorStop(1, '#f2b70500'); g.fillStyle = v; g.beginPath(); g.arc(x, y, r * 2.1, 0, TAU); g.fill(); g.fillStyle = '#c98a00'; g.beginPath(); g.arc(x, y, r * .82, 0, TAU); g.fill(); g.fillStyle = '#fff0a8'; g.beginPath(); g.arc(x, y, r * .5, 0, TAU); g.fill(); } }
+  if (art === 'x') sternForm(g, px, .92);
+  if (art === 'v') { g.translate(.02, .16); g.scale(.98, .98); kranichForm(g, px, .86, ['#8fa9dd', '#6f8ccb', '#4a65a8', '#344a86', '#c8321e']); }
   if (art === 'f') falter(g, px, 1, ['#46597f', '#7288b3', '#fff3cf']);
   if (art === 'u') { g.globalAlpha = ruht ? .45 : 1; bluete(g, K, [{ n: 8, l: .95, b: .26, form: 'zunge', zu: ZU, auf: [1.4, 1.6], f1: '#25628c', f2: '#8cc4e6' }], 1, px); g.fillStyle = '#143a57'; g.beginPath(); g.arc(0, 0, .42, 0, TAU); g.fill(); }
   if (art === 'k') { bluete(g, K, [{ n: 12, l: 1, b: .13, form: 'spitz', zu: ZU, auf: [1.4, 1.6], f1: '#6f3392', f2: '#c79be6' }, { n: 10, l: .74, b: .13, form: 'spitz', zu: ZU, auf: [1.3, 1.5], f1: '#e9d2ff', f2: '#ffffff' }], 1, px); g.fillStyle = '#3d1c52'; g.beginPath(); g.arc(0, 0, .36, 0, TAU); g.fill(); }
@@ -211,7 +235,7 @@ export function pflanzenBild(p, F, land, groesse, sicht, offen = 0, mehr = {}) {
   const k = [p.art, lv, ruht ? 1 : 0, st, v, i, q, sicht, F.f[0], gesichtVon(land).bluete, mehr.wach ? 1 : 0].join('|'); let c = vorrat.get(k); if (c) return c;
   if (vorrat.size > 420) { raeumen([...vorrat.values()]); vorrat.clear(); }
   c = leinwand(q, q); const g = c.getContext('2d'); g.translate(q / 2, q / 2); g.scale(q / 2, q / 2); g.lineJoin = 'round'; const o = { F, land, lv, ruht, st, v, px: q / 2, offen: i / (STUFEN - 1), wach: mehr.wach };
-  if (sicht === 'oben') { g.scale(.94, .94); oben(g, p.art, o); } else if (p.art === 's') { g.translate(0, .42); g.scale(.86, .74); fuchs(g, o); } else ({ b: kerzeSeite, p: pilzSeite, z: zwillingSeite, k: koeniginSeite, f: falterSeite, u: zaehlSeite, g: gluehSeite })[p.art](g, o);
+  if (sicht === 'oben') { g.scale(.94, .94); oben(g, p.art, o); } else if (p.art === 's') { g.translate(0, .42); g.scale(.86, .74); fuchs(g, o); } else ({ b: kerzeSeite, p: pilzSeite, z: zwillingSeite, k: koeniginSeite, f: falterSeite, u: zaehlSeite, g: gluehSeite, x: sternSeite, v: kranichSeite })[p.art](g, o);
   vorrat.set(k, c); return c;
 }
 // Wie weit eine Art von oben gesehen reicht, gemessen am fertigen Bild (Anteil der halben Bildbreite)

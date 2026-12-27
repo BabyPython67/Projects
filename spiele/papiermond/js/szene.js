@@ -49,6 +49,7 @@ export function hintergrund(v) {
   const mond = rgb1(t.F.l);
   Z.wolkeZeichnen('sterne', t.sterne, { uZeit: v.zeit / 1000, uStark: a * (1 - .35 * v.rund), uMond: mond, uO: [(v.ox || 0) * .06, dy * .06] });
   if (v.rund > 0) { const g = v.r * 7.4; Z.bild(hofBild(), v.mx - g / 2, v.my - g / 2, g, g, { a: v.rund * .34 * a, farbe: [mond[0], mond[1] * .82, mond[2] * .6], plus: 1 }); }
+  v.himmel?.(v, a); // was in besonderen Nächten hinter den Bergen steht
   const fuss = punkt({ ...v, kipp: 1 }, 0, -2.2, 0)[1] + H * .02, hh = Math.min(H * .5, Math.max(H * .3, fuss * 1.12)); Z.bild(t.ferne, -W * .03 + (v.ox || 0) * .14, fuss - hh * .78 + (1 - a) * hh * .6, W * 1.06, hh, { a });
   t.wolken.forEach((w, i) => { const b = Math.min(W, H) * (.36 + i % 3 * .1), s = i % 2 ? 1 : -1, x = W / 2 + s * (W * .33 + (i >> 1) * W * .05) + Math.sin(v.zeit / 23000 + i * 2) * W * .05 + (v.ox || 0) * .2, y = H * (.1 + i * .1) + dy * .2 - (1 - a) * H * .4; Z.bild(w, x - b / 2, y, b, b * .46, { a: a * .85, farbe: [1 + v.rund * .25, 1 + v.rund * .2, 1 + v.rund * .1] }); });
 }
@@ -86,7 +87,7 @@ export function pflanzen(l, s, v) {
     if (v.kipp < .02) continue;
     const h = o.hell ?? 0, amb = [.42 + dunkel * .5 + v.rund * .16, .5 + dunkel * .42 + v.rund * .14, .62 + dunkel * .32 + v.rund * .08], ruh = p.ruht > 0 && p.art !== 's' ? .62 : 1, farbe = amb.map((c, i) => c * ruh + h * (.5 + mond[i] * .42));
     Z.bild(schattenBild(), x - g * .3, y - g * .1, g * .6, g * .2, { a: a * .55 * v.kipp });
-    const b = pflanzenBild(p, F, t.nr, g * P, 'seite', o.offen ?? 0, { wach: o.wach }), wieg = p.art === 's' || p.art === 'p' ? 0 : (Math.sin(v.zeit / 1150 + p.x * 4 + p.id * 1.7) * .035 + Math.sin(v.zeit / 470 + p.id * 3.1) * .012) * g, atem = p.art === 's' && !o.wach ? 1 + Math.sin(v.zeit / 900 + p.id) * .02 : 1, stauch = o.stauch ?? 1;
+    const b = pflanzenBild(p, F, t.nr, g * P, 'seite', o.offen ?? 0, { wach: o.wach }), wieg = 'spxv'.includes(p.art) ? 0 : (Math.sin(v.zeit / 1150 + p.x * 4 + p.id * 1.7) * .035 + Math.sin(v.zeit / 470 + p.id * 3.1) * .012) * g, atem = p.art === 's' && !o.wach ? 1 + Math.sin(v.zeit / 900 + p.id) * .02 : 1, stauch = o.stauch ?? 1;
     if (o.schein) { const q = g * 1.9; Z.bild(hofBild(), x - q / 2, y - g * .82 * hoch - q / 2, q, q, { a: o.schein * (v.schein ?? .4) * a, farbe: rgb1(F.f[0]), plus: 1 }); }
     Z.bild(b, x - g / 2, y - g * .96 * hoch * atem * stauch - (o.sprung || 0), g, g * hoch * atem * stauch, { a: a * v.kipp, farbe, wieg, plus: 0 });
   }

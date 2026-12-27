@@ -6,6 +6,7 @@ import * as G from './geo.js';
 import * as D from './stand.js';
 import * as M from './schmuck.js';
 import { hofBild } from './szene.js';
+import { festBild } from './feste.js';
 import { ortsname } from './gesicht.js';
 import { laterne } from './leiste.js';
 import { $, GROB, zahl, komma, esc } from './kern.js';
@@ -21,7 +22,7 @@ export function einrichten(s) {
   addEventListener('keydown', e => { if (e.key === 'Escape' && offen && !FEST.includes(offen)) bogenZu(); });
 }
 export function bogenZu(still) { const war = still ? null : offen; // still: gleich kommt etwas Größeres, da drängelt sich nichts dazwischen
-  cancelAnimationFrame(takt); offen = null; $('decke').hidden = true; $('bogen').innerHTML = ''; if (['wieder', 'neu', 'app'].includes(war)) setTimeout(() => sp.danach(), 0); if (war === 'ausbau') setTimeout(() => sp.zu(), 0); }
+  cancelAnimationFrame(takt); offen = null; $('decke').hidden = true; $('bogen').innerHTML = ''; if (['wieder', 'neu', 'fest', 'app'].includes(war)) setTimeout(() => sp.danach(), 0); if (war === 'ausbau') setTimeout(() => sp.zu(), 0); }
 export function bogenAuf(art, x) {
   cancelAnimationFrame(takt); const neu = offen !== art, warZu = !offen; offen = art; const b = $('bogen'), oben = b.scrollTop; b.className = 'b-' + art; $('decke').hidden = false; ARTEN[art](b, x);
   for (const z of b.querySelectorAll('.zu,[data-zu]')) z.onclick = () => bogenZu();
@@ -36,6 +37,10 @@ function rand(b) { const f = () => { b.classList.toggle('mehr', b.scrollHeight -
 const NEIGT = [-1.6, .7, 1.5];
 export const papiere = s => `<div class="papiere">${s.angebot.map((p, i) => { const [a, b] = B.PAPIER[p], q = R.PAPIERE[p]; return `<button class="pap" data-p="${p}" style="--p1:${a};--p2:${b};--w:${NEIGT[i % 3]}deg;--n:${i}"><b>${q.name}</b><span>${q.plus}</span>${q.minus ? `<span class="minus">${q.minus}</span>` : ''}</button>`; }).join('')}</div>`;
 
+const gross = t => t[0].toUpperCase() + t.slice(1);
+// Vor einer besonderen Nacht steht über den Bögen, worauf es ankommt
+export const papierKopf = s => { const f = R.festHeute(s); return f ? `<h3 class="fest">Nacht ${s.nacht}: ${R.FESTE[f].name}</h3><p class="festsatz">${gross(R.FESTE[f].kurz)}.</p>` : `<h3>Papier für Nacht ${s.nacht}</h3>`; };
+
 // ---------- Ausbau ----------
 const EINHEIT = {
   licht: (s, v) => `Tau ×${komma(v, v < 10 ? 2 : 1)}`, falz: (s, v) => `${v} Falze`, schnitt: (s, v) => `${v} Schnitte`,
@@ -43,14 +48,15 @@ const EINHEIT = {
 };
 const kurz = (k, v) => k === 'licht' ? '×' + (v < 100 ? komma(v, v < 10 ? 2 : 1) : zahl(v)) : zahl(v);
 const PFEIL = '<svg class="dann" viewBox="0 0 12 12" aria-label="danach"><path d="M2 1l8 5-8 5z"/></svg>';
+const GABE = { falz: 'von Anfang an ein Falz mehr', schnitt: 'von Anfang an ein Schnitt mehr', land: 'von Anfang an mehr Platz', boden: 'von Anfang an ein Keim mehr je Nacht', wurzel: 'von Anfang an einmal öfter blühen' };
 let wachsen = null; // läuft, während ein Kauf ins Bild wächst
 function ausbau(b) {
   const s = S(), zeile = k => {
     const a = R.AUSBAU[k], n = s.ausbau[k], voll = n >= a.max, p = R.kosten(s, k), jetzt = R.ausbauWert(s, k), dann = voll ? jetzt : R.ausbauWert(s, k, n + 1), leer = k === 'wurzel' && R.eig(s, 'eile'), kann = !voll && !leer && p <= s.tau && !s.tag?.offen;
     const wort = EINHEIT[k](s, voll ? jetzt : dann), z = kurz(k, voll ? jetzt : dann), i = wort.indexOf(z), satz = leer ? 'Wirkt in diesem Land nicht' : voll ? wort : `${wort.slice(0, i)}<span class="nb"><s>${kurz(k, jetzt)}</s>${PFEIL}<strong>${z}</strong></span>${wort.slice(i + z.length)}`;
-    return `<button class="kauf${kann ? ' kann' : ''}" data-k="${k}"${kann ? '' : ' aria-disabled="true"'}${voll || leer ? '' : ` data-fehlt="${Math.max(0, p - s.tau)}"`}><b>${a.name}</b><small>${satz}</small><span class="preis" style="--voll:${voll ? 1 : Math.min(1, s.tau / p).toFixed(3)}">${voll ? 'fertig' : leer ? '–' : zahl(p)}</span></button>`;
+    const mit = s.erbe?.[k]; return `<button class="kauf${kann ? ' kann' : ''}" data-k="${k}"${kann ? '' : ' aria-disabled="true"'}${voll || leer ? '' : ` data-fehlt="${Math.max(0, p - s.tau)}"`}><b>${a.name}${mit ? `<em class="erbe">+${mit}<span class="sr"> mitgebracht</span></em>` : ''}</b><small>${satz}</small><span class="preis" style="--voll:${voll ? 1 : Math.min(1, s.tau / p).toFixed(3)}">${voll ? 'fertig' : leer ? '–' : zahl(p)}</span></button>`;
   };
-  b.innerHTML = kopf(`<span class="tropfen voll"></span><span id="a-tau">${zahl(s.tau)}</span> Tau`) + `<div class="ausbau quer"><canvas></canvas>${M.REIHE.map(zeile).join('')}</div><p class="klein">Ausbau bleibt in diesem Land. Das große Blatt nimmst du mit.</p>`;
+  b.innerHTML = kopf(`<span class="tropfen voll"></span><span id="a-tau">${zahl(s.tau)}</span> Tau`) + `<div class="ausbau quer"><canvas></canvas>${M.REIHE.map(zeile).join('')}</div><p class="klein">${Object.values(s.erbe || {}).some(n => n) ? '<em class="erbe">+1</em> hast du mitgebracht, das bleibt dir in jedem Land. Was du hier kaufst, bleibt hier.' : 'Ausbau bleibt in diesem Land. Das große Blatt nimmst du mit.'}</p>`;
   const c = b.querySelector('canvas'), l = [...b.querySelectorAll('.kauf')], p = Math.min(2, devicePixelRatio || 1), malen = stufe => {
     const k = c.parentNode; if (!k.offsetWidth) return; const w = Math.round(k.offsetWidth * p), h = Math.round(k.offsetHeight * p); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     M.querschnitt(c, s, l.map(q => ({ y: q.offsetTop + q.offsetHeight / 2, h: q.offsetHeight })), stufe, Object.fromEntries(l.map(q => [q.dataset.k, q.matches('.kann')])), p);
@@ -74,7 +80,7 @@ function nichtDrin(q) { // zu teuer oder fertig: sagt es, statt stumm zu bleiben
 const naechstes = f => { const n = R.VERGLEICHE.find(e => e[0] > f); return n ? `Falz ${n[0]}: ${n[0] === 42 || n[0] === 103 ? 'das Ziel' : n[1]}.` : ''; };
 const ARTEN = {
   papier(b) { // nach einem Neustart am Morgen und in der ersten Nacht eines Landes
-    b.innerHTML = kopf(`Papier für Nacht ${S().nacht}`, false) + papiere(S());
+    const f = R.festHeute(S()); b.innerHTML = kopf(f ? `Nacht ${S().nacht}: ${R.FESTE[f].name}` : `Papier für Nacht ${S().nacht}`, false) + (f ? `<p class="festsatz">${gross(R.FESTE[f].kurz)}.</p>` : '') + papiere(S());
     for (const q of b.querySelectorAll('.pap')) q.onclick = () => { bogenZu(); sp.papier(q.dataset.p); };
   },
   ausbau,
@@ -90,7 +96,7 @@ const ARTEN = {
   },
   mond(b, o) { // hängt über dem Land von damals und spielt sein Lied
     const l = G.loecher(G.mondRaster(o, 160)), n = K.notenAus(l), BR = 700, HO = 875, r = BR * .27, my = BR * .31;
-    b.innerHTML = kopf(`Nacht ${o.nacht}`) + `<div class="neuland"><canvas class="gross" width="${BR}" height="${HO}"></canvas><div><p class="mitte">${ortsname(o.land)}, ${zahl(o.tau)} Tau, längste Kette ${o.kette}, ${l.length} ${l.length === 1 ? 'Loch' : 'Löcher'}.</p><div class="reihe"><button class="neben" id="lieb"></button><button class="neben" id="bildchen">Bild teilen</button><button class="haupt" id="alle">Alle Monde</button></div></div></div>`;
+    b.innerHTML = kopf(`Nacht ${o.nacht}`) + `<div class="neuland"><canvas class="gross" width="${BR}" height="${HO}"></canvas><div><p class="mitte">${ortsname(o.land)}${o.fest ? `, ${R.FESTE[o.fest].name}` : ''}, ${zahl(o.tau)} Tau, längste Kette ${o.kette}, ${l.length} ${l.length === 1 ? 'Loch' : 'Löcher'}.</p><div class="reihe"><button class="neben" id="lieb"></button><button class="neben" id="bildchen">Bild teilen</button><button class="haupt" id="alle">Alle Monde</button></div></div></div>`;
     const c = b.querySelector('.gross').getContext('2d'), F = B.landFarben(o.land), bild = sp.mondUeberLand(o, BR, HO), lieb = $('lieb'), zeig = () => { lieb.textContent = o.lieb ? 'Bleibt für immer' : 'Für immer behalten'; }; zeig();
     lieb.onclick = () => { o.lieb = o.lieb ? 0 : 1; zeig(); sp.sichern(); }; $('bildchen').onclick = () => sp.teilen(o, `Mein Papiermond aus Nacht ${o.nacht}`); $('alle').onclick = () => bogenAuf('himmel');
     K.wecken(); K.plattenspieler(null); let t0 = 0, pos = 0; const klingt = [], hof = hofBild(); c.drawImage(bild, 0, 0);
@@ -109,11 +115,12 @@ const ARTEN = {
       s.album.map((o, i) => [o, i]).filter(([o]) => o.land === s.land.nr || o.lieb).reverse().slice(0, 24).forEach(([o, i], n) => m.append(mondKnopf(o, () => { bogenAuf('weiter', { schritt: 2, nr: i }); }, n)));
     } else {
       const probe = { ...s, tag: null, nebel: [], pflanzen: [], land: { ...s.land, nr: s.land.nr + 1, wasser: s.album[w.nr] } };
-      b.innerHTML = kopf('Dein nächstes Land', false) + '<div class="neuland"><div class="ausblick"></div><div>' + (R.wasser(probe).um ? '<p class="mitte">In diesem Mond ist mehr Loch als Papier. Darum wird hier das Papier zu Wasser.</p>' : '') + '<p class="mitte">Welche Eigenheit soll es haben?</p><div class="ausbau">' + s.wahl.eig.map(e => `<button class="kauf wahl" data-e="${e}"><b>${R.EIGENHEITEN[e].name}</b><small>${R.EIGENHEITEN[e].text}</small></button>`).join('') + '</div><div class="reihe"><button class="neben" id="anders">Anderen Mond wählen</button></div></div></div>';
-      b.scrollTop = 0; b.querySelector('.ausblick').append(sp.neuesLand(probe, s.album[w.nr], 700, 620)); $('anders').onclick = () => bogenAuf('weiter'); for (const q of b.querySelectorAll('.kauf')) q.onclick = () => sp.weiterziehen(w.nr, q.dataset.e);
+      b.innerHTML = kopf('Dein nächstes Land', false) + '<div class="neuland"><div class="ausblick"></div><div>' + (R.wasser(probe).um ? '<p class="mitte">In diesem Mond ist mehr Loch als Papier. Darum wird hier das Papier zu Wasser.</p>' : '') + '<p class="mitte">Welche Eigenheit soll es haben? Zu jeder gehört ein Werkzeug, das dir für immer bleibt.</p><div class="ausbau">' + s.wahl.eig.map((e, i) => { const g = s.wahl.gabe?.[i]; return `<button class="kauf wahl" data-e="${e}"><b>${R.EIGENHEITEN[e].name}</b><small>${R.EIGENHEITEN[e].text}</small>${g ? `<span class="gabe" data-g="${g}"><span><strong>${R.AUSBAU[g].name}</strong> ${GABE[g]}</span></span>` : ''}</button>`; }).join('') + '</div><div class="reihe"><button class="neben" id="anders">Anderen Mond wählen</button></div></div></div>';
+      b.scrollTop = 0; b.querySelector('.ausblick').append(sp.neuesLand(probe, s.album[w.nr], 700, 620)); $('anders').onclick = () => bogenAuf('weiter'); for (const q of b.querySelectorAll('.gabe')) q.prepend(M.werkzeugBild(s, q.dataset.g, 96)); for (const q of b.querySelectorAll('.kauf')) q.onclick = () => sp.weiterziehen(w.nr, q.dataset.e);
     }
   },
   neu(b, a) { const t = R.ARTEN[a]; b.innerHTML = kopf(t.name, false) + `<div class="vorstellung"></div><p class="mitte">${t.text}</p><div class="reihe"><button class="haupt" data-zu>Verstanden</button></div>`; b.querySelector('.vorstellung').append(M.artBild(S(), a, 320)); },
+  fest(b, f) { const t = R.FESTE[f]; b.innerHTML = kopf(t.name, false) + `<div class="vorstellung"></div><p class="mitte">${t.text}</p><div class="reihe"><button class="haupt" data-zu>Verstanden</button></div>`; b.querySelector('.vorstellung').append(festBild(S(), f, 560)); },
   app(b) {
     if (!IOS) { b.innerHTML = kopf('Als App ablegen') + `<p>Im Menü deines Browsers steht „App installieren“ oder „Zum Startbildschirm hinzufügen“. Dann hat das Spiel ein eigenes Symbol, füllt den Bildschirm und läuft auch ohne Netz.</p><p>Dein Spielstand liegt in diesem Browser. Leer dessen Daten nicht, oder heb dir vorher einen Sicherungscode auf.</p><div class="reihe"><button class="neben" id="code">Zum Sicherungscode</button><button class="haupt" data-zu>Gut</button></div>`; $('code').onclick = () => bogenAuf('sicherung'); return; }
     b.innerHTML = kopf('Leg den Mond auf deinen Home-Bildschirm') + `<p>Safari löscht Spielstände von Seiten, die du länger nicht öffnest. Als App auf dem Home-Bildschirm bleibt er liegen.</p><p>Tipp in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Die App fängt mit leerem Speicher an: Kopier vorher deinen Sicherungscode und spiel ihn dort im Menü ein.</p><div class="reihe"><button class="neben" data-zu>Später</button><button class="haupt" id="code">Zum Sicherungscode</button></div>`; $('code').onclick = () => bogenAuf('sicherung'); },
@@ -126,8 +133,9 @@ const ARTEN = {
     let sicher = false; $('weg').onclick = e => { const i = e.currentTarget.querySelector('i'); if (!sicher) { sicher = true; i.innerHTML = '<span class="schlecht">Alles löschen? Noch einmal tippen</span>'; return; } bogenZu(); sp.uebernehmen(R.neuesSpiel((Math.random() * 2 ** 31) | 0, sp.jetzt())); };
   },
   fibel(b) {
-    const s = S(); b.innerHTML = kopf('Was hier wächst'); const d = (a, n, t) => { const z = document.createElement('div'); z.className = a ? 'art' : 'art regel'; const p = document.createElement('p'); p.innerHTML = `<b>${n}</b>${t}`; if (a) z.append(M.artBild(s, a)); z.append(p); b.append(z); };
+    const s = S(); b.innerHTML = kopf('Was hier wächst'); const d = (a, n, t, bild = a && M.artBild(s, a)) => { const z = document.createElement('div'); z.className = bild ? 'art' : 'art regel'; const p = document.createElement('p'); p.innerHTML = `<b>${n}</b>${t}`; if (bild) z.append(bild); z.append(p); b.append(z); };
     for (const [k, a] of Object.entries(R.ARTEN)) if (k === 'b' || s.gesehen[k]) d(k, a.name, a.text);
+    const feste = Object.keys(R.FESTE).filter(f => s.gesehen['fest-' + f]); if (feste.length) b.append(Object.assign(document.createElement('h3'), { textContent: 'Besondere Nächte' })); for (const f of feste) d(null, R.FESTE[f].name, R.FESTE[f].text, festBild(s, f, 176));
     b.append(Object.assign(document.createElement('h3'), { textContent: 'So zählt der Mond' }));
     d(null, 'Kette', 'Tau eines Schnitts ist der Wert aller getroffenen Blüten mal ihre Anzahl. Acht Blüten auf einen Schnitt sind viel mehr als acht einzelne.'); d(null, 'Leuchtkraft', 'Das Licht verteilt sich auf alle Löcher. Halb so viel Loch, doppelt so hell, bis ×3.'); d(null, 'Genau schneiden', `${GROB ? 'Mit zwei Fingern' : 'Mit dem Mausrad'} holst du das Papier näher heran. Eine Blüte zählt, wenn sie fast ganz im Loch liegt.`); d(null, 'Vorspulen', 'Während der Nacht spult ein Tipp vor.'); d(null, 'Herausfallen', 'Hängt ein Stück nicht mehr am größten Teil des Papiers, fällt es ganz heraus.'); d(null, 'Säen', 'Unter jedem Abbild eines Schnitts keimt es. So wächst dein Land im Muster deiner Falze.');
   },
@@ -138,4 +146,4 @@ const ARTEN = {
     let neu = null; $('los').onclick = async e => { const k = e.currentTarget, m = $('meldung'); if (neu) { bogenZu(); sp.uebernehmen(neu); sp.sage('Willkommen zurück.'); return; } try { neu = await D.codeEin($('ein').value); m.className = 'klein'; m.textContent = `Gefunden: Nacht ${neu.nacht}, Land ${neu.land.nr}, ${neu.falze} Falze. Er ersetzt den Stand auf diesem Gerät.`; k.textContent = 'Ja, ersetzen'; } catch (f) { m.className = 'klein schlecht'; m.textContent = f.message; } }; $('ein').oninput = () => { neu = null; $('los').textContent = 'Diesen Stand laden'; $('meldung').textContent = ''; };
   }
 };
-function mondKnopf(o, f, i = 0) { const k = document.createElement('button'), c = B.miniMond(o, 200); k.style.setProperty('--n', Math.min(i, 20)); k.style.setProperty('--tief', [10, 26, 16, 30, 12, 22, 8][i % 7] + 'px'); k.append(c, `Nacht ${o.nacht}`); k.onclick = f; return k; }
+function mondKnopf(o, f, i = 0) { const k = document.createElement('button'), c = B.miniMond(o, 200); k.style.setProperty('--n', Math.min(i, 20)); k.style.setProperty('--tief', [10, 26, 16, 30, 12, 22, 8][i % 7] + 'px'); k.append(c, `Nacht ${o.nacht}`); if (o.fest) k.append(Object.assign(document.createElement('small'), { textContent: R.FESTE[o.fest].name.replace('schnuppen', '\u00adschnuppen') })); k.onclick = f; return k; }

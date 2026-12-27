@@ -106,7 +106,8 @@ export const DING = {
 // dann ist nur die Höhe maßstäblich und die Größe ein Bruchteil der Szene.
 const LJ = 9.46e15;
 export const NEBEN = [[1, 'sandkorn', .0003], [3, 'mohnkorn', .001], [4, 'ameise', .0018], [6, 'marienkaefer', .005], [7, 'haselnuss', .015], [8, 'kirsche', .024], [9, 'ei', .055], [10, 'apfel', .085], [11, 'melone', .22], [12, 'hocker', .44], [13, 'tisch', .75], [14, 'mensch', 1.7], [15, 'zimmer', 2.7], [17, 'baum', 13], [18, 'block', 25], [20, 'statue', 93], [22, 'fernsehturm', 368], [23, 'turm', 828], [24, 'schneeberg', 1800], [25, 'zugspitze', 2962], [26, 'kilimandscharo', 5895], [27, 'flugzeug', .2, 1.1e4], [28, 'ballon', .34, 2.6e4], [30, 'schnuppe', .22, 9.5e4], [32, 'station', .24, 4.08e5], [34, 'deutschland', 8.76e5], [36, '', 0], [39, 'satellit', .2, 3.58e7], [40, '', 0],
-  [49, 'venus', .3, 4e10], [50, 'sonne', .36, 1.5e11], [54, 'saturn', .3, 1.28e12], [55, 'uranus', .3, 2.7e12], [57, 'neptun', .34, 4.4e12], [64, 'komet', .4, 1.2e15], [69, 'stern', .34, 4.24 * LJ], [73, 'wagen', .5, 80 * LJ], [78, 'nebel', .46, 1344 * LJ], [83, 'galaxie', 1e5 * LJ], [88, 'andromeda', .4, 2.5e6 * LJ], [95, 'haufen', .5, 3.2e8 * LJ], [103, 'netz', .55, 4.6e10 * LJ]].map(([n, art, h, ab]) => ({ n, art, h, ab }));
+  [49, 'venus', .3, 4e10], [50, 'sonne', .36, 1.5e11], [54, 'saturn', .3, 1.28e12], [55, 'uranus', .3, 2.7e12], [56, 'neptun', .34, 4.4e12], [64, 'komet', .4, 1.2e15], [69, 'stern', .34, 4.24 * LJ], [73, 'wagen', .5, 80 * LJ], [77, 'nebel', .46, 1344 * LJ], [83, 'galaxie', 1e5 * LJ], [88, 'andromeda', .4, 2.5e6 * LJ], [95, 'haufen', .5, 3.2e8 * LJ], [103, 'netz', .55, 4.6e10 * LJ]].map(([n, art, h, ab]) => ({ n, art, h, ab }));
+export const ALL = 9.3e10 * LJ; // so groß ist, was man sehen kann. Dahinter stapelt es sich selbst neben dem Blatt
 export const neben = n => NEBEN.findLast(d => d.n <= n);
 
 const vorrat = new Map();

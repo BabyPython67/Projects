@@ -4,7 +4,7 @@ import { falzVon, falzGueltig, klappen, abbilden, kreis, lagen, aufPapier } from
 import * as R from './regeln.js';
 
 const zahlt = (s, p) => ({ b: 1, z: 1, k: 1, g: 1, f: 1, u: 1 })[p.art] && (p.ruht <= 0 || s.papier === 'loesch');
-function haufen(orte, wach, rp, anzahl, lagenZahl) {
+function haufen(orte, wach, rp, anzahl, lagenZahl, voll) {
   // beste Kreise um übereinanderliegende Blüten, gierig nacheinander
   let frei = orte.slice(), aus = [], ges = 0;
   for (let c = 0; c < anzahl && frei.length; c++) {
@@ -14,11 +14,11 @@ function haufen(orte, wach, rp, anzahl, lagenZahl) {
     for (const m of saat) {
       const l = frei.map(o => ({ o, d: Math.hypot(o.x - m.x, o.y - m.y) })).sort((a, b) => a.d - b.d);
       const sd = Math.min(9, ...wach.map(w => Math.hypot(w.x - m.x, w.y - m.y))) - rp * .75;
-      let sum = 0;
+      let sum = 0, zahl = 0, stern = 0;
       for (let k = 0; k < l.length && k < 40; k++) {
-        sum += l[k].o.w;
-        const r = l[k].d + rp * .98; if (r > sd || r > .5) break;
-        const punkt = sum * (k + 1) / (.035 + r * r * Math.min(lagenZahl, 24) * .55);
+        if (l[k].o.st) stern++; else { sum += l[k].o.w; zahl++; }
+        const r = l[k].d + rp * .98; if (r > sd || r > (voll ? .95 : .5)) break;
+        const punkt = sum * zahl * 2 ** stern / (voll ? Math.min(.1, .035 + r * r * Math.min(lagenZahl, 24) * .55) : .035 + r * r * Math.min(lagenZahl, 24) * .55);
         if (!best || punkt > best.punkt) best = { punkt, x: m.x, y: m.y, r, l: l.slice(0, k + 1).map(e => e.o) };
       }
     }
@@ -27,15 +27,16 @@ function haufen(orte, wach, rp, anzahl, lagenZahl) {
   }
   return { aus, ges };
 }
+const anfangsFalze = s => { const t = { ...s, tisch: null }; R.tischLeeren(t); return t.tisch.falze.slice(); }; // Altpapier und Sturm: da ist schon gefaltet
 export function planen(s, r, { kandidaten = 30, breite = 2, saeen = false } = {}) {
-  const rp = R.radius(s), F = R.falzeFrei(s), C = R.schnitteFrei(s), start = s.papier === 'alt' ? s.letzte.falze.slice() : [];
-  const orte0 = s.pflanzen.filter(p => zahlt(s, p)).map(p => ({ id: p.id, x: p.x, y: p.y, w: Math.max(1, R.wert(s, p)) }));
-  const wach0 = s.pflanzen.filter(p => p.art === 's').map(p => ({ x: p.x, y: p.y }));
+  const rp = R.radius(s), F = R.falzeFrei(s), C = R.schnitteFrei(s), start = anfangsFalze(s);
+  const voll = R.festHeute(s) === 'voll', orte0 = s.pflanzen.filter(p => zahlt(s, p) || p.art === 'x').map(p => p.art === 'x' ? { id: p.id, x: p.x, y: p.y, w: 0, st: 1 } : { id: p.id, x: p.x, y: p.y, w: Math.max(1, R.wert(s, p)) });
+  const wach0 = s.pflanzen.filter(p => p.art === 's' || p.art === 'v').map(p => ({ x: p.x, y: p.y }));
   const lege = (l, f) => l.map(o => { const [x, y] = klappen(f, [o.x, o.y]); return { ...o, x, y }; });
   let anf = { falze: start, orte: orte0, wach: wach0 };
   for (const f of start) { anf.orte = lege(anf.orte, f); anf.wach = lege(anf.wach, f); }
   const cE = Math.max(1, C - (saeen && C > 1 ? 1 : 0));
-  anf.h = haufen(anf.orte, anf.wach, rp, cE, 2 ** start.length);
+  anf.h = haufen(anf.orte, anf.wach, rp, cE, 2 ** start.length, voll);
   let beste = anf, strahl = [anf];
   for (let i = start.length; i < F; i++) {
     const neu = [];
@@ -46,7 +47,7 @@ export function planen(s, r, { kandidaten = 30, breite = 2, saeen = false } = {}
         const f = falzVon([a.x, a.y], [z.x, z.y]);
         if (!f || Math.hypot(a.x - z.x, a.y - z.y) < rp * .5 || !falzGueltig(b.falze, f)) continue;
         const n = { falze: b.falze.concat([f]), orte: lege(b.orte, f), wach: lege(b.wach, f) };
-        n.h = haufen(n.orte, n.wach, rp, cE, 2 ** n.falze.length); neu.push(n);
+        n.h = haufen(n.orte, n.wach, rp, cE, 2 ** n.falze.length, voll); neu.push(n);
       }
     }
     if (!neu.length) break;
@@ -96,18 +97,18 @@ export function wahllosKaufen(s, r) {
 }
 // Eine ganze Nacht spielen. art: 'klug' | 'mittel' | 'wahllos'
 export function nachtSpielen(s, art, r) {
-  if (s.wahl) R.weiterziehen(s, art === 'wahllos' ? Math.floor(r() * s.album.length) : s.album.length - 1, s.wahl.eig[Math.floor(r() * s.wahl.eig.length)]);
+  if (s.wahl) R.weiterziehen(s, art === 'wahllos' ? Math.floor(r() * s.album.length) : s.album.length - 1, s.wahl.eig[art === 'klug' && s.wahl.gabe?.length ? s.wahl.gabe.reduce((b, g, i, l) => R.GABEN.indexOf(g) < R.GABEN.indexOf(l[b]) ? i : b, 0) : Math.floor(r() * s.wahl.eig.length)]);
   if (s.nacht === 4 && !s.wunsch.length) R.neueWuensche(s);
   if (s.nacht >= 4) art === 'wahllos' ? wahllosKaufen(s, r) : klugKaufen(s);
   if (art === 'wahllos') {
     if (s.angebot.length) R.papierWaehlen(s, s.angebot[Math.floor(r() * s.angebot.length)]);
     const rp = R.radius(s), F = R.falzeFrei(s), C = R.schnitteFrei(s);
-    const ort = () => { const l = s.pflanzen.filter(p => p.art !== 's' && !(p.ruht > 0)), p = l[Math.floor(r() * l.length)]; return p ? abbilden(s.tisch.falze, [p.x, p.y]) : [0, 0]; };
+    const ort = () => { const l = s.pflanzen.filter(p => p.art !== 's' && p.art !== 'v' && !(p.ruht > 0)), p = l[Math.floor(r() * l.length)]; return p ? abbilden(s.tisch.falze, [p.x, p.y]) : [0, 0]; };
     for (let i = 0; i < 12 && s.tisch.falze.length < F; i++) { const f = falzVon(ort(), ort()); if (f && falzGueltig(s.tisch.falze, f)) R.falten(s, f); }
     for (let i = 0; i < C; i++) { const p = ort(); R.schneiden(s, kreis(p[0], p[1], rp * (1.1 + r() * .8), 14)); }
     return R.aufhaengen(s, s.zeit);
   }
-  const voll = s.pflanzen.length / R.platz(s), o = art === 'klug' ? { kandidaten: 26, breite: 2, anlaeufe: 1 } : { kandidaten: 6, breite: 1, anlaeufe: 1 };
+  const voll = R.wachsend(s) / R.platz(s), o = art === 'klug' ? { kandidaten: 26, breite: 2, anlaeufe: 1 } : { kandidaten: 6, breite: 1, anlaeufe: 1 };
   const w = R.offeneWuensche(s);
   o.saeen = voll < (w.some(x => x.art === 'garten') ? 1 : .75);
   let best = null;

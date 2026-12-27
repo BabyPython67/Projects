@@ -6,7 +6,7 @@ import * as K from './klang.js';
 import { besterZug } from './bot.js';
 import { leinwand } from './malen.js';
 import { schnittForm } from './schmuck.js';
-import { bogenAuf, papiere } from './boegen.js';
+import { bogenAuf, papiere, papierKopf } from './boegen.js';
 import { sage, leiste } from './leiste.js';
 import { A, $, zahl, esc, komma } from './kern.js';
 import { sichern, tischAuf, begruessen, teilen, szenenWechsel } from './spiel.js';
@@ -24,6 +24,9 @@ export function rat(e) { // woran es lag, das Teuerste zuerst
   const dunkel = e.vorher.filter(p => p.art === 'b' && !p.ruht && e.status[p.id] === 'dunkel').length;
   if (dunkel > 1) l.push([dunkel * e.tau / Math.max(2, e.blueten) * .7, `${dunkel} offene Blüten blieben im Dunkeln. Such Falze, die mehr davon aufeinanderlegen.`, `${dunkel} offene Blüten blieben im Dunkeln.`]);
   if (n('zu') > 1) l.push([n('zu') * e.tau / Math.max(2, e.blueten) * .4, `${n('zu')} getroffene Knospen ruhten noch.`]);
+  const st0 = e.vorher.filter(p => p.art === 'x' && e.status[p.id] !== 'auf').length, kr = e.vorher.filter(p => p.art === 'v' && e.status[p.id] === 'geweckt').length;
+  if (st0) l.push([e.tau * st0 * .5, `${st0 === 1 ? 'Ein Stern blieb' : `${['', '', 'Zwei', 'Drei'][st0]} Sterne blieben`} im Dunkeln. Jeder hätte seinen Schnitt verdoppelt, am meisten den mit der längsten Kette.`, `${st0 === 1 ? 'Ein Stern blieb' : `${['', '', 'Zwei', 'Drei'][st0]} Sterne blieben`} im Dunkeln.`]);
+  if (kr) l.push([e.tau * .4, `${kr === 1 ? 'Ein Kranich ist aufgeflogen' : `${['', '', 'Zwei', 'Drei'][kr]} Kraniche sind aufgeflogen`}, ohne etwas dazulassen.`]);
   if (n('allein')) l.push([e.tau * .3, 'Ein Zwilling stand allein im Licht. Leg die beiden aufeinander, dann trifft sie derselbe Schnitt.', 'Ein Zwilling stand allein im Licht.']);
   if (n('wenig')) l.push([e.tau, 'Die Königin stand im Licht, aber der Schnitt traf zu wenige andere Blüten.', 'Die Königin will mehr Blüten im selben Schnitt.']);
   if (n('falsch')) l.push([e.tau * .25, 'Eine Zählblume wurde vom falschen Schnitt getroffen. Ihre Zahl sagt, der wievielte es sein muss.', 'Eine Zählblume wurde vom falschen Schnitt getroffen.']);
@@ -41,10 +44,10 @@ export function morgen() {
   const { S, N } = A, e = N.e, tag = e.tag, h = $('morgen'), tipps = rat(e); letzter = e; uhren.forEach(clearTimeout); uhren = [];
   const rekord = !tag && S.nacht > 4 && e.tau >= S.best.tau && e.tau, eng = Math.min(A.W, A.H) < 500, viele = e.schnitte.length > (eng && S.nacht > 7 ? 1 : 3), rest = e.mal / e.hell;
   const bluete = k => k.treffer.length ? `${k.treffer.length}<span class="wort"> ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}</span><i class="bl"></i>` : 'nur Boden';
-  const keime = e.neu?.length || 0, dazu = [rekord ? '<span class="rekord">So viel wie noch nie</span>' : '', keime ? `<span>${keime} ${keime === 1 ? 'neuer Keim' : 'neue Keime'}</span>` : ''].filter(Boolean), erster = e.schnitte.findIndex(k => k.treffer.length);
+  const keime = (e.neu?.length || 0) - (e.gaben || 0), dazu = [rekord ? '<span class="rekord">So viel wie noch nie</span>' : '', e.gaben ? `<span class="rekord">${e.gaben === 1 ? 'Ein Kranich lässt eine Blüte da' : `${['', '', 'Zwei', 'Drei'][e.gaben]} Kraniche lassen Blüten da`}</span>` : '', keime ? `<span>${keime} ${keime === 1 ? 'neuer Keim' : 'neue Keime'}</span>` : ''].filter(Boolean), erster = e.schnitte.findIndex(k => k.treffer.length);
   h.innerHTML = `<div class="lauf">
     <p class="ertrag"><b id="m-zahl">0</b><span>${tag ? 'im Mond des Tages' : 'Tau'}</span></p>${dazu.length ? `<p class="dazu">${dazu.join('')}</p>` : ''}
-    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i].poly)}<span>${bluete(k)}${k.geweckt.length && !viele ? '<em class="schlecht">Kette gerissen</em>' : ''}</span><b>${k.treffer.length ? `${k.summe < 1000 && k.summe % 1 ? komma(k.summe) : zahl(k.summe)} × ${String(k.kette).replace('.', ',')}${viele && k.geweckt.length ? '<small class="schlecht">gerissen</small>' : i === erster ? '<small class="hinweis">Wert × Kette</small>' : ''}` : ''}</b></div>`).join('')}
+    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i].poly)}<span>${bluete(k)}${k.geweckt.length && !viele ? '<em class="schlecht">Kette gerissen</em>' : ''}</span><b>${k.treffer.length ? `${k.summe < 1000 && k.summe % 1 ? komma(k.summe) : zahl(k.summe)} × ${String(k.kette).replace('.', ',')}${k.sterne?.length ? `<i class="stern" aria-label="Sterne"></i>× ${2 ** k.sterne.length}` : ''}${viele && k.geweckt.length ? '<small class="schlecht">gerissen</small>' : i === erster ? '<small class="hinweis">Wert × Kette</small>' : ''}` : ''}</b></div>`).join('')}
       <div class="zeile mal${viele && e.schnitte.length % 2 ? ' mit' : ''}"><i class="mondlein" style="--hell:${Math.min(1, e.hell / 3).toFixed(2)}"></i><span>Leuchtkraft</span><b>× ${faktor(e.hell)}</b></div>
       ${tag || Math.abs(rest - 1) < .005 ? '' : `<div class="zeile mal"><i class="blaettlein"></i><span>${malText(e, S)}</span><b>× ${faktor(rest)}</b></div>`}</div>
     <div class="rat">${tipps.length ? tipps.map(([t, kurz]) => `<p data-kurz="${kurz}">${t}</p>`).join('') : '<p class="gut">Sauber geschnitten.</p>'}${tag ? '<p id="meister" class="klein">Ich rechne nach, was möglich war …</p>' : ''}${tag && e.gab ? `<p class="gut">Dafür kommen ${zahl(e.gab)} Tau in dein Land.</p>` : ''}</div></div>
@@ -56,7 +59,7 @@ export function morgen() {
     if (S.tag.versuche < 3) knopf('Noch ein Versuch', () => { R.tagOeffnen(S, S.tag.name); tischAuf(); }); knopf('Zurück in mein Land', tischAuf, 'haupt');
   } else if (S.wahl) knopf('Weiter', () => feiern(e.erfuellt, () => bogenAuf('weiter')), 'haupt');
   else if (S.angebot.length) {
-    $('papierwahl').innerHTML = `<h3>Papier für Nacht ${S.nacht}</h3>${papiere(S)}`;
+    $('papierwahl').innerHTML = `${papierKopf(S)}${papiere(S)}`;
     for (const b of h.querySelectorAll('.pap')) b.onclick = () => { papierNehmen(b.dataset.p); feiern(e.erfuellt, tischAuf); };
     if (kaufbar()) knopf('Tau ausgeben', () => bogenAuf('ausbau'));
   } else knopf('Nächster Mond', () => feiern(e.erfuellt, tischAuf), 'haupt');
@@ -75,7 +78,7 @@ function passend(l) {
 export function platzSuchen(sofort) { const h = $('morgen'), { N } = A; if (N && !h.hidden) platzMachen(N.quer ? { x: h.offsetLeft } : { y: h.offsetTop }, sofort); } // offset…: ohne die Drehung beim Aufklappen
 // Zeile um Zeile: Der Schnitt leuchtet auf, die Zahl wächst. Tippen zeigt sofort alles.
 function erzaehlen(h, e) {
-  const z = $('m-zahl'), zeilen = [...h.querySelectorAll('.rechnung .zeile')], n = e.schnitte.length, summe = e.schnitte.map(k => k.summe * k.kette), stand = [], rest = e.mal / e.hell, dampf = Math.min(1, e.hell) * Math.min(1, rest); let s = 0;
+  const z = $('m-zahl'), zeilen = [...h.querySelectorAll('.rechnung .zeile')], n = e.schnitte.length, summe = e.schnitte.map(k => k.summe * k.kette * 2 ** (k.sterne?.length || 0)), stand = [], rest = e.mal / e.hell, dampf = Math.min(1, e.hell) * Math.min(1, rest); let s = 0;
   // Was dämpft, ist von Anfang an eingerechnet: So wächst die Zahl nur und läuft nie rückwärts
   for (const x of summe) stand.push(s += x * dampf); stand.push(s *= Math.max(1, e.hell)); if (zeilen.length > n + 1) stand.push(e.tau); stand[stand.length - 1] = e.tau;
   const alles = () => { uhren.forEach(clearTimeout); uhren = []; h.classList.add('fertig'); zeilen.forEach(q => q.classList.add('da')); z.textContent = zahl(e.tau); h.removeEventListener('pointerdown', alles); };
@@ -99,8 +102,7 @@ export function tagesMeister(name) { // für alle gleich, weil Zufall und Land a
 function zeigenStart(e, knopf) {
   fertigMachen?.(); if (!e.besser) { knopf.textContent = 'Ich überlege …'; knopf.disabled = true; }
   setTimeout(() => {
-    const echt = A.S, t = JSON.parse(JSON.stringify({ ...echt, album: [], tag: null, wahl: null, land: { ...echt.land, wasser: null } })); t.land.wasser = echt.land.wasser; t.pflanzen = e.vorher.map(p => ({ ...p })); t.nebel = e.nebelVorher; t.papier = e.mond.papier; t.nacht = echt.nacht - 1; t.ausbau = e.ausbauVorher || echt.ausbau; t.falze = echt.falze - (e.erfuellt?.length || 0); t.angebot = [];
-    if (t.papier === 'alt') t.letzte = { tau: 0, falze: e.mond.falze.slice(0, -1) };
+    const echt = A.S, t = JSON.parse(JSON.stringify({ ...echt, album: [], tag: null, wahl: null, land: { ...echt.land, wasser: null } })); t.land.wasser = echt.land.wasser; t.pflanzen = e.vorher.map(p => ({ ...p })); t.nebel = e.nebelVorher; t.papier = e.mond.papier; t.nacht = echt.nacht - 1; t.ausbau = e.ausbauVorher || echt.ausbau; t.falze = echt.falze - (e.erfuellt?.length || 0); t.angebot = []; t.fest = e.davor.fest; t.letzte = e.davor.letzte;
     const vor = (plan, wert) => { knopf.textContent = 'Noch einmal zeigen'; knopf.disabled = false; A.zeig = { echt, wert }; A.S = t; R.tischLeeren(t); zeigen(plan, wert, e.tau); };
     if (e.besser) return vor(e.besser.plan, e.besser.wert);
     let b = null; const ende = performance.now() + 700; do { const z = besterZug(t, Math.random, { kandidaten: 34, breite: 2, anlaeufe: 1 }); if (!b || z.e.tau > b.e.tau) b = z; } while (performance.now() < ende);

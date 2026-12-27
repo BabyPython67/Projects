@@ -5,7 +5,7 @@ import { leinwand, misch, rauschen, faserMuster, weich } from './malen.js';
 import { wolkenBild } from './ort.js';
 import { pflanzenBild } from './pflanzen.js';
 import { dicke } from './regeln.js';
-import { DING, dingMalen, neben } from './vergleich.js';
+import { ALL, DING, dingMalen, neben } from './vergleich.js';
 
 const { min, max, sin, cos, abs, floor, log2, PI } = Math, ERDE = 6.371e6, MOND = 3.844e8;
 const lerp = (a, b, t) => a + (b - a) * t, raus = t => 1 - (1 - t) ** 3, sanft = t => t * t * (3 - 2 * t);
@@ -61,9 +61,16 @@ export function stapelSzene(g, W, H, F, n, zeit, { x0 = 0, x1 = W, y0: boden = H
     else dingMalen(g, d.art, F, x, y, h, 1 + (d.q * 3 | 0), dunkel[d.q * 9 % 3 | 0], a);
   };
   // Das Ding aus dem Satz darunter, so groß oder so hoch, wie es wirklich ist
-  const w = neben(n), da = w?.art ? sanft(max(0, min(1, (t - 1900) / 900))) : 0, mass = da && DING[w.art], raum = rechts - links, dh = da && (w.ab ? min(w.h * gross, raum / (mass[0] + mass[1]) * 100) : w.h * s), dl = da && mass[0] / 100 * dh, dr = da && mass[1] / 100 * dh, dx = da && (dl + dr > raum + 1 ? lerp(links, x1, .52) : lerp(links + dl, rechts - dr, .5));
+  const viele = n > 103, w = viele ? null : neben(n), da = w?.art ? sanft(max(0, min(1, (t - 1900) / 900))) : 0, mass = da && DING[w.art], raum = rechts - links, dh = da && (w.ab ? min(w.h * gross, raum / (mass[0] + mass[1]) * 100) : w.h * s), dl = da && mass[0] / 100 * dh, dr = da && mass[1] / 100 * dh, dx = da && (dl + dr > raum + 1 ? lerp(links, x1, .52) : lerp(links + dl, rechts - dr, .5));
   const platzIst = (x, breit) => da && !w.ab && x + breit > dx - min(dl, dx - links) - 8 && x - breit < dx + min(dr, x1 - dx) + 8;
-  const vergleich = () => { if (!da) return; if (w.ab) { const y = y0 - w.ab * s; if (y > -dh) { g.globalAlpha = da * .55; g.strokeStyle = '#fff3d8'; g.lineWidth = 1.2; g.setLineDash([2, 5]); g.beginPath(); g.moveTo(cx + B * .5 + B * .1, y); g.lineTo(dx - dl * .8, y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; dingMalen(g, w.art, F, dx, y + dh / 2 + (1 - da) * 14, dh, 1, dunkel[0], da); } } else { g.save(); g.beginPath(); g.rect(0, 0, W, y0 + 5 + dh * .3 * da); g.clip(); dingMalen(g, w.art, F, dx, y0 + 4 + (1 - raus(da)) * dh * 1.4, dh, 1, dunkel[0]); g.restore(); } }; // klappt aus dem Boden wie im Aufstellbuch
+  const vergleich = () => { if (!da) return; if (w.ab) { const y = y0 - w.ab * s, mitte = min(y, y0 - dh * .5); if (y > -dh) { g.globalAlpha = da * .55; g.strokeStyle = '#fff3d8'; g.lineWidth = 1.2; g.setLineDash([2, 5]); g.beginPath(); g.moveTo(cx + B * .5 + B * .1, y); g.lineTo(dx - dl * .8, y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; dingMalen(g, w.art, F, dx, mitte + dh / 2 + (1 - da) * 14, dh, 1, dunkel[0], da); } } else { g.save(); g.beginPath(); g.rect(0, 0, W, y0 + 5 + dh * .3 * da); g.clip(); dingMalen(g, w.art, F, dx, y0 + 4 + (1 - raus(da)) * dh * 1.4, dh, 1, dunkel[0]); g.restore(); } }; // klappt aus dem Boden wie im Aufstellbuch
+  // Hinter dem Rand des Sichtbaren: so viele ganze Weltalle übereinander, wie das Blatt dick ist, zuletzt nur noch ein Faden aus Licht
+  const alle = () => {
+    const a = sanft(max(0, min(1, (t - 1900) / 1300))), q = ALL * s, h = H1 * s * a, x = lerp(links, rechts, .5); if (!a) return; g.save(); g.beginPath(); g.rect(links - 20, y0 - h, rechts - links + 40, h + 2); g.clip();
+    if (q > 7) for (let i = 0; i * q < h; i++) dingMalen(g, 'netz', F, x, y0 - i * q, q * .96, 1 + i % 4, dunkel[0]);
+    else { const b = max(1.6, q * .5), hof = g.createLinearGradient(x - 26, 0, x + 26, 0); for (const [o, c] of [[0, '00'], [.5, '55'], [1, '00']]) hof.addColorStop(o, '#ffd9b0' + c); g.fillStyle = hof; g.fillRect(x - 26, y0 - h, 52, h); g.fillStyle = '#fff4dc'; if (q > 2.4) for (let i = 0; i * q < h; i++) { g.beginPath(); g.arc(x, y0 - (i + .5) * q, b * .72, 0, PI * 2); g.fill(); } else g.fillRect(x - b / 2, y0 - h, b, h); }
+    g.restore();
+  };
   for (let l = 2; l >= 0 && fern < 1; l--) { // drei Höhenzüge hintereinander
     g.fillStyle = misch(misch(F.h[1], F.l, .1), tief, .35 + (2 - l) * .27); g.globalAlpha = 1 - fern; g.beginPath(); g.moveTo(0, H);
     for (let px = 0; px <= W + 6; px += 6) { const x = (px - cx) / s * (1 - l * .28), o = log2(W / s) - 1.2, k = floor(o); let y = 0; for (const j of [k, k + 1]) { const L = 2 ** j, gew = 1 - abs(j - o); y += max(0, gew) * huegel(x / L + 40, l * 9 + (j % 17 + 17) % 17) * min(.24 * L, 3600) * s; } g.lineTo(px, y0 - l * H * .012 - y * (.35 + l * .4) * (l ? 1 : min(1, abs(px - cx) / (W * .34)))); }
@@ -71,7 +78,7 @@ export function stapelSzene(g, W, H, F, n, zeit, { x0 = 0, x1 = W, y0: boden = H
   g.globalAlpha = 1;
   if (rund) { g.save(); g.globalAlpha = max(fern, .001); if (R < W * .9) dingMalen(g, 'erde', F, cx, y0 + R * 2, R * 2, 1, dunkel[0], max(fern, .001)); else { g.shadowColor = '#8fd6ff'; g.shadowBlur = 26; const q = g.createLinearGradient(0, y0, 0, H); q.addColorStop(0, '#5f9fb4'); q.addColorStop(.12, '#285a78'); q.addColorStop(1, '#0a1c33'); g.fillStyle = q; g.beginPath(); g.arc(cx, y0 + R, R, 0, PI * 2); g.fill(); } g.restore(); }
   if (fern < 1) { const q = g.createLinearGradient(0, y0 - 4, 0, H); q.addColorStop(0, misch(F.b, F.bh, .4)); q.addColorStop(.16, tief); q.addColorStop(1, misch(tief, '#000000', .45)); g.globalAlpha = 1 - fern; g.fillStyle = q; g.fillRect(0, y0, W, H - y0); g.globalAlpha = (1 - fern) * .5; g.fillStyle = faserMuster(g); g.fillRect(0, y0, W, H - y0); g.globalAlpha = 1; for (const d of DINGE) if (d.art !== 'wolke' && d.art !== 'berg') zeichneDing(d); }
-  vergleich();
+  vergleich(); if (viele) alle();
 
   // Der Stapel
   const lagen = min(34, 2 ** min(12, zu ? n : n - 1)), quetsch = 1 - setz * setz * .05, dreh = -PI * klapp, sx = cx - B / 2 - B / 2 * (1 - klapp), tiefe = B * .16;

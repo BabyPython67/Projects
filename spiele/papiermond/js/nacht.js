@@ -7,6 +7,7 @@ import * as Z from './buehne.js';
 import * as Y from './szene.js';
 import * as Pa from './papier.js';
 import * as O from './ueber.js';
+import * as Fe from './feste.js';
 import { nebelBild } from './ort.js';
 import { leinwand, rgb1, weich, misch } from './malen.js';
 
@@ -35,7 +36,8 @@ function nachtBeginn() {
   const gr = Math.min(1300, Math.round(Math.max(vonBlick.s, 200) * A.P * 2.08)), mond = B.mondBild({ ...e.mond, papier }, gr, e.raster), insel = B.inselBild(e.raster, gr);
   const zu = i => e.schnitte.findIndex(k => k.treffer.includes(i)), nr = e.schnitte.map(() => 0);
   const N = A.N = { e, F, mal: F.l, rp, wasser, t: 0, eile: 1, vonBlick, mond, licht: Y.lichtTextur(e.raster), haken: G.haken(e.raster), warTag, naechster: 0, tau: 0, pops: [], tropfen: [], funken: [], kette: 0, von: null, nach: null, weg: 1, flaeche: e.raster.wem.reduce((a, x) => a + (x >= 0), 0) / (e.raster.wem.length * .785) };
-  N.auf = e.vorher.filter(p => ['auf', 'mit'].includes(e.status[p.id])).map(p => ({ p, w: K.winkel(p.x, p.y), k: zu(p.id) })).sort((a, b) => a.w - b.w);
+  if (e.fest) N.fest = { art: e.fest, F, W: A.W, H: A.H }; N.sterne = e.vorher.filter(p => p.art === 'x' && e.status[p.id] === 'auf').map(p => ({ p, w: K.winkel(p.x, p.y) }));
+  N.auf = e.vorher.filter(p => p.art !== 'x' && ['auf', 'mit'].includes(e.status[p.id])).map(p => ({ p, w: K.winkel(p.x, p.y), k: zu(p.id) })).sort((a, b) => a.w - b.w);
   for (const a of N.auf) a.n = ++nr[a.k];
   N.offen = new Map(N.auf.map(a => [a.p.id, a]));
   N.wach = e.vorher.filter(p => e.status[p.id] === 'geweckt').map(p => ({ p, w: K.winkel(p.x, p.y) }));
@@ -77,8 +79,9 @@ export function nachtZeichnen(dt, echt = dt) {
   const a = weich(N.t1, N.t2, t), hell = weich(N.t25, N.t25 + 900, t), st = klemme((t - N.t3) / N.dauer), leucht = Math.min(1.12, .62 + e.hell * .2), an = hell * leucht, ox = m.gx - N.m.gx, oy = m.gy - N.m.gy, b = N.vonBlick;
   // Kamera: vom Blick senkrecht auf den Tisch zum Blick ins Land
   const steigt = a - Math.sin(a * Math.PI) * .08, pendel = ruhe ? 0 : Math.sin((t - N.t2) / 520) * Math.exp(-Math.max(0, t - N.t2) / 900) * (t > N.t2 ? .013 : 0);
-  const mx = lerp(b.x, m.mx, a) + pendel * m.my, my = lerp(b.y, m.my, a) - Math.sin(a * Math.PI) * m.r * .35, r = lerp(b.s, m.r, a);
-  const v = { gx: lerp(b.x, m.gx, steigt), gy: lerp(b.y, m.gy, steigt), R: lerp(b.s, m.R, steigt), kipp: a, leucht: an, rund: hell, zeiger: st > 0 && st < 1 ? st : -1, dunkel: lerp(.5, 1, a), lampe: .5 * (1 - weich(0, .7, a)), zeit: uhr, licht: N.licht, mx, my, r, ox, oy, schein: .42 / Math.sqrt(1 + N.auf.length / 6) };
+  if (N.fest) { N.fest.W = W; N.fest.H = H; } const wiegt = N.fest?.art === 'sturm' && !ruhe ? Math.sin(uhr / 760) * .024 * a : 0;
+  const mx = lerp(b.x, m.mx, a) + (pendel + wiegt) * m.my, my = lerp(b.y, m.my, a) - Math.sin(a * Math.PI) * m.r * .35, r = lerp(b.s, m.r, a);
+  const v = { gx: lerp(b.x, m.gx, steigt), gy: lerp(b.y, m.gy, steigt), R: lerp(b.s, m.R, steigt), kipp: a, leucht: an, rund: hell, zeiger: st > 0 && st < 1 ? st : -1, dunkel: lerp(.5, N.fest?.art === 'voll' ? .7 : 1, a), lampe: .5 * (1 - weich(0, .7, a)), zeit: ruhe ? 5200 : uhr, himmel: N.fest && ((v, a) => Fe.hinten(N.fest, v, a)), licht: N.licht, mx, my, r, ox, oy, schein: .42 / Math.sqrt(1 + N.auf.length / 6) };
   Z.leeren(0, 0, 0); Y.hintergrund(v);
   // Das Umland ändert sich nicht mehr, sobald alles steht: einmal malen, dann nur noch zeigen
   const wo = `${m.gx}|${m.gy}|${m.R}|${m.r}|${Z.schaerfe()}`; if (N.wo !== wo) { N.wo = wo; festWeg(N); }
@@ -95,6 +98,8 @@ export function nachtZeichnen(dt, echt = dt) {
     if (p.art === 'g') q.a = .65 + .35 * Math.sin(uhr / 300 + p.id);
     if (p.art === 's' && e.status[p.id] === 'geweckt') { const w = N.wach.find(x => x.p === p); if (st > w.w) { const z = (st - w.w) * N.dauer / 1100; q.wach = true; q.sprung = Math.abs(Math.sin(z * 8)) * m.R * .1 * Math.max(0, 1 - z); q.a = klemme(1.5 - z); q.hell = .3; } }
     if (p.art === 'p' && e.status[p.id] === 'verbrannt') q.a = 1 - st;
+    if (p.art === 'x') { const s = N.sterne.find(x => x.p === p), z = s ? (st - s.w) * N.dauer / 900 : 0; q.offen = 1; q.hell = .35 + hell * .3; q.schein = .55 * a; if (z > 0) { q.sprung = m.R * .5 * z * z; q.a = klemme(2.2 - z * 2.2); q.hell = 1; q.schein = 1.4 * (1 - klemme(z)); q.gr = 1 + z * .5; } else if (t > N.t4 && !s) q.a = 1 - klemme((t - N.t4) / 700); }
+    if (p.art === 'v') { const g = N.wach.find(x => x.p === p), z = g ? Math.max(0, st - g.w) * N.dauer / 1500 : Math.max(0, t - N.t4 - 120 * (p.id % 3)) / 1500; q.hell = .3 + hell * .2; q.offen = z > 0 ? .5 + .5 * Math.sin(uhr / 75) : .2 + .05 * Math.sin(uhr / 1100 + p.id); if (z > 0) { q.sprung = m.R * .9 * z * z; q.a = klemme(2 - z * 2); } }
     liste.push(q);
   }
   if (t > N.t4) { // neue Keime schieben sich aus dem Boden
@@ -114,7 +119,7 @@ export function nachtZeichnen(dt, echt = dt) {
   }
   // Der Mond am Faden
   if (a < .5) { if (a < .3) Pa.unterlage(bogenJetzt(), { x: mx, y: my, s: r }, { a: 1 - a / .3, hoch: a * 4, loch: Math.max(0, 1 - a * 9) }); }
-  Z.mond({ uB: Z.tex(N.mond), uLicht: N.licht, uMond: M, uHell: hell, uZeiger: v.zeiger, uKraft: 1, uO: [mx, my], uG: r * 2.08, uDreh: pendel * 1.6, uNacht: a });
+  const dreh = (pendel + wiegt) * 1.6; Z.mond({ uB: Z.tex(N.mond), uLicht: N.licht, uMond: M, uHell: hell, uZeiger: v.zeiger, uKraft: 1, uO: [mx, my], uG: r * 2.08, uDreh: dreh, uNacht: a });
   if (a < .35) Pa.liegend(bogenJetzt(), { x: mx, y: my, s: r }, 1, 1 - a / .35);
   if (N.insel && t < N.t1 + 700) { const z = Math.max(0, (t - 180) / (N.t1 + 350)); if (z < 1) { if (!N.fallton) { N.fallton = 1; K.geraeusch('auf', { v: .6, h: .3 }); } const g = r * 2.08; Z.bild(N.insel, mx - g / 2 + Math.sin(z * 8) * 24 * z, my - g / 2 + z * z * H * .6, g, g, { a: 1 - weich(.74, 1, z), dreh: z * .7 }); } }
   Y.vorn(v);
@@ -127,7 +132,7 @@ export function nachtZeichnen(dt, echt = dt) {
   N.funken = N.funken.filter(f => { f.t += dt * N.eile / 1000; const z = f.t / f.d; if (z >= 1) return false; const x = f.x + f.vx * f.t, y = f.y + f.vy * f.t + 46 * f.t * f.t, g = f.g * (1 - z * z); Z.bild(Y.hofBild(), x - g / 2, y - g / 2, g, g, { farbe: f.f, plus: 1 }); return true; });
 
   // ---------- Überlage ----------
-  O.leeren(); if (a > .5) O.haengen(m.mx, mx, my, r, pendel * 1.6, N.haken, .45 * weich(.5, 1, a));
+  O.leeren(); if (N.fest && a > .02) Fe.vorne(N.fest, v, a); if (a > .5) O.haengen(m.mx, mx, my, r, dreh, N.haken, .45 * weich(.5, 1, a));
   if (t > N.t3 && t < N.t4 && S.nacht < 5 && N.eile === 1) O.text('Tippen spult vor', W / 2, H - 42, 19, '#cfd8e2', .9);
   // Töne und Blüten, wenn der Zeiger sie trifft
   const oben = p => { const [x, y, k] = Y.punkt(v, p.x, p.y); return [x, y - Y.pflanzenGroesse(S, { ...v, rp: N.rp }, p) * k * .72]; };
@@ -137,7 +142,8 @@ export function nachtZeichnen(dt, echt = dt) {
     { const text = riss ? '1' : '×' + o.n, g = riss ? 22 : Math.min(46, 24 + o.n * 1.6), nah = N.pops.find(q => q.t < 850 && Math.hypot(q.x - x, q.y - y + 16) < 54); if (nah) Object.assign(nah, { t: 100, text, g }); else N.pops.push({ x, y: y - 16, t: 0, text, g }); } // dicht beieinander: eine Zahl statt zweier übereinander
     funkeln(N, x, y, riss ? 3 : Math.min(12, 6 + o.n)); N.tropfen.push({ x, y, t: -60, s: (Math.random() - .5) * 120, wert: sch.tau / sch.treffer.length });
   }
-  for (const w of N.wach) if (!w.ok && st > w.w) { w.ok = 1; K.wehe(); const [x, y] = oben(w.p); N.pops.push({ x, y: y - 20, t: 0, text: 'geweckt', g: 22, f: '#ff9b80' }); }
+  for (const s of N.sterne) if (!s.ok && st > s.w) { s.ok = 1; const [x, y] = oben(s.p); K.zunge(K.stufe(9), { v: .4, x: s.p.x, lang: 3 }); K.zunge(K.stufe(11), { v: .3, x: s.p.x, in: .09, lang: 3 }); N.pops.push({ x, y: y - 18, t: 0, text: '×2', g: 40, f: '#ffd766' }); funkeln(N, x, y, 16); }
+  for (const w of N.wach) if (!w.ok && st > w.w) { w.ok = 1; K.wehe(); const [x, y] = oben(w.p); N.pops.push({ x, y: y - 20, t: 0, text: w.p.art === 'v' ? 'fliegt auf' : 'geweckt', g: 22, f: '#ff9b80' }); }
   while (N.stummNr < N.stumm.length && N.stumm[N.stummNr].w <= st) { const n = N.stumm[N.stummNr++]; K.zunge(n.m, { v: .13 * n.v, x: n.x, weich: .6, lang: 2.8 }); }
   N.pops = N.pops.filter(p => { p.t += dt * N.eile; const z = p.t / 1100; if (z > 1) return false; O.text(p.text, p.x, p.y - z * 34, p.g * (z < .15 ? .6 + z * 3.4 : 1.1 - .1 * Math.min(1, z * 3)), p.f || misch(F.l, '#ffffff', .3), 2.4 - z * 2.4); return true; });
   const zae = $('zaehler'); zae.hidden = t < N.t3 || !!N.zu; const wert = zahl(st >= 1 && !N.tropfen.length ? e.tau : Math.min(N.tau, e.tau)); if (zae.firstElementChild.textContent !== wert) zae.firstElementChild.textContent = wert; zae.lastElementChild.textContent = N.kette > 1 ? `Kette ${N.kette}` : '';

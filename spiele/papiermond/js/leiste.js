@@ -52,6 +52,7 @@ export function lehre() {
   const { S, zeig } = A; if (zeig || !S) return; geistSetzen(null);
   const t = T(), marken = markenJetzt(), rest = R.schnitteFrei(S) - t.schnitte.length, offen = S.pflanzen.filter(p => p.art === 'b' && !p.ruht);
   if (S.tag?.offen) return sage('Überall auf der Welt heute dasselbe Land. Vier Falze, drei Schnitte.', 1);
+  const fest = R.festHeute(S); if (fest) { $('ui').classList.remove('lang'); return sage(`${R.FESTE[fest].name}: ${R.FESTE[fest].kurz}`, 1); }
   if (S.nacht === 1) {
     if (!t.falze.length) { geistSetzen({ art: 'falz', a: [offen[0].x, offen[0].y], b: [offen[1].x, offen[1].y] }); return sage('Der Mond ist ein Blatt Papier. Zieh die eine Blüte auf die andere.', 1); }
     if (!t.schnitte.length) {
@@ -66,6 +67,6 @@ export function lehre() {
   if (S.nacht === 4) return sage('Jeder erfüllte Wunsch faltet das große Blatt einmal mehr. Tau gibst du oben am Tropfen aus.', 1);
   if (S.nacht === 5) return sage(!t.schnitte.length ? 'Nach einem Schnitt darfst du ein Stück aufklappen und dann weiterschneiden.' : t.tiefe && rest ? 'Tipp auf „Eine Lage auf“. Dein nächster Schnitt geht dann durch weniger Papier.' : rest ? 'Schneide weiter oder häng deinen Mond auf.' : 'Häng deinen Mond auf.', 1);
   if (S.nacht === 8) return sage(GROB ? 'Zieh das Papier mit zwei Fingern größer, wenn du genau schneiden willst.' : 'Mit dem Mausrad holst du das Papier näher heran, wenn du genau schneiden willst.', 1);
-  $('ui').classList.toggle('lang', S.land.nacht < 3);
-  sage(S.land.eig.map(e => R.EIGENHEITEN[e].name + (S.land.nacht < 3 ? ': ' + R.EIGENHEITEN[e].text : '')).join(S.land.nacht < 3 ? ' ' : ', '), 1);
+  const bald = R.festBald(S); $('ui').classList.toggle('lang', S.land.nacht < 3);
+  sage(S.land.eig.map(e => R.EIGENHEITEN[e].name + (S.land.nacht < 3 ? ': ' + R.EIGENHEITEN[e].text : '')).join(S.land.nacht < 3 ? ' ' : ', ') + (S.land.nacht < 3 || !bald ? '' : `. ${bald === 1 ? 'Morgen' : 'In zwei Nächten'}: ${R.FESTE[S.fest.art].name}`), 1);
 }

@@ -1,5 +1,5 @@
 // Spielstand: packen, prüfen, umziehen. Browser-frei testbar (der Speicher wird hereingereicht).
-import { neuesSpiel, FASSUNG, leererAusbau, tischLeeren } from './regeln.js';
+import { neuesSpiel, FASSUNG, leererAusbau, tischLeeren, gabenZiehen } from './regeln.js';
 
 const Q = 2000, FQ = 1e8;
 // Punkte als Schritte vom vorigen Punkt: kleine Zahlen, kürzerer Sicherungscode
@@ -27,7 +27,7 @@ export function entpacken(text) {
   s.letzte = { ...n.letzte, ...o.letzte, falze: (o.letzte?.falze || []).map(falzRaus) };
   if (o.tisch) s.tisch = { ...n.tisch, ...mondRaus(o.tisch) }; else tischLeeren(s);
   if (o.tag) { s.tag = { ...o.tag, mond: mondRaus(o.tag.mond) }; if (o.tag.heim) s.tag.heim = { ...o.tag.heim, tisch: mondRaus(o.tag.heim.tisch) }; }
-  if (!Number.isFinite(s.tau)) s.tau = 0;
+  if (!Number.isFinite(s.tau)) s.tau = 0; s.erbe = { ...o.erbe }; if (s.wahl && !s.wahl.gabe) s.wahl = { ...s.wahl, gabe: gabenZiehen(s) }; // wer schon vor der Wahl stand, bekommt sein Werkzeug auch
   return s;
 }
 

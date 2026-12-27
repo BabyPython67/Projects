@@ -12,19 +12,21 @@ import { A, $, T, GROB, falzeJetzt, klemme } from './kern.js';
 import { sage, leiste, lehre } from './leiste.js';
 import { sichern } from './spiel.js';
 import * as O from './ueber.js';
+import * as Fe from './feste.js';
+import { bogenOffen } from './boegen.js';
 
 let bogen = null, alt = null, lagenJetzt = [], ecken = [], marken = [], haufen = [], gefasst = 0, loecher = [], weit = 1.04;
-let griff = null, lauf = null, strich = null, stuecke = [], worte = [], funken = [], geist = null, geistZeit = 0, frisch = 0, gelandet = 999, davor = null, wirkung = null, umkreist = new Map();
+let griff = null, lauf = null, strich = null, stuecke = [], worte = [], funken = [], geist = null, geistZeit = 0, frisch = 0, gelandet = 999, davor = null, wirkung = null, umkreist = new Map(), auftakt = null;
 export const markenJetzt = () => marken, laeuft = () => !!lauf, beschaeftigt = () => !!(griff || strich), bogenJetzt = () => bogen, weitJetzt = () => weit;
 export const darfZurueck = () => !!A.verlauf.length;
 export const geistSetzen = g => { geist = g; geistZeit = 0; };
 export const worteWeg = () => { worte = []; };
-export function leeren() { stuecke = []; worte = []; funken = []; griff = strich = lauf = null; }
+export function leeren() { stuecke = []; worte = []; funken = []; griff = strich = lauf = auftakt = null; }
 const druck = () => A.blick.s;
 
 // ---------- Blatt neu malen ----------
 export function neuMalen() {
-  const { S } = A; if (!S) return; const t = T(); weit = B.weite(t.falze);
+  if (nochOffen()) return ohneWind(neuMalen); const { S } = A; if (!S) return; const t = T(); weit = B.weite(t.falze);
   const gr = Math.min(1900, Math.round(A.ziel.s * A.P * 2 * weit)); lagenJetzt = G.lagen(t.falze, t.tiefe); markenLegen();
   wirkung = t.schnitte.length ? ergebnis().status : null; // was die Schnitte bisher treffen
   loecher = []; for (const s of t.schnitte) if (s.tiefe >= t.tiefe) loecher.push(...G.schnittBilder(t.falze, s.poly, s.tiefe, t.tiefe));
@@ -33,7 +35,7 @@ export function neuMalen() {
 }
 function zeichenMalen(g, gr, m) { // Blüten und Bewohner sind auf das Papier gemalt und biegen sich mit
   const F = B.farben(A.S), rp = R.radius(A.S) * A.ziel.s, nr = A.S.land.nr;
-  for (const k of marken) { const b = Math.round(obenGroesse(k.p, nr, rp) / A.ziel.s * m); g.drawImage(pflanzenBild(k.p, F, nr, b, 'oben', 1), gr / 2 + k.x * m - b / 2, gr / 2 + k.y * m - b / 2, b, b); }
+  for (const k of marken) { if (auftakt && 'xv'.includes(k.art)) continue; const b = Math.round(obenGroesse(k.p, nr, rp) / A.ziel.s * m); g.drawImage(pflanzenBild(k.p, F, nr, b, 'oben', 1), gr / 2 + k.x * m - b / 2, gr / 2 + k.y * m - b / 2, b, b); }
 }
 const ergebnis = () => { const { S } = A, t = T(), k = JSON.stringify([t.falze, t.schnitte, S.papier, S.nacht]); if (schein?.k !== k) schein = { k, e: R.scheinen(S, { falze: t.falze, schnitte: t.schnitte, papier: S.papier }) }; return schein.e; };
 let schein = null;
@@ -44,7 +46,7 @@ export function markenLegen() {
     const [x, y] = G.abbilden(f, [p.x, p.y]), zu = p.ruht > 0, nah = l.find(m => Math.hypot(m.x - x, m.y - y) < rp * .42 && m.art === p.art && m.zu === zu);
     if (nah) { nah.alle.push(p); if (p.lv > nah.p.lv) nah.p = p; } else l.push({ x, y, art: p.art, zu, p, alle: [p] });
   }
-  const rang = { p: 0, g: 1, b: 2, z: 3, u: 4, f: 5, k: 6, s: 7 };
+  const rang = { p: 0, g: 1, b: 2, z: 3, u: 4, f: 5, k: 6, x: 7, s: 8, v: 8 };
   // Liegen Blüten dicht beieinander, sagt eine Zahl, wie viele es sind, auch wenn sie sich nicht genau decken
   haufen = []; for (const m of l.slice().sort((a, b) => b.alle.length - a.alle.length)) if (!m.zu && 'bz'.includes(m.art)) { const h = haufen.find(([o]) => Math.hypot(o.x - m.x, o.y - m.y) < rp * 1.05); if (h) h.push(m); else haufen.push([m]); }
   haufen = haufen.map(h => { const o = h.reduce((a, m) => m.x - m.y > a.x - a.y ? m : a); return { x: o.x, y: o.y, n: h.reduce((a, m) => a + m.alle.length, 0) }; }).filter(h => h.n > 1);
@@ -83,6 +85,7 @@ function eckenFinden(lg) {
   return l;
 }
 export function einpassen(sofort) {
+  if (nochOffen()) return ohneWind(() => einpassen(sofort));
   const { S, feld } = A; if (!S) return;
   let a = 9, b = 9, d = -9, e = -9; for (const p of G.lagen(T().falze, T().tiefe)) for (const q of p) { a = Math.min(a, q[0]); b = Math.min(b, q[1]); d = Math.max(d, q[0]); e = Math.max(e, q[1]); }
   const rand = Math.min(26, feld.w * .05), s = Math.max(40, Math.min((feld.w - rand * 2) / (d - a), (feld.h - rand * 2) / (e - b), Math.min(feld.w, feld.h) * 1.7));
@@ -99,7 +102,7 @@ let finger = null, zange = null, letzterTon = [0, 0], schere = 0, schnipp = 0, p
 cv.addEventListener('pointerdown', e => {
   K.wecken(); if (finger !== null || zange) return;
   if (A.modus === 'nacht') { if (A.N) A.N.eile = 5; return; }
-  if (A.modus !== 'tisch' || lauf || A.zeig) return;
+  if (A.modus !== 'tisch' || lauf || A.zeig) return; if (auftakt) return auftaktEnde();
   finger = e.pointerId; try { cv.setPointerCapture(finger); } catch { /* egal */ }
   const p = zuPapier(e); if (A.werk === 'falten') greifen(p); else { strich = [p]; letzterTon = p; schnipp = 0; }
   A.dreck = true;
@@ -138,7 +141,7 @@ cv.addEventListener('pointerup', los); cv.addEventListener('pointercancel', los)
 
 function fangen(p, weite, ausser) { // Blüten ziehen am stärksten, dann Ecken
   const w = weite / druck(), fern = q => !ausser || Math.hypot(q[0] - ausser[0], q[1] - ausser[1]) > .02; let best = null;
-  for (const m of marken) { const d = Math.hypot(m.x - p[0], m.y - p[1]) * (m.zu || m.art === 's' ? 1.5 : 1); if (d < w && fern([m.x, m.y]) && (!best || d < best.d)) best = { d, p: [m.x, m.y], m }; }
+  for (const m of marken) { const d = Math.hypot(m.x - p[0], m.y - p[1]) * (m.zu || 'sv'.includes(m.art) ? 1.5 : 1); if (d < w && fern([m.x, m.y]) && (!best || d < best.d)) best = { d, p: [m.x, m.y], m }; }
   if (!best) for (const q of ecken) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < w * .8 && fern(q) && (!best || d < best.d)) best = { d, p: q }; }
   return best;
 }
@@ -187,13 +190,13 @@ function schnittFertig(s) {
 }
 export function zugSchneiden(poly) {
   const { S } = A; merken(); const vorher = bogen; R.schneiden(S, poly);
-  const e = ergebnis(), nr = T().schnitte.length - 1, k = e.schnitte[nr], heiss = marken.some(m => m.art === 'p' && m.alle.some(p => e.status[p.id] === 'verbrannt') && imLoch(m, [poly]));
+  const e = ergebnis(), nr = T().schnitte.length - 1, k = e.schnitte[nr], flieht = marken.some(m => m.art === 'v' && imLoch(m, [poly]) && m.alle.some(p => e.status[p.id] === 'geweckt')), sterne = k.sterne.length, heiss = marken.some(m => m.art === 'p' && m.alle.some(p => e.status[p.id] === 'verbrannt') && imLoch(m, [poly]));
   if (!A.zeig && !e.raster.wem.includes(nr)) { Object.assign(T(), JSON.parse(A.verlauf.pop())); return sage('Hier ist schon ein Loch. Der Schnitt zählt nicht.'); }
   const n = k.treffer.length, wach = k.geweckt.length, knapp = !n && marken.some(m => !m.zu && m.alle.some(p => e.status[p.id] === 'knapp') && imLoch(m, [poly])), s = stueckAusschneiden(vorher, poly); if (s) stuecke.push(s);
   K.geraeusch('ab', { v: .8 }); navigator.vibrate?.(10);
   for (let i = 0; i < Math.min(n, 14); i++) K.zunge(K.stufe(i % 12), { v: .3, in: .12 + i * .055, x: s?.x || 0, weich: .2 });
-  if (wach) K.wehe();
-  neuMalen(); for (const w of worte) w.t = Math.max(w.t, 1520); if (s) worte.push({ ...s.kasten, y0: Math.min(s.kasten.y0, ...marken.filter(m => imLoch(m, [poly])).map(m => m.y - R.radius(S) * .85 - 11 / A.ziel.s)), meiden: marken.map(m => [m.x, m.y]), rs: R.radius(S), t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (n === 1 ? 'Blüte' : 'Blüten') : heiss ? 'Zu hell für den Pilz' : knapp ? 'Nur gestreift' : 'Neue Saat', schlecht: !!wach || !n && heiss });
+  if (wach || flieht) K.wehe(); for (let i = 0; i < sterne; i++) K.zunge(K.stufe(9 + i * 2), { v: .35, in: .3 + i * .12, lang: 3 });
+  neuMalen(); for (const w of worte) w.t = Math.max(w.t, 1520); if (s) worte.push({ ...s.kasten, y0: Math.min(s.kasten.y0, ...marken.filter(m => imLoch(m, [poly])).map(m => m.y - R.radius(S) * .85 - 11 / A.ziel.s)), meiden: marken.map(m => [m.x, m.y]), rs: R.radius(S), t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (n === 1 ? 'Blüte' : 'Blüten') + (sterne ? ` ×${2 ** sterne}` : '') + (flieht ? ', Kranich weg' : '') : flieht ? 'Der Kranich fliegt auf' : sterne ? 'Ein Stern, aber keine Blüte' : heiss ? 'Zu hell für den Pilz' : knapp ? 'Nur gestreift' : 'Neue Saat', schlecht: !!wach || !n && (heiss || flieht) });
   leiste(); lehre(); if (!A.zeig) sichern();
 }
 function stueckAusschneiden(b, poly) { // das Stück samt Bemalung, so wie es eben noch im Blatt lag
@@ -224,15 +227,32 @@ function biegungVon(l) {
   const e = l.art === 'auf' ? glatt(t) * .55 + t * t * .45 : 1 - glatt(t), kante = Math.sin(e * Math.PI) * (l.art === 'auf' ? .85 : -.5), nach = t > .9 && l.art === 'auf' ? Math.sin((t - .9) * 31.4) * .05 : 0;
   return Pa.schwung(Math.PI * (1 - e) + nach, kante);
 }
+// ---------- Besondere Nächte melden sich an, bevor man den ersten Falz macht ----------
+export const auftaktLaeuft = () => !!auftakt;
+// In der Sturmnacht liegt das Blatt offen da, bis der Wind es faltet. Der Spielstand weiß längst von dem Falz
+let still = false; const nochOffen = () => !still && auftakt?.art === 'sturm' && !auftakt.zu && A.S && T().tiefe > 0;
+const ohneWind = f => { const t = T(); t.tiefe--; still = true; try { f(); } finally { t.tiefe++; still = false; } };
+export function auftaktStellen() {
+  const art = R.festHeute(A.S), t = T(); if (!art || A.zeig || t.schnitte.length || t.falze.length > t.frei || A.ruhe) return;
+  auftakt = { art, t: -240, da: 0, zu: false }; if (art === 'sturm') einpassen(true); neuMalen();
+}
+function auftaktEnde() { if (!auftakt) return; auftakt = null; einpassen(); neuMalen(); leiste(); }
+function auftaktZeichnen(dt, v, F) {
+  if (bogenOffen() || !$('feier').hidden) return; const a = auftakt, { S, W, H, P } = A, war = a.t; a.t += dt; A.dreck = true; if (a.t < 0) return;
+  if (!a.da) { a.da = 1; const p = marken.filter(m => 'xv'.includes(m.art)).flatMap(m => m.alle.map(q => [A.blick.x + m.x * A.blick.s, A.blick.y + m.y * A.blick.s, q])); a.ziele = p; a.g = p.length ? obenGroesse(p[0][2], S.land.nr, R.radius(S) * A.blick.s) : 0; Fe.auftaktKlang(a.art, p.length); }
+  if (a.art === 'sturm' && war < 620 && a.t >= 620 && T().tiefe) { const f = T().falze[T().tiefe - 1]; neuMalen(); a.zu = true; einpassen(); K.geraeusch('falz', { v: .8 }); lauf = { art: 'zu', bogen, f, t: 0, d: 760, fertig() { neuMalen(); } }; }
+  Fe.auftakt({ art: a.art, F, W, H, P, ziele: a.ziele, g: a.g, land: S.land.nr }, a.t, v); if (a.t > Fe.AUFTAKT[a.art] && !lauf) auftaktEnde();
+}
 export function tischZeichnen(dt) {
   if (passen && finger === null && !zange && !lauf) { passen = false; const s = A.ziel.s; einpassen(); if (A.ziel.s > s * 1.08) neuMalen(); }
   const { S, blick, ziel } = A, k = 1 - Math.exp(-dt / 90); let ruht = true;
   for (const q of ['x', 'y', 's']) { const d = ziel[q] - blick[q]; if (Math.abs(d) > .2) { blick[q] += d * k; ruht = false; } else blick[q] = ziel[q]; }
   if (lauf) { lauf.t += dt; gelandet = 0; } else gelandet += dt; frisch += dt;
-  if (!A.dreck && ruht && !lauf && !stuecke.length && !worte.length && !funken.length && !geist && frisch > 400 && gelandet > 400) return;
+  if (!A.dreck && ruht && !lauf && !auftakt && !stuecke.length && !worte.length && !funken.length && !geist && frisch > 400 && gelandet > 400) return;
   A.dreck = false;
   const v = tischSicht(), F = B.farben(S), mg = Math.max(13, R.radius(S) * blick.s * 1.95), t = T();
-  Z.leeren(0, 0, 0); if (ruht) Y.bodenFest(v, 'tisch'); else { Y.hintergrund(v); Y.boden(v); }
+  const fest = R.festHeute(S);
+  Z.leeren(0, 0, 0); if (ruht) Y.bodenFest(v, 'tisch'); else { Y.hintergrund(v); Y.boden(v); } if (fest) Fe.tisch({ art: fest, F, W: A.W, H: A.H }, v, auftakt?.t || 0);
   if (t.tiefe || lauf || griff?.f) Y.pflanzen(S.pflanzen.map(p => ({ p, matt: .5 })), S, v);
   // Vorführung: Die gezeigte Hand faltet das echte Blatt
   let g = griff; if (geist?.art === 'falz' && !griff && !lauf) g = vorfuehren(dt);
@@ -255,7 +275,7 @@ export function tischZeichnen(dt) {
   for (const m of marken) {
     if (g?.f && G.seite(g.f, [m.x, m.y]) > -mg / s * .5) continue; if (lauf) continue; const [x, y] = ort([m.x, m.y]);
     if (m.art === 'k') O.schild(x, y, m.p.braucht, '#3d1c52', auf); else if (m.art === 'u') O.schild(x, y, m.p.nr, '#143a57', auf);
-    else if (m.alle.length > 1 && !'sbz'.includes(m.art) && !m.zu) O.schild(x + mg * .42, y - mg * .42, m.alle.length, '#b8371c', auf);
+    else if (m.alle.length > 1 && !'sbzv'.includes(m.art) && !m.zu && !auftakt) O.schild(x + mg * .42, y - mg * .42, m.alle.length, '#b8371c', auf);
   }
   if (!lauf) for (const h of haufen) if (!(g?.f && G.seite(g.f, [h.x, h.y]) > -mg / s * .5)) { const [x, y] = ort([h.x, h.y]); O.schild(x + mg * .42, y - mg * .42, h.n, '#b8371c', auf); }
   if (g && !lauf) {
@@ -266,7 +286,7 @@ export function tischZeichnen(dt) {
   if (lauf?.art === 'druck') O.falzstrich(lauf.f, blick, klemme(lauf.t / lauf.d));
   if (strich || umkreist.size) { // Beim Umfahren leuchtet auf, was schon darin liegt
     const p = strich?.length > 5 ? strich : null, r = R.radius(S) * .55; gefasst = 0; for (const m of marken) {
-      const drin = p && !m.zu && m.art !== 's' && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].filter(([x, y]) => G.inPoly(p, m.x + x, m.y + y)).length > 2, a = klemme((umkreist.get(m) || 0) + (drin ? 1 : -1) * dt / 130); if (drin && 'bzfku'.includes(m.art)) gefasst += m.alle.length;
+      const drin = p && !m.zu && !'sv'.includes(m.art) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].filter(([x, y]) => G.inPoly(p, m.x + x, m.y + y)).length > 2, a = klemme((umkreist.get(m) || 0) + (drin ? 1 : -1) * dt / 130); if (drin && 'bzfku'.includes(m.art)) gefasst += m.alle.length;
       if (a > 0) { umkreist.set(m, a); O.glanz(...ort([m.x, m.y]), mg * .62 * (1.25 - .25 * a), a); A.dreck = true; } else umkreist.delete(m);
     }
   }
@@ -274,6 +294,7 @@ export function tischZeichnen(dt) {
   if (strich?.length > 5 && gefasst) { const [x, y] = ort(strich[strich.length - 1]); O.schild(x, y - (GROB ? 52 : 34), gefasst, '#b8371c', 1, 1.5); } // so viele hat die Schere schon umfasst
   worte = worte.filter(w => { w.t += dt; if (w.t > 1700) return false; O.wort(w, blick, s, F); return true; });
   if (geist?.art === 'kreis' && still && !strich) { geistZeit = (geistZeit + dt / 1000) % 3; const e = glatt(klemme((geistZeit - .4) / 1.7)), r = R.radius(S) * 1.45, l = []; for (let i = 0; i <= 40 * e; i++) { const w = i / 40 * 6.6 - 1.57; l.push(ort([geist.a[0] + Math.cos(w) * r, geist.a[1] + Math.sin(w) * r])); } if (l.length > 1) O.schnittlinie(l, geistZeit * 300, false, .7); O.hand(...(l[l.length - 1] || ort(geist.a)), geistZeit > .3 && geistZeit < 2.3 ? 1 : 0); }
+  if (auftakt) auftaktZeichnen(dt, v, F);
   if (lauf && lauf.t >= lauf.d) { const l = lauf; lauf = null; A.dreck = true; l.fertig(); }
 }
 const imLoch = (m, l = loecher) => { const r = R.radius(A.S) * .8; return l.some(p => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([x, y]) => G.inPoly(p, m.x + x, m.y + y))); };

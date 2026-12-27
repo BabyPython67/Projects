@@ -56,7 +56,8 @@ export function querschnitt(c, s, zeilen, stufe, kann, p) {
 
 // ---------- Das große Blatt neben Dingen, die man kennt (jeder Schritt verdoppelt) ----------
 export function turm(c, s) {
-  const f = s.falze, F = B.farben(s), g = c.getContext('2d'), b = c.width, h = c.height, ganz = f < R.MOND_FALZE ? 42 : 103, v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, misch(F.h[0], '#02040a', .3)); v.addColorStop(1, F.h[1]); g.fillStyle = v; g.fillRect(0, 0, b, h); const r = rauschen(17);
+  const f = s.falze, F = B.farben(s), g = c.getContext('2d'), b = c.width, h = c.height, ganz = f < R.MOND_FALZE ? R.MOND_FALZE : f < R.RAND_FALZE ? R.RAND_FALZE : R.RAND_FALZE + 30 * Math.floor((f - R.RAND_FALZE) / 30 + 1), // danach in Etappen von dreißig Falzen
+     v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, misch(F.h[0], '#02040a', .3)); v.addColorStop(1, F.h[1]); g.fillStyle = v; g.fillRect(0, 0, b, h); const r = rauschen(17);
   for (let i = 0; i < 90; i++) { g.fillStyle = F.l; g.globalAlpha = r() * .7; g.beginPath(); g.arc(r() * b, r() * h * .7, .8 + r() * 1.8, 0, TAU); g.fill(); } g.globalAlpha = 1;
   // Eine Treppe aus Papier führt zum Mond
   const x0 = 46, x1 = b - 150, y0 = h - 40, X = n => x0 + (x1 - x0) * n / ganz, Y = n => y0 - (h - 170) * (n / ganz) ** 1.5, mx = b - 86, my = 92;
@@ -69,6 +70,16 @@ export function turm(c, s) {
 export function schnittForm(poly) {
   const p = runden(poly).map(q => [Math.max(-1.15, Math.min(1.15, q[0])), Math.max(-1.15, Math.min(1.15, q[1]))]), x = p.map(q => q[0]), y = p.map(q => q[1]), x0 = Math.min(...x), y0 = Math.min(...y), g = Math.max(Math.max(...x) - x0, Math.max(...y) - y0, .01), ox = (g - (Math.max(...x) - x0)) / 2, oy = (g - (Math.max(...y) - y0)) / 2;
   return `<svg class="form" viewBox="-6 -6 112 112" aria-hidden="true"><path d="M${p.map(q => `${((q[0] - x0 + ox) / g * 100).toFixed(1)} ${((q[1] - y0 + oy) / g * 100).toFixed(1)}`).join('L')}Z"/></svg>`;
+}
+// Die Werkzeuge, die man in jedes Land mitnimmt, als kleine Papierbilder auf hellem Bogen
+export function werkzeugBild(s, a, gr = 96) {
+  const c = leinwand(gr, gr), g = c.getContext('2d'), F = B.farben(s), q = gr / 96, P = (f, ...p) => { g.fillStyle = f; g.beginPath(); p.forEach((o, i) => g[i ? o.length > 2 ? 'quadraticCurveTo' : 'lineTo' : 'moveTo'](...o)); g.closePath(); g.fill(); }; g.scale(q, q); g.lineCap = g.lineJoin = 'round'; g.shadowColor = 'rgba(60,30,10,.45)'; g.shadowBlur = 5 * q; g.shadowOffsetY = 2 * q;
+  if (a === 'falz') { for (let i = 0; i < 4; i++) P(i % 2 ? '#b98d5f' : '#e0b888', [34 + i * 13, 22 + (i % 2) * 7], [47 + i * 13, 22 + ((i + 1) % 2) * 7], [47 + i * 13, 72 + ((i + 1) % 2) * 7], [34 + i * 13, 72 + (i % 2) * 7]); g.save(); g.translate(24, 48); g.rotate(.18); P('#fffaf0', [-7, -30], [0, -41, 7, -30], [8, 20], [4, 36, 0, 39], [-7, 30, -8, 20]); g.restore(); }
+  if (a === 'schnitt') { g.translate(42, 57); g.rotate(-.62); g.scale(1.42, 1.42); for (const k of [-1, 1]) { g.save(); g.rotate(k * .24); P(k > 0 ? '#8d9aa8' : '#c3ccd6', [34, 0], [14, k * -7, -3, k * -4], [-3, k * 2]); g.strokeStyle = '#b8371c'; g.lineWidth = 5; g.beginPath(); g.ellipse(-18, k * 7, 11.5, 7.5, k * .4, 0, TAU); g.stroke(); g.restore(); } g.fillStyle = '#5a6470'; g.beginPath(); g.arc(-2, 0, 2.6, 0, TAU); g.fill(); }
+  if (a === 'land') { P(misch(F.b, F.bh, .2), [4, 80], [6, 56, 48, 60], [90, 56, 92, 80], [48, 92, 4, 80]); P(misch(F.b, F.bh, .8), [12, 78], [18, 63, 48, 66], [82, 63, 84, 78], [48, 87, 12, 78]); [[26, 72, 44], [70, 73, 44], [48, 80, 60]].forEach(([x, y, w], i) => g.drawImage(pflanzenBild({ art: 'b', lv: 1 + i, id: i, ruht: 0 }, F, s.land.nr, w * 3, 'seite', 1), x - w / 2, y - w * .95, w, w)); }
+  if (a === 'boden') { P('#5a3a22', [6, 58], [30, 46, 50, 54], [74, 62, 90, 52], [90, 84], [48, 92, 6, 84]); P('#7a5233', [6, 58], [30, 46, 50, 54], [74, 62, 90, 52], [90, 62], [70, 70, 48, 63], [26, 56, 6, 68]); g.fillStyle = '#ffdf8f'; for (const [x, y] of [[24, 74], [48, 78], [71, 74]]) { g.beginPath(); g.ellipse(x, y, 4.6, 6.6, .4, 0, TAU); g.fill(); } g.strokeStyle = misch(F.bh, '#2c5a2c', .5); g.lineWidth = 3.4; g.beginPath(); g.moveTo(48, 54); g.quadraticCurveTo(49, 40, 47, 32); g.stroke(); for (const k of [-1, 1]) P(misch(F.bh, k > 0 ? '#2c5a2c' : '#8fc46a', .5), [47, 36], [47 + k * 6, 18, 47 + k * 25, 17], [47 + k * 22, 36, 47, 36]); }
+  if (a === 'wurzel') { g.strokeStyle = '#7d5630'; const ast = (x, y, w, l, b) => { const X = x + Math.sin(w) * l, Y = y + Math.cos(w) * l; g.lineWidth = b; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.sin(w) * l * .2, y + l * .6, X, Y); g.stroke(); if (b > 2) { ast(X, Y, w - .5, l * .72, b * .62); ast(X, Y, w + .42, l * .72, b * .62); } }; ast(48, 40, 0, 20, 6.5); ast(48, 42, -.9, 21, 5); ast(48, 42, .9, 21, 5); g.drawImage(pflanzenBild({ art: 'b', lv: 2, id: 1, ruht: 0 }, F, s.land.nr, 150, 'seite', 1), 22, -4, 52, 52); }
+  return c;
 }
 export function artBild(s, a, gr = 128) {
   const c = leinwand(gr, gr), g = c.getContext('2d');
