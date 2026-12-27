@@ -434,7 +434,7 @@ export const WUNSCHTEXT = {
 export const WUNSCHKURZ = {
   kette: z => `${viele(z, 'Blüte', 'Blüten')}, ein Schnitt`, nacht: z => `${zahl(z)} Tau in einer Nacht`, garten: z => `${z} Pflanzen im Land`, ruhig: z => z === 1 ? 'Eine ruhige Nacht' : `${z} ruhige Nächte in Folge`,
   einer: z => `${zahl(z)} Tau, ein Schnitt`, fein: z => `${viele(z, 'Blüte', 'Blüten')}, Leuchtkraft ×2`, spitze: z => `${z} Löcher im Mond`, pilze: z => `${viele(z, 'Pilz', 'Pilze', 'Ein')} in einer Nacht`,
-  zwilling: z => z === 1 ? 'Ein Zwillingspaar blüht' : `${z} Zwillingspaare`, schwarm: z => `${z === 1 ? 'Eine' : z} dank Glühwürmchen`, koenigin: () => 'Die Königin blüht', falter: z => z === 1 ? 'Einen Falter treffen' : `Falter ${z} Nächte in Folge`, zaehl: z => `${viele(z, 'Zählblume', 'Zählblumen')} in einer Nacht`,
+  zwilling: z => z === 1 ? 'Ein Zwillingspaar blüht' : `${z} Zwillingspaare`, schwarm: z => `${viele(z, 'Blüte', 'Blüten')} dank Glühwürmchen`, koenigin: () => 'Die Königin blüht', falter: z => z === 1 ? 'Einen Falter treffen' : `Falter ${z} Nächte in Folge`, zaehl: z => `${viele(z, 'Zählblume', 'Zählblumen')} in einer Nacht`,
   land: z => `Große Nacht: ${zahl(z)} Tau`
 };
 // Fünf Wünsche reichen, dann kommt die Große Nacht. Wer an einem hängt, nimmt einen anderen.
@@ -548,7 +548,8 @@ function tagAbschliessen(s, mond) {
   if (erstes && e.tau) t.serie = (t.serie || 0) + 1;
   // Belohnung nur für den Zuwachs über den bisherigen Tagesbestwert
   const vor = tagAnteil(t.best); if (e.tau > t.best) { t.best = e.tau; t.mond = mond; }
-  const gab = Math.round((tagAnteil(t.best) - vor) * s.best.tau); s.tau += gab;
+  // Gemessen am besten Mond dieses Landes, nicht am besten überhaupt: Sonst zahlte er in einem neuen Land den ganzen Ausbau auf einmal
+  const hier = Math.max(0, ...s.album.filter(m => m.land === s.land.nr).map(m => m.tau)), billig = Math.min(...Object.keys(AUSBAU).filter(a => s.ausbau[a] < AUSBAU[a].max).map(a => kosten(s, a)), 1e99), gab = Math.round((tagAnteil(t.best) - vor) * (hier || (billig < 1e99 ? billig : 0))); s.tau += gab;
   return { ...e, mond, vorher, nebelVorher: [], neu: [], verwelkt: 0, erfuellt: [], tag: true, gab };
 }
 const tagAnteil = b => Math.min(1.5, b / 400);

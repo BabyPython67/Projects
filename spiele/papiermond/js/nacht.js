@@ -13,6 +13,7 @@ import { leinwand, rgb1, weich, misch } from './malen.js';
 
 import { A, $, T, zahl, jetzt, klemme } from './kern.js';
 import { worteWeg, lageAuf, laeuft, bogenJetzt, geistSetzen, leeren as tischLeeren } from './tisch.js';
+import { sage } from './leiste.js';
 import { sichern, zurueck } from './spiel.js';
 import { morgen, zeigenEnde } from './morgen.js';
 
@@ -20,8 +21,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 export function hochMitIhm() {
   if (A.zeig) return zeigenEnde();
-  if (A.modus !== 'tisch' || !T().schnitte.length || laeuft()) return; worteWeg();
-  zurueck(); A.modus = 'auf'; geistSetzen(null); $('ui').classList.add('weg'); K.plattenspieler(null);
+  if (A.modus !== 'tisch' || laeuft()) return; if (!T().schnitte.length) { K.geraeusch('leg', { v: .15 }); return sage(T().falze.length ? 'Schneide erst etwas aus, dann hängst du den Mond auf.' : 'Falte und schneide erst, dann hängst du den Mond auf.'); }
+  worteWeg(); zurueck(); A.tiefeVorher = T().tiefe; A.modus = 'auf'; geistSetzen(null); $('ui').classList.add('weg'); K.plattenspieler(null);
   // Die erste Lage braucht am längsten, dann wird es immer schneller
   const alle = T().tiefe; let nr = 0;
   const naechste = () => T().tiefe > 0 ? lageAuf(A.ruhe ? 60 : Math.max(120, 780 * .6 ** nr++), naechste) : setTimeout(nachtBeginn, A.ruhe ? 30 : alle ? 340 : 120);
@@ -48,7 +49,16 @@ function nachtBeginn() {
   N.dauer = N.auf.length > 30 ? 8200 : N.auf.length > 8 ? 6600 : 4600;
   N.t1 = insel ? 1000 : 60; N.t2 = N.t1 + 1700; N.t25 = N.t2 + 320; N.t3 = N.t25 + 1500; N.t4 = N.t3 + N.dauer; N.t5 = N.t4 + 900;
   N.neu = S.pflanzen.filter(p => e.neu?.includes(p.id)); N.stern = Z.wolke(new Float32Array(Array.from({ length: 220 }, () => { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()); return [Math.cos(a) * d, Math.sin(a) * d, Math.random(), Math.random()]; }).flat()));
-  nachtMasse(); A.modus = 'nacht'; K.phase('nacht'); if (insel) K.geraeusch('auf', { v: .5 });
+  N.rueckt = auseinander(e.vorher, rp); nachtMasse(); A.modus = 'nacht'; K.phase('nacht'); if (insel) K.geraeusch('auf', { v: .5 });
+}
+// Nachts schaut man schräg aufs Land. Tiere, die dabei ineinander stünden, rücken für das Bild ein Stück zur Seite
+function auseinander(l, rp) {
+  const tiere = l.filter(p => 'skfv'.includes(p.art)).map(p => ({ p, x: p.x, y: p.y, fest: !'sv'.includes(p.art) })), weit = 5 * rp;
+  for (let n = 0; n < 12; n++) for (const a of tiere) for (const b of tiere) {
+    if (a === b || a.fest) continue; const dx = a.x - b.x || .001, dy = (a.y - b.y) * .62, d = Math.hypot(dx, dy); if (d >= weit) continue;
+    const s = (Math.sqrt(weit * weit - dy * dy) - Math.abs(dx)) * (b.fest ? 1 : .5) * Math.sign(dx), x = a.x + s; a.x = Math.hypot(x, a.y) < .96 ? x : a.x - s * .5;
+  }
+  return new Map(tiere.filter(t => t.x !== t.p.x).map(t => [t.p.id, { ...t.p, x: t.x }]));
 }
 export function nachtEnde() { const N = A.N; if (!N) return; Z.weg(N.mond, N.insel); Z.wegT(N.licht); Z.wolkeWeg(N.stern); Z.zwischenbildWeg(N.strahl); Z.zwischenbildWeg(N.unten); A.N = null; O.leeren(); tischLeeren(); }
 
@@ -100,7 +110,7 @@ export function nachtZeichnen(dt, echt = dt) {
     if (p.art === 'p' && e.status[p.id] === 'verbrannt') q.a = 1 - st;
     if (p.art === 'x') { const s = N.sterne.find(x => x.p === p), z = s ? (st - s.w) * N.dauer / 900 : 0; q.offen = 1; q.hell = .35 + hell * .3; q.schein = .55 * a; if (z > 0) { q.sprung = m.R * .5 * z * z; q.a = klemme(2.2 - z * 2.2); q.hell = 1; q.schein = 1.4 * (1 - klemme(z)); q.gr = 1 + z * .5; } else if (t > N.t4 && !s) q.a = 1 - klemme((t - N.t4) / 700); }
     if (p.art === 'v') { const g = N.wach.find(x => x.p === p), z = g ? Math.max(0, st - g.w) * N.dauer / 1500 : Math.max(0, t - N.t4 - 120 * (p.id % 3)) / 1500; q.hell = .3 + hell * .2; q.offen = z > 0 ? .5 + .5 * Math.sin(uhr / 75) : .2 + .05 * Math.sin(uhr / 1100 + p.id); if (z > 0) { q.sprung = m.R * .9 * z * z; q.a = klemme(2 - z * 2); } }
-    liste.push(q);
+    q.p = N.rueckt.get(p.id) || p; liste.push(q);
   }
   if (t > N.t4) { // neue Keime schieben sich aus dem Boden
     N.neu.forEach((p, i) => { const z = klemme((t - N.t4 - i * 60) / 700); if (z > 0) liste.push({ p: { ...p, ruht: 0 }, offen: 0, hell: .3, gr: .55 + .45 * z, stauch: Math.max(.05, z + Math.sin(z * Math.PI) * .22) }); });
@@ -140,7 +150,7 @@ export function nachtZeichnen(dt, echt = dt) {
   while (N.naechster < N.auf.length && N.auf[N.naechster].w <= st) {
     const o = N.auf[N.naechster++], sch = e.schnitte[o.k], riss = sch.geweckt.length, ton = K.tonFuer(Math.hypot(o.p.x, o.p.y)), [x, y] = oben(o.p); N.kette = Math.max(N.kette, riss ? 0 : o.n);
     K.zunge(ton, { v: .5, x: o.p.x }); if (!riss && o.n > 3) K.zunge(ton + 12, { v: Math.min(.3, o.n * .03), x: o.p.x, lang: 1.2 });
-    { const text = riss ? '1' : '×' + o.n, g = riss ? 22 : Math.min(46, 24 + o.n * 1.6), nah = N.pops.find(q => q.t < 850 && Math.hypot(q.x - x, q.y - y + 16) < 54); if (nah) Object.assign(nah, { t: 100, text, g }); else N.pops.push({ x, y: y - 16, t: 0, text, g }); } // dicht beieinander: eine Zahl statt zweier übereinander
+    { const text = '×' + (riss ? 1 : o.n), g = riss ? 22 : Math.min(46, 24 + o.n * 1.6), nah = N.pops.find(q => q.t < 850 && Math.hypot(q.x - x, q.y - y + 16) < 54); if (nah) Object.assign(nah, { t: 100, text, g }); else N.pops.push({ x, y: y - 16, t: 0, text, g }); } // dicht beieinander: eine Zahl statt zweier übereinander
     funkeln(N, x, y, riss ? 3 : Math.min(12, 6 + o.n)); N.tropfen.push({ x, y, t: -60, s: (Math.random() - .5) * 120, wert: sch.tau / sch.treffer.length });
   }
   for (const s of N.sterne) if (!s.ok && st > s.w) { s.ok = 1; const [x, y] = oben(s.p); K.zunge(K.stufe(9), { v: .4, x: s.p.x, lang: 3 }); K.zunge(K.stufe(11), { v: .3, x: s.p.x, in: .09, lang: 3 }); N.pops.push({ x, y: y - 18, t: 0, text: '×2', g: 40, f: '#ffd766' }); funkeln(N, x, y, 16); }
