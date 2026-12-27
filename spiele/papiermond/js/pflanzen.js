@@ -206,7 +206,7 @@ function kranichSeite(g, o) { g.save(); g.translate(0, .22); g.scale(.92, .92); 
 
 // ---------- Draufsicht: Zeichen auf dem Papier, kräftig und klar unterscheidbar ----------
 function oben(g, art, o) {
-  const { F, land, lv, ruht, px } = o, K = kamera(Math.PI / 2), tinte = '#3b2a20', satt = misch(F.f[0], '#7a1f0a', .3), innen = misch(F.f[1], '#ffffff', .15);
+  const { F, land, lv, ruht, px } = o, K = kamera(Math.PI / 2), tinte = '#3b2a20', satt = F.t || misch(F.f[0], '#7a1f0a', .3), innen = misch(F.f[1], '#ffffff', .15);
   if (art === 'b') {
     const A = artVon(land); if (ruht) { // zusammengefaltet, in sich gedreht
       const f = misch(satt, '#8a7a66', .52), n = 5; for (let i = 0; i < n; i++) laubBlatt(g, 'lanze', 0, 0, .56, i * TAU / n + .3, '#8b8f74', px);

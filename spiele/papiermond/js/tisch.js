@@ -183,8 +183,14 @@ export function zugFalten(f, rho = .07) {
   merken(); const vorher = bogen; Pa.rueckseite(vorher); R.falten(A.S, f); K.geraeusch('falz', { v: .75 });
   K.zunge(K.stufe(T().falze.length), { v: .3, weich: .5, in: .1 }); navigator.vibrate?.(12);
   bogen = null; einpassen(); neuMalen(); frisch = 0;
-  lauf = { art: 'druck', bogen: vorher, f, rho, stapel: T().falze.length, t: 0, d: A.ruhe ? 40 : 300, fertig() { Pa.bogenWeg(davor?.bogen); davor = { bogen: vorher, f }; } };
-  if (T().falze.length >= R.falzeFrei(A.S)) A.werk = 'schneiden'; leiste(); lehre(); if (!A.zeig) sichern();
+  lauf = { art: 'druck', bogen: vorher, f, rho, stapel: T().falze.length, t: 0, d: A.ruhe ? 40 : 300, fertig() { Pa.bogenWeg(davor?.bogen); davor = { bogen: vorher, f }; if (daneben) aufspringen(); } };
+  const daneben = A.S.nacht === 1 && !A.zeig && !marken.some(m => m.alle.length > 1);
+  if (!daneben && T().falze.length >= R.falzeFrei(A.S)) A.werk = 'schneiden'; leiste(); lehre(daneben); if (!A.zeig) sichern();
+}
+// In der allerersten Nacht verzeiht das Blatt: Liegt keine Blüte auf der anderen, klappt es nach einem Moment von selbst wieder auf
+function aufspringen() {
+  const f = T().falze[0]; Object.assign(T(), JSON.parse(A.verlauf.pop())); Pa.bogenWeg(davor.bogen); davor = null; einpassen(); neuMalen(); leiste(); lehre(true); sichern(); frisch = 0;
+  lauf = { art: 'auf', bogen, f, t: A.ruhe ? 0 : -700, d: A.ruhe ? 60 : 460, fertig() {} }; K.geraeusch('auf', { v: .6, h: .25, in: A.ruhe ? 0 : .7 });
 }
 function schnittFertig(s) {
   if (s.length < 5) return sage('Zieh einmal ganz um das herum, was herausfallen soll.');
@@ -202,7 +208,7 @@ export function zugSchneiden(poly) {
   K.geraeusch('ab', { v: .8 }); navigator.vibrate?.(10);
   for (let i = 0; i < Math.min(n, 14); i++) K.zunge(K.stufe(i % 12), { v: .3, in: .12 + i * .055, x: s?.x || 0, weich: .2 });
   if (wach || flieht) K.wehe(); for (let i = 0; i < sterne; i++) K.zunge(K.stufe(9 + i * 2), { v: .35, in: .3 + i * .12, lang: 3 });
-  neuMalen(); for (const w of worte) w.t = Math.max(w.t, 1520); if (s) worte.push({ ...s.kasten, y0: Math.min(s.kasten.y0, ...marken.filter(m => imLoch(m, [poly])).map(m => m.y - R.radius(S) * .85 - 11 / A.ziel.s)), meiden: marken.map(m => [m.x, m.y]), rs: R.radius(S), t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (n === 1 ? 'Blüte' : 'Blüten') + (sterne ? ` ×${2 ** sterne}` : '') + (flieht ? ', Kranich weg' : '') : flieht ? 'Der Kranich fliegt auf' : sterne ? 'Ein Stern, aber keine Blüte' : heiss ? 'Zu hell für den Pilz' : knapp ? 'Nur gestreift' : 'Neue Saat', schlecht: !!wach || !n && (heiss || flieht) });
+  neuMalen(); for (const w of worte) w.t = Math.max(w.t, 1520); if (s) worte.push({ ...s.kasten, y0: Math.min(s.kasten.y0, ...marken.filter(m => imLoch(m, [poly])).map(m => m.y - R.radius(S) * .85 - 11 / A.ziel.s)), meiden: marken.map(m => [m.x, m.y]), rs: R.radius(S), t: 0, n: wach ? 0 : n, text: wach ? 'Hier schläft jemand' : n ? (k.treffer.every(id => e.pilz.has(id)) ? n === 1 ? 'Glimmerpilz' : 'Glimmerpilze' : n === 1 ? 'Blüte' : 'Blüten') + (sterne ? ` ×${2 ** sterne}` : '') + (flieht ? ', Kranich weg' : '') : flieht ? 'Der Kranich fliegt auf' : sterne ? 'Ein Stern, aber keine Blüte' : heiss ? 'Zu hell für den Pilz' : knapp ? 'Nur gestreift' : 'Neue Saat', schlecht: !!wach || !n && (heiss || flieht) });
   leiste(); lehre(); if (!A.zeig) sichern();
 }
 function stueckAusschneiden(b, poly) { // das Stück samt Bemalung, so wie es eben noch im Blatt lag
@@ -228,7 +234,7 @@ export function klappenZeigen(f, fertig) { neuMalen(); lauf = { art: 'zu', bogen
 export const tischSicht = () => ({ gx: A.blick.x, gy: A.blick.y, R: A.blick.s, kipp: 0, leucht: 0, rund: 0, dunkel: .5, lampe: .5, zeit: 0, licht: null });
 const glatt = t => t * t * (3 - 2 * t);
 function biegungVon(l) {
-  const t = Math.min(1, l.t / l.d);
+  const t = klemme(l.t / l.d);
   if (l.art === 'druck') return Pa.rolle(Math.max(.002, l.rho * (1 - glatt(t)) ** 1.5));
   const e = l.art === 'auf' ? glatt(t) * .55 + t * t * .45 : 1 - glatt(t), kante = Math.sin(e * Math.PI) * (l.art === 'auf' ? .85 : -.5), nach = t > .9 && l.art === 'auf' ? Math.sin((t - .9) * 31.4) * .05 : 0;
   return Pa.schwung(Math.PI * (1 - e) + nach, kante);
@@ -263,7 +269,7 @@ export function tischZeichnen(dt) {
   const gefaltet = t.tiefe || lauf || griff?.f; if (gefaltet) Y.pflanzen(S.pflanzen.map(p => ({ p, matt: .5 })), S, v);
   if (schleier > .004) Z.fuellen(.012, .02, .05, schleier); // was neben dem Papier liegt, tritt zurück
   // Vorführung: Die gezeigte Hand faltet das echte Blatt
-  let g = griff; if (geist?.art === 'falz' && !griff && !lauf) g = vorfuehren(dt);
+  const wach = []; let g = griff; if (geist?.art === 'falz' && !griff && !lauf) g = vorfuehren(dt);
   if (lauf) Pa.geklappt(lauf.bogen, blick, lauf.f, biegungVon(lauf), { stapel: lauf.stapel || 1 });
   else if (g?.f) Pa.geklappt(bogen, blick, g.f, Pa.rolle(bogenRadius(g.a, g.b)), { stapel: 1 + t.tiefe });
   else {
@@ -274,12 +280,16 @@ export function tischZeichnen(dt) {
       Z.bild(pflanzenBild(m.p, F, S.land.nr, b * A.P, 'oben', 1), x - b / 2, y - b / 2, b, b, { farbe: an ? [1.12, 1.08, 1] : weh ? [1, .62, .5] : [.42, .44, .5] });
     }
     Pa.liegend(bogen, blick, lagenJetzt.length);
+    if (wirkung) for (const m of marken) if (m.alle.some(p => ['auf', 'mit'].includes(wirkung[p.id])) && !imLoch(m)) { // geht auf, obwohl das Loch daneben liegt: Pilze am Rand des Lichts und was Glühwürmchen wecken
+      const x = blick.x + m.x * blick.s, y = blick.y + m.y * blick.s, b = obenGroesse(m.p, S.land.nr, R.radius(S) * blick.s); wach.push([x, y, b * .62]);
+      Z.bild(pflanzenBild(m.p, F, S.land.nr, b * A.P, 'oben', 1), x - b / 2, y - b / 2, b, b, { farbe: [1.14, 1.12, 1.04] });
+    }
     if (davor) { if (da < 1) Pa.geklappt(davor.bogen, blick, davor.f, Pa.rolle(.002), { a: 1 - da }); else { Pa.bogenWeg(davor.bogen); davor = null; } } // was jetzt durchscheint, taucht nach und nach auf
   }
   for (const s of stuecke) { s.t += dt; if (s.t < 1500) Pa.stueck(s, blick, s.t / 1500); else Z.weg(s.c); } stuecke = stuecke.filter(s => s.t < 1500);
 
   // ---------- Überlage: Ringe, Schnitt, Zahlen ----------
-  O.leeren(); const s = blick.s, ort = p => [blick.x + p[0] * s, blick.y + p[1] * s], still = !lauf && !g?.f, auf = klemme(frisch / 260);
+  O.leeren(); for (const [x, y, r] of wach) O.glanz(x, y, r, .9); const s = blick.s, ort = p => [blick.x + p[0] * s, blick.y + p[1] * s], still = !lauf && !g?.f, auf = klemme(frisch / 260);
   for (const m of marken) {
     if (g?.f && G.seite(g.f, [m.x, m.y]) > -mg / s * .5) continue; if (lauf) continue; const [x, y] = ort([m.x, m.y]);
     if (m.art === 'k') O.schild(x, y, m.p.braucht, '#3d1c52', auf); else if (m.art === 'u') O.schild(x, y, m.p.nr, '#143a57', auf);

@@ -21,16 +21,17 @@ function buehne(f, malen) {
     g.setTransform(P, 0, 0, P, 0, 0); malen(g, t - t0); requestAnimationFrame(bild);
   }; requestAnimationFrame(bild);
 }
-const lage = (allein = false) => A.quer ? { x0: A.W * (allein ? .2 : .02), x1: A.W * (allein ? .84 : .56), y0: A.H * .84, y1: A.H * .97 } : { x0: 0, x1: A.W, y0: A.H * .58, y1: A.H * .595 };
+// Hochkant steht der Stapel über den Worten: Brauchen sie mehr Platz, rückt der Boden höher
+const lage = (allein = false, f = null) => A.quer ? { x0: A.W * (allein ? .2 : .02), x1: A.W * (allein ? .84 : .56), y0: A.H * .84, y1: A.H * .97 } : (y => ({ x0: 0, x1: A.W, y0: y, y1: y + A.H * .015 }))(Math.min(A.H * .58, f ? f.querySelector('.feiertext').getBoundingClientRect().top - A.H * .03 : 1e9));
 
 export function feiern(liste, danach) {
   $('morgen').hidden = true; if (!liste?.length) return danach(); const { S } = A, l = liste.slice(), f = $('feier'); let n = S.falze - l.length;
   const eins = () => {
     uhren.forEach(clearTimeout); uhren = []; if (!l.length) { f.hidden = true; return danach(); } const w = l.shift(); n++; if (n === R.MOND_FALZE && !S.ende) return finale(eins);
     const nr = n, F = B.farben(S), gross = w.art === 'land', monde = gross ? laternenzug(S) : null; let steht = false;
-    f.hidden = false; f.classList.toggle('landfest', gross); f.innerHTML = `<canvas></canvas><div class="feiertext">${gross ? '<h2>Die Große Nacht</h2>' : ''}<p class="wunsch">${gross ? `${zahl(w.ziel)} Tau auf einmal. Dieses Land blüht.` : (w.schon ? '<span class="vor">Und das ist längst geschafft: </span>' : w.sanft ? '<span class="vor">Dein Wunsch kommt dir entgegen: </span>' : '') + esc(R.WUNSCHTEXT[w.art](w.ziel))}</p><div class="dick">${R.dickeText(nr).replace(/^(.*) Lichtjahre$/, '<span class="nb">$1</span> <small>Lichtjahre</small>').replace(/\^(\d+)/, '<sup>$1</sup>')}</div><p>Falz ${nr}: ${R.vergleich(nr)}</p><button class="haupt">Weiter</button></div>`;
+    f.hidden = false; f.classList.toggle('landfest', gross); f.innerHTML = `<canvas></canvas><div class="feiertext"><h2>${gross ? 'Die Große Nacht' : w.schon ? 'Und noch ein Wunsch erfüllt' : 'Wunsch erfüllt'}</h2><p class="wunsch">${gross ? `${zahl(w.ziel)} Tau auf einmal. Dieses Land blüht.` : (w.sanft ? '<span class="vor">Er kam dir entgegen: </span>' : '') + esc(R.WUNSCHTEXT[w.art](w.ziel))}</p><div class="dick">${R.dickeText(nr).replace(/^(.*) Lichtjahre$/, '<span class="nb">$1</span> <small>Lichtjahre</small>').replace(/\^(\d+)/, '<sup>$1</sup>')}</div><p>Falz ${nr}: ${R.vergleich(nr)}</p><p class="lohn"><span class="tropfen voll"></span>20 % mehr Tau, für immer</p><button class="haupt">Weiter</button></div>`;
     buehne(f, (g, t) => {
-      if (steht === A.W + A.H * 1e4 && (!gross || A.ruhe)) return; const L = lage(); if (stapelSzene(g, A.W, A.H, F, nr, t, { ...L, ruhe: A.ruhe }).fertig) steht = A.W + A.H * 1e4;
+      if (steht === A.W + A.H * 1e4 && (!gross || A.ruhe)) return; const L = lage(false, f); if (stapelSzene(g, A.W, A.H, F, nr, t, { ...L, ruhe: A.ruhe }).fertig) steht = A.W + A.H * 1e4;
       if (gross) laternen(g, monde, F, stand(nr, 1, A.W, A.H, L), t);
     });
     if (gross) for (let i = 0; i < 12; i++) K.zunge(K.stufe(i), { v: .26, in: .5 + i * .19, x: Math.sin(i * 1.7) * .6, weich: .35, lang: 2.8 });
@@ -68,7 +69,7 @@ function schuppen(alle) {
 export function finale(danach) {
   const { S } = A, f = $('feier'), alle = S.album.slice().sort((x, y) => x.nacht - y.nacht), F = B.farben(S), { l, groesse } = schuppen(alle), bauen = Math.max(2600, Math.min(11000, alle.length * 150)), sterne = Array.from({ length: 260 }, () => [Math.random(), Math.random(), .4 + Math.random() ** 4 * 1.6, Math.random()]);
   uhren.forEach(clearTimeout); uhren = []; f.classList.add('ende'); f.classList.remove('da'); f.hidden = false; f.innerHTML = '<canvas></canvas><p class="nacht"></p><div class="feiertext"><h2></h2><p class="satz"></p><button class="haupt" hidden>Weiter</button></div>';
-  const wort = f.querySelector('.nacht'), start = A.ruhe ? 0 : DAUER + 500, los = start + 1700; let neu2 = false, gelegt = 0, klang = 0, vorn = 0, fertig = 0, da = false, muster = null, kugel = null, masse = 0, worte = [];
+  const wort = f.querySelector('.nacht'), start = A.ruhe ? 0 : DAUER + 500, los = start + 1700; let neu2 = false, gelegt = 0, klang = 0, vorn = 0, fertig = 0, da = false, muster = null, kugel = null, masse = 0, worte = [], kante = 0;
   if (!A.ruhe) { K.geraeusch('hoch', { v: .8, in: .3 }); spaeter(() => K.grosserFalz(42), 1120); }
   f.onpointerdown = () => { if (!da) vorn = 1; }; // ein Tipp legt den Rest auf einmal
   const bild = o => o.bild ||= B.miniMond(o.m, Math.round(Math.max(72, Math.min(230, groesse * masse * 2.1))));
@@ -77,7 +78,9 @@ export function finale(danach) {
   buehne(f, (g, t) => {
     const { W, H, P } = A, L = lage(true), u = A.ruhe ? 1 : klemme((t - start) / 1700), flug = sanft(u); if (da && A.ruhe && t - da > 1500 && !neu2) return; neu2 = false;
     // Erst groß in der Mitte, zum Schluss rückt er zur Seite und macht Platz für die Worte
-    const seite = fertig ? sanft(A.ruhe ? 1 : klemme((t - fertig - 1100) / 1500)) : 0, mitte = { x: W / 2, y: H * (A.quer ? .455 : .4), r: Math.min(W, H) * (A.quer ? .395 : .43) }, ziel = A.quer ? { x: W * .27, y: H * .48, r: Math.min(W * .235, H * .42) } : { x: W / 2, y: H * .31, r: Math.min(W * .42, H * .26) };
+    const seite = fertig ? sanft(A.ruhe ? 1 : klemme((t - fertig - 1100) / 1500)) : 0, mitte = { x: W / 2, y: H * (A.quer ? .455 : .4), r: Math.min(W, H) * (A.quer ? .395 : .43) }, text = A.quer || !da ? H * .61 : f.querySelector('.feiertext').getBoundingClientRect().top;
+    kante = !kante || A.ruhe ? text : kante + (text - kante) * .07; // hochkant bekommt der Mond, was die Worte übrig lassen
+    const ziel = A.quer ? { x: W * .27, y: H * .48, r: Math.min(W * .235, H * .42) } : { x: W / 2, y: kante * .508, r: Math.min(W * .42, kante * .426) };
     const mond = { x: lerp(mitte.x, ziel.x, seite), y: lerp(mitte.y, ziel.y, seite), r: lerp(mitte.r, ziel.r, seite) }, neu = Math.ceil(Math.max(mitte.r, ziel.r) * Math.min(1.6, P)); if (neu !== masse) { masse = neu; kugel = null; gelegt = 0; for (const o of l) o.bild = null; }
     // Während der Turm noch wächst, werden die Bilder vorbereitet
     const offen = l.find(o => !o.bild); if (offen) bild(offen);

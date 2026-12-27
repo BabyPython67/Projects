@@ -4,10 +4,10 @@ import { A, $, T, GROB, zahl, esc, klemme } from './kern.js';
 import { darfZurueck, geistSetzen, markenJetzt, getroffen } from './tisch.js';
 
 let fest = '', uhr = 0;
-export function sage(t, bleibt) {
+export function sage(t, bleibt, dauer = 3600) {
   const h = $('hinweis'); if (bleibt) fest = t;
   h.classList.toggle('kurz', !bleibt); streifen(h, t); clearTimeout(uhr);
-  if (!bleibt) uhr = setTimeout(() => { h.classList.remove('kurz'); streifen(h, fest); }, 3600);
+  if (!bleibt) uhr = setTimeout(() => { h.classList.remove('kurz'); if (fest.includes('"eig"')) $('ui').classList.remove('lang'); streifen(h, fest); }, dauer);
 }
 // Jeder Satz am Tisch steht auf einem Streifen Tonpapier, der genau so breit ist wie seine längste Zeile
 function streifen(h, html, auch) {
@@ -41,11 +41,11 @@ export function leiste() {
   $('w-falten').classList.toggle('an', werk === 'falten'); $('w-schneiden').classList.toggle('an', werk === 'schneiden');
   $('k-zurueck').disabled = !darfZurueck(); $('k-hoch').disabled = !da && !zeig;
   $('k-lage').classList.toggle('frei', S.nacht > 4); $('k-lage').hidden = !(da && t.tiefe && t.schnitte.length < C) || S.nacht < 5;
-  $('k-hoch').classList.toggle('ruf', da && S.nacht < 3);
+  const daneben = S.nacht === 1 && da && !getroffen(); $('k-hoch').classList.toggle('ruf', da && S.nacht < 3 && !daneben); $('k-zurueck').classList.toggle('ruf', daneben);
   $('k-hoch').textContent = zeig ? 'Zurück zum Morgen' : 'Mond aufhängen';
   $('wuensche').innerHTML = S.nacht >= 4 && !S.tag?.offen && !zeig ? R.offeneWuensche(S).slice(0, 3).map(w => laterne(w, A.H < (A.quer ? 500 : 720))).join('') : '';
   const kopf = document.querySelector('header'); kopf.className = '';
-  for (const k of ['eng', 'enger', 'engst']) if (kopf.scrollWidth > kopf.clientWidth + 1) kopf.className += ' ' + k;
+  for (const k of ['eng', 'enger', 'engst', 'winzig']) if (kopf.scrollWidth > kopf.clientWidth + 1) kopf.className += ' ' + k;
   const p = R.PAPIERE[S.papier];
   streifen($('papierzeile'), S.tag?.offen ? `<b>Mond des Tages</b>, Versuch ${S.tag.versuche + 1} von 3` : S.nacht >= 6 ? `<b>${p.name}</b>: ${p.plus}${p.minus ? (p.minus.startsWith('und') ? ' ' : ', ') + p.minus : ''}` : '');
 }
@@ -54,16 +54,16 @@ function bisher(ist, ziel) { const [a, m] = zahl(ist).split(/\s/), z = zahl(ziel
 export const laterne = (w, kurz) => `<div class="laterne${kurz ? ' kurz' : ''}" style="--voll:${Math.min(1, w.ist / w.ziel).toFixed(3)}"><i></i><span>${esc((kurz ? R.WUNSCHKURZ : R.WUNSCHTEXT)[w.art](w.ziel))}</span><b>${kurz && w.ziel >= 1000 ? `<i class="bis">bisher </i>${zahl(Math.min(w.ist, w.ziel))}` : bisher(Math.min(w.ist, w.ziel), w.ziel)}</b></div>`;
 
 // Der Einstieg: eine Sache je Nacht
-export function lehre() {
+export function lehre(daneben) {
   const { S, zeig } = A; if (zeig || !S) return; geistSetzen(null);
   const t = T(), marken = markenJetzt(), rest = R.schnitteFrei(S) - t.schnitte.length, offen = S.pflanzen.filter(p => p.art === 'b' && !p.ruht);
   if (S.tag?.offen) return sage('Überall auf der Welt heute dasselbe Land. Vier Falze, drei Schnitte.', 1);
   const fest = R.festHeute(S); if (fest) { $('ui').classList.remove('lang'); return sage(`${R.FESTE[fest].name}: ${R.FESTE[fest].kurz}`, 1); }
   if (S.nacht === 1) {
-    if (!t.falze.length) { geistSetzen({ art: 'falz', a: [offen[0].x, offen[0].y], b: [offen[1].x, offen[1].y] }); return sage('Der Mond ist ein Blatt Papier. Zieh die eine Blüte auf die andere.', 1); }
+    const knapp = 'Knapp daneben. Zieh die eine Blüte genau auf die andere.';
+    if (!t.falze.length) { geistSetzen({ art: 'falz', a: [offen[0].x, offen[0].y], b: [offen[1].x, offen[1].y] }); return sage(daneben ? knapp : 'Der Mond ist ein Blatt Papier. Zieh die eine Blüte auf die andere.', 1); }
     if (!t.schnitte.length) {
-      const m = marken.find(m => !m.zu);
-      if (m.alle.length < 2) return sage('Knapp daneben. Nimm den Falz zurück und zieh die eine Blüte genau auf die andere.', 1);
+      if (daneben) return sage(knapp, 1); const m = marken.find(m => !m.zu);
       geistSetzen({ art: 'kreis', a: [m.x, m.y] }); return sage('Jetzt liegen sie aufeinander. Schneide im Kreis um sie herum.', 1);
     }
     return sage(getroffen() ? 'Ein Schnitt, zwei Löcher. Häng deinen Mond auf.' : 'Da liegt keine Blüte. Nimm den Schnitt mit dem Pfeil zurück und kreis die beiden ein.', 1);
@@ -73,6 +73,9 @@ export function lehre() {
   if (S.nacht === 4) return sage('Jeder erfüllte Wunsch faltet das große Blatt einmal mehr. Tau gibst du oben am Tropfen aus.', 1);
   if (S.nacht === 5) return sage(!t.schnitte.length ? 'Nach einem Schnitt darfst du ein Stück aufklappen und dann weiterschneiden.' : t.tiefe && rest ? 'Tipp auf „Eine Lage auf“. Dein nächster Schnitt geht dann durch weniger Papier.' : rest ? 'Schneide weiter oder häng deinen Mond auf.' : 'Häng deinen Mond auf.', 1);
   if (S.nacht === 8) return sage(GROB ? 'Zieh das Papier mit zwei Fingern größer, wenn du genau schneiden willst.' : 'Mit dem Mausrad holst du das Papier näher heran, wenn du genau schneiden willst.', 1);
-  const bald = R.festBald(S); $('ui').classList.toggle('lang', S.land.nacht < 3);
-  sage(S.land.eig.map(e => R.EIGENHEITEN[e].name + (S.land.nacht < 3 ? ': ' + R.EIGENHEITEN[e].text : '')).join(S.land.nacht < 3 ? ' ' : ', ') + (S.land.nacht < 3 || !bald ? '' : `. ${bald === 1 ? 'Morgen' : 'In zwei Nächten'}: ${R.FESTE[S.fest.art].name}`), 1);
+  const bald = R.festBald(S), neu = S.land.nacht < 3; $('ui').classList.toggle('lang', neu);
+  sage(neu ? eigenheiten() : (S.land.eig.length ? `<button class="eig">${S.land.eig.map(e => R.EIGENHEITEN[e].name).join(', ')}</button>` : '') + (bald ? `${S.land.eig.length ? '. ' : ''}${bald === 1 ? 'Morgen' : 'In zwei Nächten'}: ${R.FESTE[S.fest.art].name}` : ''), 1);
 }
+// Die Eigenheit steht später nur noch mit Namen da. Ein Tipp darauf sagt wieder, was sie bedeutet
+const eigenheiten = () => A.S.land.eig.map(e => R.EIGENHEITEN[e].name + ': ' + R.EIGENHEITEN[e].text).join(' ');
+$('hinweis').onclick = () => { if (!$('hinweis').querySelector('.eig')) return; $('ui').classList.add('lang'); sage(eigenheiten(), 0, 3000 + 2500 * A.S.land.eig.length); };

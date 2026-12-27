@@ -4,12 +4,12 @@ import { lagen, lagenMitSeite, schnittBilder, mondRaster, runden } from './geo.j
 import { wasser } from './regeln.js';
 import { leinwand, misch, faserMuster, rgb1 } from './malen.js';
 
-export const FARBEN = [ // je Land: Himmel oben/unten, Boden, Boden hell, Wasser, zwei Blütenfarben, Licht
+export const FARBEN = [ // je Land: Himmel oben/unten, Boden, Boden hell, Wasser, zwei Blütenfarben, Licht. t: die Blüte auf dem Papier, wo die helle Farbe dort zu blass wäre
   { h: ['#0a1424', '#1d3a4a'], b: '#12302f', bh: '#2b5a4c', w: '#0d2b45', f: ['#ff8a5c', '#ffc37a'], l: '#ffe2a6' },
   { h: ['#170f26', '#43305c'], b: '#272140', bh: '#51437a', w: '#152a52', f: ['#ff6f91', '#ffd0a8'], l: '#ffe0c2' },
   { h: ['#0b1a14', '#31503a'], b: '#1c3322', bh: '#4b7046', w: '#0f3a3d', f: ['#f5d04c', '#fff0b0'], l: '#fbf3b8' },
   { h: ['#1d0f14', '#5c2f33'], b: '#38201f', bh: '#7c4a38', w: '#2a2440', f: ['#ffb03b', '#ffe2a0'], l: '#ffd58c' },
-  { h: ['#071a22', '#1f5563'], b: '#113640', bh: '#357a80', w: '#0a2540', f: ['#8fe3d0', '#e8fff4'], l: '#d8fff0' },
+  { h: ['#071a22', '#1f5563'], b: '#113640', bh: '#357a80', w: '#0a2540', f: ['#8fe3d0', '#e8fff4'], l: '#d8fff0', t: '#0f9468' },
   { h: ['#111522', '#4b5470'], b: '#2b3244', bh: '#75809a', w: '#18263f', f: ['#c9a6ff', '#f3e6ff'], l: '#eef0ff' },
   { h: ['#0a0d1c', '#2b2f6b'], b: '#1a1d47', bh: '#4a4fa0', w: '#0c1a4a', f: ['#ff9ec7', '#fff1d6'], l: '#fff4d2' },
   { h: ['#1b0a17', '#6a2c4c'], b: '#3a162c', bh: '#8c4463', w: '#1c2450', f: ['#4fd8c8', '#d8fff2'], l: '#ffdcd2' }];
