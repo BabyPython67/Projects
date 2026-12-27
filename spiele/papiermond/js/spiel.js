@@ -60,7 +60,7 @@ function gueteSetzen() { guete = faellig; faellig = 0; schaerfeSetzen(); } // im
 export function tischAuf() {
   nachtEnde(); A.modus = 'tisch'; A.verlauf = Ti.verlaufAus(T()); Ti.leeren(); $('morgen').hidden = true; $('ui').classList.remove('weg'); A.werk = T().schnitte.length || T().falze.length >= R.falzeFrei(A.S) ? 'schneiden' : 'falten';
   szenenWechsel(); Ti.einpassen(true); Ti.neuMalen(); Ti.herein(); K.geraeusch('auf', { v: .5, h: .2 }); if (A.ruhe) A.blick = { ...A.ziel }; leiste(); lehre(); neueArten(); Ti.auftaktStellen(); sichern();
-  const m = A.S.album[A.S.album.length - 1]; K.plattenspieler(m ? G.loecher(G.mondRaster(m, 96)) : null);
+  const l = A.S.album, m = l[l.length - 1], hier = l.slice(0, -1).filter(o => o.land === A.S.land.nr), loecher = o => G.loecher(G.mondRaster(o, 96)); K.stimmung(A.S.land.nr, R.festHeute(A.S)); K.phase('tisch'); K.plattenspieler(m ? loecher(m) : null, () => hier.length ? loecher(K.eins(hier)) : null);
 }
 function neueArten() { // Neues stellt sich einmal vor
   const { S } = A; if (S.tag?.offen) return; const da = new Set(S.pflanzen.map(p => p.art)); if (S.nebel.length) da.add('n'); for (const a of 'bxv') da.delete(a); const fest = R.festHeute(S);
@@ -112,10 +112,11 @@ export const spiel = {
   feiern,
   papier(p) { papierNehmen(p); Ti.einpassen(); Ti.neuMalen(); Ti.auftaktStellen(); leiste(); },
   danach() { if (A.modus === 'tisch' && !bogenOffen() && !A.zeig && $('feier').hidden) offenes(); },
-  uebernehmen(s) { A.S = s; veraltet = false; nachtEnde(); sichern(); messen(); K.stimmung(s.land.nr); weiterOderTisch(); },
+  uebernehmen(s) { A.S = s; veraltet = false; nachtEnde(); sichern(); messen(); K.lautstaerke(s.opt.ton); K.hintergrund(s.opt.hinten); K.stimmung(s.land.nr, R.festHeute(s)); weiterOderTisch(); },
   tag() { bogenZu(); if (R.tagOeffnen(A.S, R.tagName(jetzt()))) { sichern(); tischAuf(); } },
   zu() { if (spaeterNeu && A.modus === 'tisch') { spaeterNeu = false; neueArten(); } },
-  ton(v) { A.S.opt.ton = v; K.lautstaerke(v); sichern(); }
+  ton(v) { A.S.opt.ton = v; K.lautstaerke(v); sichern(); },
+  hinten(v) { A.S.opt.hinten = v; K.hintergrund(v); sichern(); }
 };
 let spaeterNeu = false;
 
@@ -135,11 +136,11 @@ function bild(t) {
 function anfang() {
   const l = D.laden(speicher); A.S = l.s || R.neuesSpiel(PRUEF && arg.get('saat') ? +arg.get('saat') : (Math.random() * 2 ** 31) | 0, jetzt()); const { S } = A;
   Z.starten(cv, !(PRUEF && arg.has('ohnegl'))); cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { Z.aufbauen(); Y.vergessen(); if (A.N) A.N.unten = A.N.strahl = null; messen(); });
-  M.faerben(S); M.faserAnlegen(); $('ui').hidden = false; $('ui').classList.add('weg'); messen(); K.lautstaerke(S.opt.ton); K.vorladen();
+  M.faerben(S); M.faserAnlegen(); $('ui').hidden = false; $('ui').classList.add('weg'); messen(); K.lautstaerke(S.opt.ton); K.hintergrund(S.opt.hinten); K.vorladen();
   if (S.nacht > 1 || S.tisch.falze.length) $('k-start').textContent = 'Weiter';
   if (l.kaputt) $('start-klein').textContent = 'Der alte Spielstand war nicht lesbar. Im Menü kannst du einen Sicherungscode einspielen.'; else if (l.gesperrt) $('start-klein').textContent = 'Dieser Browser erlaubt kein Speichern.';
   $('k-start').onclick = () => {
-    if (veraltet) return location.reload(); K.wecken(); K.lautstaerke(S.opt.ton); K.stimmung(S.land.nr); $('start').hidden = true; A.modus = 'tisch'; messen(); document.fonts?.ready.then(() => { if (A.modus === 'tisch') messen(); });
+    if (veraltet) return location.reload(); K.wecken(); K.lautstaerke(S.opt.ton); K.hintergrund(S.opt.hinten); K.stimmung(S.land.nr, R.festHeute(S)); $('start').hidden = true; A.modus = 'tisch'; messen(); document.fonts?.ready.then(() => { if (A.modus === 'tisch') messen(); });
     zurueck(); sichern(); weiterOderTisch(); try { navigator.storage?.persist?.(); } catch { /* freiwillig */ }
   };
   document.fonts?.load(`20px Schnitt`).catch(() => {}); requestAnimationFrame(bild);
@@ -157,7 +158,7 @@ if (PRUEF) window.papiermond = {
   get stand() { return A.S; }, get modus() { return A.modus; }, get marken() { return Ti.markenJetzt(); }, get blick() { return A.blick; }, get nacht() { return A.N; }, get guete() { return guete; }, set guete(g) { faellig = g; probe = 'fest'; }, A,
   get bereit() { return A.modus === 'tisch' && !Ti.laeuft() && !Ti.auftaktLaeuft() && Math.abs(A.blick.s - A.ziel.s) + Math.abs(A.blick.y - A.ziel.y) + Math.abs(A.blick.x - A.ziel.x) < 1; },
   vorspulen(n, art = 'mittel') { const { S } = A, z = R.zufall({ rng: S.nacht * 31 + 5 }); for (let i = 0; i < n; i++) nachtSpielen(S, art, z); for (const a of S.pflanzen) S.gesehen[a.art] = 1; for (const f in R.FESTE) S.gesehen['fest-' + f] = 1; S.zeit = jetzt(); sichern(); bogenZu(); $('feier').hidden = true; weiterOderTisch(); },
-  uhrVor(h) { A.versatz += h * 36e5; }, tau(n) { A.S.tau += n; leiste(); }, R, G, zahl, tagesMeister
+  uhrVor(h) { A.versatz += h * 36e5; }, tau(n) { A.S.tau += n; leiste(); }, R, G, zahl, tagesMeister, nachtklang: K.nachtstand
 };
 anfang();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

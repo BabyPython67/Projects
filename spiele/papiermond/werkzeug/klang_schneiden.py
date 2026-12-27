@@ -1,4 +1,5 @@
-"""Schneidet die Klänge für Papiermond aus den Rohaufnahmen (Quellen: klang/QUELLEN.md).
+"""Schneidet Instrument, Papier und Schere für Papiermond aus den Rohaufnahmen (Quellen: klang/QUELLEN.md).
+Die Nacht im Hintergrund schneidet nacht_schneiden.py.
 Aufruf: python klang_schneiden.py <rohordner> <ziel> [nur=muster]
 """
 import sys,os,json,re,numpy as np,soundfile as sf
@@ -20,10 +21,6 @@ def grenze(x,ziel):                       # weicher Begrenzer, höchstens 6 dB
     g=uniform_filter1d(minimum_filter1d(from_,w),w); y=x*g[:,None]; return y*min(1,ziel/np.abs(y).max())
 def laut(x,db,fenster=.4):                # lauteste Stelle (0,4 s) auf db bringen
     n=min(len(x),int(fenster*R)); c=np.cumsum(np.r_[0,(x**2).mean(1)]); e=((c[n:]-c[:-n])/n).max(); return grenze(x*10**(db/20)/np.sqrt(e+1e-15),.89)
-def lufs(x,db):
-    import pyloudnorm as pl; return grenze(x*10**((db-pl.Meter(R).integrated_loudness(x))/20),.8)
-def schleife(x,n=1.5,rd=.25):             # nahtlos: Ende gleich laut in den Anfang geblendet, 0,25 s Rand für MP3
-    k=int(n*R); a=np.linspace(0,np.pi/2,k)[:,None]; y=x[:-k].copy(); y[:k]=y[:k]*np.sin(a)+x[-k:]*np.cos(a); q=int(rd*R); return np.vstack([y[-q:],y,y[:q]])
 def schreib(z,x,kbps=64):
     x=np.clip(x,-1,1); lvl={48:.86,64:.80,80:.74,96:.70,128:.60}[kbps]
     sf.write(z,x,R,format='MP3',subtype='MPEG_LAYER_III',bitrate_mode='CONSTANT',compression_level=lvl)
@@ -64,19 +61,12 @@ def kurz(a):
     if tp: x=tief(x,tp)
     if d.endswith('.mp3'): s=anfang(x,.05); x=x[s:]
     x=laut(rand(x,.004,min(.09,len(x)/R*.35)),db,.15); return f,n,x[:,0],round(len(x)/R,2),round(20*np.log10(np.abs(x).max()),1)
-NACHT=[('wiese','grillen2.wav',64,92,180,6500),('wald','nacht1.wav',22,50,160,9000),('wind','wind2.wav',191,219,140,8000)]
-def nacht(a):
-    roh,ziel,(n,d,v,b,hp,tp)=a; x=schleife(lufs(tief(hoch(lies(f'{roh}/../wav/{d}',v,b),hp),tp),-24)); schreib(f'{ziel}/nacht-{n}.mp3',x,80); return n,len(x)/R
-def kauz(a):
-    roh,ziel,n,v,b=a; x=tief(hoch(lies(f'{roh}/../wav/eule1.wav',v,b).mean(1)[:,None],350,4),4500); return 'kauz',n,laut(rand(x,.15,.5),-24)[:,0]
 if __name__=='__main__':
     roh,ziel=sys.argv[1:3]; os.makedirs(ziel,exist_ok=True)
     with P(4) as p:
-        n=[p.submit(nacht,(roh,ziel,k)) for k in NACHT]
-        l=[p.submit(ton,t) for t in toene(roh,ziel)]+[p.submit(kurz,(roh,ziel,k)) for k in KURZ]+[p.submit(kauz,(roh,ziel,*k)) for k in ((1,8.6,11.4),(2,44.6,48))]
+        l=[p.submit(ton,t) for t in toene(roh,ziel)]+[p.submit(kurz,(roh,ziel,k)) for k in KURZ]
         saetze={}
         for i in l: r=i.result(); saetze.setdefault(r[0],[]).append((r[1],r[2]))
-        [i.result() for i in n]
     # Je Satz eine Datei: jedes Stück in einem Fach gleicher Länge, 0,1 s Stille davor
     verz={}
     for f,st in saetze.items():

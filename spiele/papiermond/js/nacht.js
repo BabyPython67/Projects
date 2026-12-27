@@ -48,7 +48,7 @@ function nachtBeginn() {
   N.dauer = N.auf.length > 30 ? 8200 : N.auf.length > 8 ? 6600 : 4600;
   N.t1 = insel ? 1000 : 60; N.t2 = N.t1 + 1700; N.t25 = N.t2 + 320; N.t3 = N.t25 + 1500; N.t4 = N.t3 + N.dauer; N.t5 = N.t4 + 900;
   N.neu = S.pflanzen.filter(p => e.neu?.includes(p.id)); N.stern = Z.wolke(new Float32Array(Array.from({ length: 220 }, () => { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()); return [Math.cos(a) * d, Math.sin(a) * d, Math.random(), Math.random()]; }).flat()));
-  nachtMasse(); A.modus = 'nacht'; K.padLaut(1.6); if (insel) K.geraeusch('auf', { v: .5 });
+  nachtMasse(); A.modus = 'nacht'; K.phase('nacht'); if (insel) K.geraeusch('auf', { v: .5 });
 }
 export function nachtEnde() { const N = A.N; if (!N) return; Z.weg(N.mond, N.insel); Z.wegT(N.licht); Z.wolkeWeg(N.stern); Z.zwischenbildWeg(N.strahl); Z.zwischenbildWeg(N.unten); A.N = null; O.leeren(); tischLeeren(); }
 
@@ -147,7 +147,7 @@ export function nachtZeichnen(dt, echt = dt) {
   while (N.stummNr < N.stumm.length && N.stumm[N.stummNr].w <= st) { const n = N.stumm[N.stummNr++]; K.zunge(n.m, { v: .13 * n.v, x: n.x, weich: .6, lang: 2.8 }); }
   N.pops = N.pops.filter(p => { p.t += dt * N.eile; const z = p.t / 1100; if (z > 1) return false; O.text(p.text, p.x, p.y - z * 34, p.g * (z < .15 ? .6 + z * 3.4 : 1.1 - .1 * Math.min(1, z * 3)), p.f || misch(F.l, '#ffffff', .3), 2.4 - z * 2.4); return true; });
   const zae = $('zaehler'); zae.hidden = t < N.t3 || !!N.zu; const wert = zahl(st >= 1 && !N.tropfen.length ? e.tau : Math.min(N.tau, e.tau)); if (zae.firstElementChild.textContent !== wert) zae.firstElementChild.textContent = wert; zae.lastElementChild.textContent = N.kette > 1 ? `Kette ${N.kette}` : '';
-  if (t > N.t5 + 350 && !N.zu) { N.zu = 1; A.modus = 'morgen'; zae.hidden = true; K.padLaut(1); morgen(); }
+  if (t > N.t5 + 350 && !N.zu) { N.zu = 1; A.modus = 'morgen'; zae.hidden = true; K.phase('morgen'); morgen(); }
 }
 function funkeln(N, x, y, n) { if (A.ruhe) return; const warm = rgb1(N.F.f[0]), hell = rgb1(misch(N.F.l, '#ffffff', .4)); for (let i = 0; i < n; i++) { const w = -Math.PI / 2 + (Math.random() - .5) * 2.7, k = 26 + Math.random() * 62; N.funken.push({ x, y, vx: Math.cos(w) * k, vy: Math.sin(w) * k, t: 0, d: .55 + Math.random() * .65, g: 7 + Math.random() * 9, f: i % 3 ? hell : warm }); } }
 const zielHoehe = () => { const r = $('zaehler').getBoundingClientRect(); return r.height ? r.top + r.height / 2 : 60; };

@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises';
 import * as G from '../js/geo.js'; import * as R from '../js/regeln.js'; import * as D from '../js/stand.js'; import { nachtSpielen, besterZug } from '../js/bot.js'; import { bauen } from '../werkzeug/fassung.mjs';
-import { gesichtVon } from '../js/gesicht.js'; import { FARBEN } from '../js/bild.js'; import { GESICHT } from '../js/ort.js'; import { TONARTEN } from '../js/klang.js';
+import { gesichtVon } from '../js/gesicht.js'; import { FARBEN } from '../js/bild.js'; import { GESICHT } from '../js/ort.js'; import { TONARTEN, plattenrunde } from '../js/klang.js'; import * as N from '../js/nachtklang.js'; import { readdir } from 'node:fs/promises';
 const nah = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 const leer = () => { const s = R.neuesSpiel(1, 0); s.pflanzen = []; s.nacht = 10; return s; };
 const mond = (falze, polys, papier = 'gold') => ({ falze, schnitte: polys.map(poly => ({ poly, tiefe: falze.length })), papier });
@@ -109,7 +109,7 @@ test('Ausbau: „danach“ auf der Karte ist genau das, was der Kauf bewirkt', (
   for (const n of [0, 3]) { const a = nacht('licht', n), b = nacht('licht', n + 1); assert.ok(Math.abs(b.tau / a.tau - R.ausbauWert(leer(), 'licht', n + 1) / R.ausbauWert(leer(), 'licht', n)) < .08, `${a.tau} -> ${b.tau}`); assert.equal(nacht('boden', n).neu, R.ausbauWert(leer(), 'boden', n)); }
 });
 test('Spielstände der ersten Fassung laden unverändert', async () => {
-  for (const alt of JSON.parse(await readFile(new URL('./alte-staende.json', import.meta.url), 'utf8'))) { const s = D.entpacken(JSON.stringify(alt)), neu = JSON.parse(D.packen(s)); for (const k in alt) assert.deepEqual(neu[k], alt[k], k); const z = D.laden({ getItem: k => k === 'papiermond.stand' ? JSON.stringify(alt) : null, setItem() {} }); assert.equal(z.s.tau, alt.tau); nachtSpielen(s, 'mittel', R.zufall({ rng: 1 })); assert.equal(s.nacht, alt.nacht + 1); }
+  for (const alt of JSON.parse(await readFile(new URL('./alte-staende.json', import.meta.url), 'utf8'))) { const s = D.entpacken(JSON.stringify(alt)), neu = JSON.parse(D.packen(s)); for (const k in alt) assert.deepEqual(k === 'opt' ? { ...neu.opt, ...alt.opt } : neu[k], k === 'opt' ? { ...alt.opt, hinten: 1 } : alt[k], k); const z = D.laden({ getItem: k => k === 'papiermond.stand' ? JSON.stringify(alt) : null, setItem() {} }); assert.equal(z.s.tau, alt.tau); nachtSpielen(s, 'mittel', R.zufall({ rng: 1 })); assert.equal(s.nacht, alt.nacht + 1); }
 });
 test('Acht Länder mit eigenem Gesicht, danach sieht keines aus wie ein früheres', () => {
   const g = Array.from({ length: 64 }, (_, i) => gesichtVon(i + 1)); for (const k of ['farbe', 'grat', 'busch', 'bluete', 'ton']) assert.equal(new Set(g.slice(0, 8).map(x => x[k])).size, 8, k);
@@ -133,6 +133,46 @@ test('Jeder Wunsch hat eine kurze Fassung, jeder Ort einen eigenen Namen', async
 test('Der Faden hält den Mond dort, wo Papier ist', () => {
   assert.deepEqual(G.haken(G.mondRaster({ falze: [], schnitte: [] })), [[0, -.99]]);
   const r = G.mondRaster({ falze: [], schnitte: [{ poly: [[-.4, -1.1], [.4, -1.1], [.4, -.3], [-.4, -.3]], tiefe: 0 }] }), h = G.haken(r); assert.equal(h.length, 2); assert.ok(h[0][0] < -.38 && h[1][0] > .38 && h.every(([x, y]) => y < -.85 && y > -1), JSON.stringify(h));
+});
+
+// ---------- Die Nacht im Hintergrund ----------
+const wuerfel = n => () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 2 ** 32; };
+// Ein AudioContext aus Papier: merkt sich nur, was wann gespielt würde
+function papierton() {
+  const param = v => ({ value: v, setValueAtTime(x) { this.value = x; }, setTargetAtTime(x) { this.value = x; }, linearRampToValueAtTime(x) { this.value = x; }, cancelScheduledValues() {} }), knoten = () => ({ gain: param(1), frequency: param(0), Q: param(0), pan: param(0), playbackRate: param(1), connect() {} }), ac = { currentTime: 0, laeufe: [], createGain: knoten, createBiquadFilter: knoten, createStereoPanner: knoten };
+  ac.createBufferSource = () => { const q = knoten(); q.start = (t, ab, l) => ac.laeufe.push(Object.assign(q, { t, ab, l, ende: q.loop ? Infinity : t + l })); q.stop = t => { q.ende = t; }; return q; }; return ac;
+}
+const sofort = m => ({ then(j) { j({ name: m.slice(6) }); return { catch() {} }; } });
+function nachtProbe({ land = 1, fest = null, min = 60, saat = 1, lade = sofort, je = () => {} }) {
+  const ac = papierton(), r = N.nachtklang({ ac, ziel: {}, hall: {}, lade, w: wuerfel(saat) }), rufe = [], boeden = []; r.protokoll = rufe; r.ort(land, fest); let n = 0;
+  for (let t = 0; t < min * 60; t += .4) { ac.currentTime = t; for (const q of ac.laeufe) if (q.ende < t && !q.aus) { q.aus = 1; q.onended?.(); } const s = t % 110; r.phase(s < 72 ? 'tisch' : s < 86 ? 'nacht' : 'morgen'); if (n++ % 30 === 0) r.beruehrt(); r.takt(); const { boden, still } = r.stand; if (boden && boeden.at(-1)?.boden !== boden) boeden.push({ boden, t, still: 0 }); if (still) boeden.at(-1).still += .4; je(t, r, ac); }
+  return { ac, r, rufe, boeden };
+}
+test('Nachtklang: jede Aufnahme liegt im Ordner und steht mit Quelle und Lizenz im Verzeichnis', async () => {
+  const da = (await readdir(new URL('../klang/nacht/', import.meta.url))).map(f => f.replace('.mp3', '')).sort(), quellen = await readFile(new URL('../klang/QUELLEN.md', import.meta.url), 'utf8'), soll = [...Object.keys(N.BODEN), ...Object.keys(N.RUFE)].sort(); assert.deepEqual(da, soll); for (const n of soll) assert.match(quellen, new RegExp('`nacht/' + n + '\\.mp3`.*(Public Domain|CC0)'), n);
+  const genutzt = new Set(); for (let l = 1; l <= 24; l++) for (const f of [null, 'regen', 'sturm', 'nord', 'voll', 'kranich', 'stern']) { const o = N.ortFuer(l, f); for (const k of [...Object.keys(o.boden), ...o.dazu, ...o.morgen]) { assert.ok(N.BODEN[k], k); genutzt.add(k); } for (const k of Object.keys(o.rufe)) { assert.ok(N.RUFE[k], k); genutzt.add(k); } } assert.deepEqual([...genutzt].sort(), soll);
+  assert.equal(new Set(Array.from({ length: 24 }, (_, i) => { const o = N.ortFuer(i + 1); return JSON.stringify([o.boden, o.dazu, o.rufe]); })).size, 24);
+});
+test('Nachtklang: eine Stunde an jedem Ort, nichts wiederholt sich gleich, nichts wird lauter als früher', () => {
+  for (let land = 1; land <= 8; land++) {
+    let viele = 0, speicher = 0; const { rufe, boeden } = nachtProbe({ land, saat: land * 77, je(t, r) { viele = Math.max(viele, r.stimmen.size); speicher = Math.max(speicher, Object.keys(r.puffer).filter(k => N.BODEN[k]).length); assert.ok(r.stand.soll <= .3 * 1.15 + 1e-9); } });
+    assert.ok(boeden.length > 35 && boeden.length < 95, `Land ${land}: ${boeden.length} Abschnitte`); for (let i = 1; i < boeden.length; i++) assert.notEqual(boeden[i].boden, boeden[i - 1].boden); assert.ok(new Set(boeden.map(b => b.boden)).size >= 3);
+    const still = boeden.reduce((s, b) => s + b.still, 0) / 3600; assert.ok(still > .05 && still < .3, `Land ${land}: still ${still}`); assert.ok(viele <= 6 && speicher <= 6, `${viele} Stimmen, ${speicher} im Speicher`);
+    assert.ok(rufe.length > 60 && rufe.length < 330, `Land ${land}: ${rufe.length} Rufe`); const letzte = {}; for (const q of rufe) { assert.notEqual(q.nr, letzte[q.art], q.art); letzte[q.art] = q.nr; } const arten = rufe.map(q => q.art).filter((a, i, l) => a !== l[i - 1]); assert.ok(new Set(arten).size >= 2 && arten.length > 25, `Land ${land}: ${arten.length}`);
+  }
+});
+test('Nachtklang: bei Regen und Sturm ruft kein Tier, in der Kranichnacht kommen Kraniche', () => {
+  assert.equal(nachtProbe({ fest: 'regen', min: 20 }).rufe.length, 0); assert.deepEqual([...new Set(nachtProbe({ land: 3, fest: 'sturm', min: 20 }).rufe.map(q => q.art))], ['boe']);
+  const k = nachtProbe({ land: 2, fest: 'kranich', min: 6 }).rufe; assert.ok(k.length >= 3 && k.every(q => q.art === 'kraniche') && k[0].t < 8, JSON.stringify(k));
+});
+test('Nachtklang: ohne Netz bleibt es still, fehlt nur eine Aufnahme, spielen die anderen, und Aus heißt aus', () => {
+  const kaputt = { then(j, f) { f(Error('kein Netz')); return { catch() {} }; } }, p = nachtProbe({ min: 5, lade: () => kaputt }); assert.equal(p.ac.laeufe.length, 0);
+  const q = nachtProbe({ min: 12, lade: m => m === 'nacht/wiese' ? kaputt : sofort(m) }); assert.ok(q.boeden.length > 5 && q.boeden.every(b => b.boden !== 'wiese'));
+  q.r.grund(0); const n = q.ac.laeufe.length, t = q.ac.currentTime; for (let i = 0; i < 300; i++) { q.ac.currentTime += .4; q.r.takt(); } assert.equal(q.ac.laeufe.length, n); assert.ok(q.ac.laeufe.every(l => l.ende <= Math.max(t + 1, l.loop ? 0 : l.t + l.l))); q.r.grund(1); q.r.takt(); q.r.takt(); assert.equal(q.ac.laeufe.slice(n).filter(l => l.loop).length, 1);
+});
+test('Der Mond von gestern spielt erst sein Lied und wird dann seltener, leiser und anders', () => {
+  const noten = Array.from({ length: 12 }, (_, i) => ({ w: i / 12, m: 60 + i, x: 0, y: 0, v: 1 })), w = wuerfel(5), l = Array.from({ length: 40 }, (_, k) => plattenrunde(noten, k, () => noten.slice(0, 5), w)); assert.equal(l[0].noten, noten); assert.equal(new Set(l.slice(1).map(r => r.wie)).size, 4);
+  for (const [k, r] of l.entries()) { assert.ok(r.noten.length && r.noten.every((n, i, a) => n.w >= 0 && n.w <= 1 && (!i || n.w >= a[i - 1].w)), 'Reihenfolge ' + k); if (k) assert.ok(r.pause >= 20 && r.v < l[0].v && r.dauer > 22); }
 });
 
 // ---------- Besondere Nächte und Mitgebrachtes ----------

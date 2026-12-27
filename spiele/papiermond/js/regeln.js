@@ -78,7 +78,7 @@ export function neuesSpiel(seed = 1, jetzt = 0) {
     pflanzen: [], nebel: [], wunsch: [], wunschNr: 0,
     papier: 'schreib', angebot: [], tisch: { falze: [], schnitte: [], tiefe: 0, frei: 0 },
     letzte: { tau: 0, falze: [] }, album: [], gesehen: {}, best: { kette: 0, tau: 0 },
-    tag: null, ende: 0, wahl: null, erbe: {}, fest: null, opt: { ton: 1, ruhe: 0 }, sicher: 0
+    tag: null, ende: 0, wahl: null, erbe: {}, fest: null, opt: { ton: 1, hinten: 1, ruhe: 0 }, sicher: 0
   };
   s.pflanzen.push(pflanze(s, 'b', -.42, .14), pflanze(s, 'b', .38, -.12));
   return s;
