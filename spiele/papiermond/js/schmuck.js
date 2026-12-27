@@ -1,7 +1,7 @@
 // Gezeichnetes für die Karten: der Querschnitt durchs Land, Tonpapier, Bögen, Blattturm.
 import * as R from './regeln.js';
 import * as B from './bild.js';
-import { runden } from './geo.js';
+import { runden, lagen } from './geo.js';
 import { faserBild, leinwand, misch, rauschen, faserMuster } from './malen.js';
 import { pflanzenBild } from './pflanzen.js';
 import { nebelBild } from './ort.js';
@@ -67,8 +67,8 @@ export function turm(c, s) {
 }
 
 // ---------- Form eines Schnitts, wie sie am Morgen aufleuchtet ----------
-export function schnittForm(poly) {
-  const p = runden(poly).map(q => [Math.max(-1.15, Math.min(1.15, q[0])), Math.max(-1.15, Math.min(1.15, q[1]))]), x = p.map(q => q[0]), y = p.map(q => q[1]), x0 = Math.min(...x), y0 = Math.min(...y), g = Math.max(Math.max(...x) - x0, Math.max(...y) - y0, .01), ox = (g - (Math.max(...x) - x0)) / 2, oy = (g - (Math.max(...y) - y0)) / 2;
+export function schnittForm({ poly, tiefe }, falze) { // Was weit über den Stapel hinausragt, wird abgeschnitten. Der Stapel kann nach dem Falten irgendwo liegen
+  const e = lagen(falze, tiefe).flat(), rand = k => [Math.min(...e.map(q => q[k])) - .15, Math.max(...e.map(q => q[k])) + .15], [xa, xb] = rand(0), [ya, yb] = rand(1), p = runden(poly).map(q => [Math.max(xa, Math.min(xb, q[0])), Math.max(ya, Math.min(yb, q[1]))]), x = p.map(q => q[0]), y = p.map(q => q[1]), x0 = Math.min(...x), y0 = Math.min(...y), g = Math.max(Math.max(...x) - x0, Math.max(...y) - y0, .01), ox = (g - (Math.max(...x) - x0)) / 2, oy = (g - (Math.max(...y) - y0)) / 2;
   return `<svg class="form" viewBox="-6 -6 112 112" aria-hidden="true"><path d="M${p.map(q => `${((q[0] - x0 + ox) / g * 100).toFixed(1)} ${((q[1] - y0 + oy) / g * 100).toFixed(1)}`).join('L')}Z"/></svg>`;
 }
 // Die Werkzeuge, die man in jedes Land mitnimmt, als kleine Papierbilder auf hellem Bogen

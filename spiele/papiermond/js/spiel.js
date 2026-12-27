@@ -12,7 +12,7 @@ import { nachtSpielen } from './bot.js';
 import { leinwand } from './malen.js';
 import { A, $, T, PRUEF, arg, jetzt, zahl } from './kern.js';
 import { bogenAuf, bogenZu, bogenOffen, einrichten as bogenEinrichten } from './boegen.js';
-import { sage, leiste, lehre } from './leiste.js';
+import { sage, leiste, lehre, streifenNeu } from './leiste.js';
 import * as Ti from './tisch.js';
 import { hochMitIhm, nachtZeichnen, nachtMasse, nachtEnde, platzImBild } from './nacht.js';
 import { umziehen, umzugZeichnen } from './umzug.js';
@@ -43,7 +43,7 @@ const feldMass = () => { const r = $('feld').getBoundingClientRect(); return { x
 if (window.ResizeObserver) new ResizeObserver(() => { const r = feldMass(), f = A.feld; if (A.modus === 'tisch' && f && innerWidth === A.W && r.w && Math.abs(r.h - f.h) + Math.abs(r.y - f.y) + Math.abs(r.w - f.w) > 1) Ti.feldNeu(r); }).observe($('feld'));
 function messen() {
   A.W = innerWidth; A.H = innerHeight; A.P = Math.min(2, devicePixelRatio || 1); A.quer = A.W > A.H * 1.05; schaerfeSetzen(); O.groesse();
-  A.feld = feldMass();
+  streifenNeu(); A.feld = feldMass();
   szenenWechsel(); if (A.modus === 'start') return startBauen(); if (A.N) { nachtMasse(); platzSuchen(true); } Ti.einpassen(true); Ti.neuMalen();
 }
 function schaerfeSetzen() { Z.groesse(A.W, A.H, Math.max(PRUEF ? .2 : .6, A.P * guete)); A.dreck = true; }

@@ -19,6 +19,7 @@ html,body{height:100%;overflow:hidden;background:var(--nacht);color:var(--hell);
 canvas#bild,canvas#ueber{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}canvas#ueber{pointer-events:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;min-height:44px;padding:0}
 button:focus-visible,textarea:focus-visible{outline:3px solid var(--licht);outline-offset:2px}
+:is(.wert,.rund,.wz,.neben):focus-visible{outline-offset:-7px}:is(.haupt,.wahl,.wz.an):focus-visible{outline-color:#7a2d14;outline-offset:-7px}/* der Papierrand schneidet alles ab, was außen liegt */
 button:disabled{cursor:default}
 svg{width:24px;height:24px;fill:currentColor;flex:none}svg .l{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 b,strong{font-weight:700}
@@ -46,8 +47,9 @@ header{grid-area:k;display:flex;gap:8px;align-items:center;min-width:0}
 #tau-punkt{width:10px;height:10px;border-radius:50%;background:var(--licht);box-shadow:0 0 0 4px color-mix(in srgb,var(--licht) 30%,#0000);margin-left:3px}
 .rund{width:48px;height:48px;display:grid;place-items:center;flex:none}.rund svg{color:var(--licht)}
 .rund:disabled{opacity:.4}
-header.eng{gap:5px}header.eng .wert{font-size:20px;padding:2px 9px 0 7px;gap:5px}header.enger .wert{font-size:18px;padding:2px 9px 0 7px;gap:4px}header.enger .tropfen{width:16px;height:18px}header.enger .stapel{width:15px}header.enger #tau-punkt{position:absolute;right:3px;top:6px;width:8px;height:8px;margin:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--licht) 30%,var(--karte))}header.enger .rund{width:44px}
-#hinweis{grid-area:h;text-align:center;font-size:var(--t3);line-height:1.28;padding:12px 6px 4px;min-height:66px;text-wrap:balance;text-shadow:0 1px 3px #000c,0 0 18px #000c;max-width:32em;justify-self:center}
+header.eng{gap:5px}header.eng .wert{font-size:20px;padding:2px 9px 0 7px;gap:5px}header.enger .wert{font-size:18px;padding:2px 9px 0 7px;gap:4px}header.enger .tropfen{width:16px;height:18px}header.enger .stapel{width:15px}header.enger #tau-punkt{position:absolute;right:3px;top:6px;width:8px;height:8px;margin:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--licht) 30%,var(--karte))}header.enger .rund{width:44px}header.engst{gap:4px}header.engst .stapel{display:none}
+#hinweis{grid-area:h;text-align:center;font-size:var(--t3);line-height:1.28;padding:8px 0 2px;min-height:66px;text-wrap:balance;max-width:34em;justify-self:center}
+#hinweis span,#papierzeile span{display:inline-block;max-width:100%;padding:6px 16px 5px;background:var(--faser),color-mix(in srgb,var(--karte) 88%,#0000);clip-path:var(--kante)}#papierzeile span{padding:3px 9px 2px;margin:0 -7px;max-width:calc(100% + 14px)}:is(#hinweis,#papierzeile) span:empty{display:none}
 #hinweis.kurz{color:var(--licht)}
 #feld{grid-area:f;min-height:0}
 footer{grid-area:l;display:grid;gap:9px;justify-items:center;min-width:0;grid-template-columns:minmax(0,1fr)}
@@ -62,17 +64,18 @@ footer{grid-area:l;display:grid;gap:9px;justify-items:center;min-width:0;grid-te
 .laterne{display:grid;grid-template-columns:19px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:var(--t1);line-height:1.25}
 .laterne>i{width:19px;height:24px;background:linear-gradient(to top,var(--licht) calc(var(--voll)*88%),color-mix(in srgb,var(--licht) 26%,var(--karte)) 0);-webkit-mask:var(--laterne) center/contain no-repeat;mask:var(--laterne) center/contain no-repeat}
 .laterne b{color:var(--licht);white-space:nowrap;font-variant-numeric:tabular-nums}.laterne.kurz{align-items:center}.laterne.kurz span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.laterne .bis{display:inline;font-style:normal;background:none;-webkit-mask:none;mask:none}@media (max-width:380px),(min-aspect-ratio:1/1) and (max-width:780px){.laterne .bis,#k-lage span{display:none}}
-#papierzeile{font-size:var(--t1);color:var(--leise);text-align:center;text-wrap:balance;min-height:21px;text-shadow:0 1px 3px #000c}#papierzeile b{color:var(--licht)}
+#papierzeile{font-size:var(--t1);color:var(--leise);text-align:center;text-wrap:balance;min-height:26px}#papierzeile b{color:var(--licht)}
 
 #zuege .haupt{padding:2px 10px 0;min-width:0;font-size:22px}#zuege .neben{padding:2px 12px 0;font-size:19px}#zuege .neben~.haupt{font-size:21px;padding:2px 6px 0}
 
 /* ---------- Nacht ---------- */
 #zaehler{position:fixed;left:0;right:0;top:calc(12px + var(--o));text-align:center;pointer-events:none;color:var(--licht);text-shadow:0 2px 0 #0006,0 0 26px color-mix(in srgb,var(--licht) 50%,#0000)}
+#zaehler>*{-webkit-text-stroke:.17em var(--nacht);paint-order:stroke fill;stroke-linejoin:round}
 #zaehler b{font-size:54px;line-height:1;display:block;font-weight:400}#zaehler span{font-size:22px;color:var(--warm)}
 
 /* ---------- Karten ---------- */
 #morgen,#bogen{background:var(--faser),linear-gradient(178deg,var(--karte2),var(--karte) 38%);color:var(--hell);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--licht) 34%,#0000),0 0 0 1px var(--karte3),5px 7px 0 -1px var(--karte3),9px 13px 0 -3px color-mix(in srgb,var(--karte2) 70%,#000),0 26px 60px #000c;border-radius:3px}
-#morgen{position:fixed;z-index:3;left:calc(10px + var(--l));right:calc(14px + var(--r));bottom:calc(18px + var(--u));padding:16px 16px 14px;max-height:72%;display:flex;flex-direction:column;animation:aufklappen .5s var(--takt);transform-origin:50% 100%}
+#morgen{position:fixed;z-index:3;left:calc(10px + var(--l));right:calc(14px + var(--r));bottom:calc(18px + var(--u));padding:16px 16px 14px;max-height:72%;display:flex;flex-direction:column;animation:aufklappen .5s .28s var(--takt) backwards;transform-origin:50% 100%}/* erst rückt das Land zur Seite, dann kommt die Karte */
 @keyframes aufklappen{from{transform:perspective(1100px) rotateX(-58deg);opacity:0}60%{opacity:1}}
 h2{font-size:32px;line-height:1.05;text-wrap:balance}h3{font-size:23px;line-height:1.1;margin:18px 0 8px}
 .lauf{overflow:auto;min-height:90px;margin:0 -16px;padding:0 16px;flex:0 1 auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.lauf.mehr{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0000);mask-image:linear-gradient(#000 calc(100% - 34px),#0000)}#papierwahl,#m-knoepfe{flex:none}#morgen h3{margin:12px 0 8px}
@@ -89,7 +92,7 @@ h2{font-size:32px;line-height:1.05;text-wrap:balance}h3{font-size:23px;line-heig
 .viele .zeile{grid-template-columns:26px minmax(0,1fr) auto;gap:8px;min-height:32px}.viele .mondlein{width:22px;height:22px;margin:0 2px}.viele .blaettlein{width:19px;height:21px;margin:0 4px 0 3px}.viele .zeile>b{font-size:19px}.viele .form{width:26px;height:26px}
 @container (max-width:340px){.viele .zeile,.viele .zeile.mal.mit{grid-template-columns:21px minmax(0,1fr) auto;gap:7px}#morgen .viele :is(.form,.mondlein,.blaettlein){width:19px;height:19px;margin:0 1px}.viele .zeile:not(.mal)>span{white-space:nowrap}#morgen .viele .zeile>b{font-size:17px}.viele .bl{width:14px;height:14px;margin-left:3px}}
 /* Kleines Handy: dichter gesetzt */
-#morgen.knapp .viele .zeile{min-height:26px}#morgen.knapp .viele .mal>span{font-size:16px;white-space:nowrap}#morgen.knapp .rat{margin-top:3px}#morgen.knapp .hinweis{display:none}#morgen.knapp h3{margin:5px 0 3px}#morgen.knapp .ertrag b{font-size:40px}#morgen.knapp .pap{min-height:80px;font-size:14px;line-height:1.14}
+#morgen.knapp .viele .zeile{min-height:26px}#morgen.knapp .viele .mal>span{font-size:16px;white-space:nowrap}#morgen.knapp .rat{margin-top:3px}#morgen.knapp .hinweis{display:none}#morgen.knapp h3{margin:5px 0 3px}#morgen.knapp .ertrag b{font-size:40px}#morgen.knapp .pap{min-height:80px;font-size:14px;line-height:1.12;padding-block:7px 5px;gap:3px}#morgen.knapp #papierwahl>p,#morgen.knapp .rat{line-height:1.18}
 .form{width:34px;height:34px;overflow:visible}.form path{fill:color-mix(in srgb,var(--licht) 24%,var(--karte));stroke:color-mix(in srgb,var(--licht) 50%,var(--karte));stroke-width:3;stroke-linejoin:round;transition:fill .3s}.da .form path,.fertig .form path{fill:#fff6de;stroke:var(--licht);filter:drop-shadow(0 0 7px var(--licht))}.leer .form path{fill:color-mix(in srgb,var(--licht) 30%,var(--karte))!important;filter:none!important}
 .mondlein{width:28px;height:28px;margin:0 3px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fffaf0,var(--licht) calc(30% + var(--hell)*40%),var(--warm));box-shadow:0 0 calc(3px + var(--hell)*16px) var(--licht);--hell:.5}
 .blaettlein{width:24px;height:26px;margin:0 5px;background:linear-gradient(135deg,#0000 7px,#f6ead0 7px 60%,#dcc99c);clip-path:polygon(30% 0,100% 0,100% 100%,0 100%,0 28%)}
@@ -97,7 +100,7 @@ h2{font-size:32px;line-height:1.05;text-wrap:balance}h3{font-size:23px;line-heig
 .reihe{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.reihe .neben{flex:1 1 auto;background:var(--faser),color-mix(in srgb,var(--karte2) 72%,var(--dunst))}
 .gut{color:var(--gruen)}.schlecht{color:var(--rot)}
 /* Viel zu erzählen: dichter gesetzt, dann höher */
-#morgen.eng{padding-top:12px}.eng .ertrag b{font-size:52px}.eng .rechnung{margin-top:4px;gap:0 12px}.eng .zeile{min-height:32px}.eng .zeile>b{font-size:20px}.eng .form{width:27px;height:27px}.eng .mondlein{width:23px;height:23px;margin:0 5px}.eng .blaettlein{width:20px;height:22px;margin:0 7px}.eng .zeile em{display:inline;margin-left:7px}.eng .viele .zeile em{display:block;margin:0}.eng .rat{margin-top:6px;line-height:1.28}#morgen.eng h3{margin:9px 0 5px}.eng .pap{min-height:96px;padding-top:10px}.eng .reihe{margin-top:10px}
+#morgen.eng{padding-top:12px}.eng .ertrag b{font-size:52px}.eng .rechnung{margin-top:4px;gap:0 12px}.eng .zeile{min-height:32px}.eng .zeile>b{font-size:20px}.eng .form{width:27px;height:27px}.eng .mondlein{width:23px;height:23px;margin:0 5px}.eng .blaettlein{width:20px;height:22px;margin:0 7px}.eng .zeile em{display:inline;margin-left:7px}.eng .viele .zeile em{display:block;margin:0}.eng .rat{margin-top:6px;line-height:1.28}#morgen.eng h3{margin:9px 0 5px}.eng .pap{min-height:92px;padding:9px 8px 7px 9px;line-height:1.14;gap:4px}.eng .reihe{margin-top:10px}
 #morgen.hoch{max-height:86%}
 
 /* Drei echte Bögen: das einzige helle Papier auf dunklem Grund */
@@ -151,7 +154,7 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
 
 /* ---------- Wunsch erfüllt, Ende ---------- */
 #feier{position:fixed;inset:0;z-index:4;background:var(--nacht);animation:blende .4s;overflow:hidden}#feier canvas{position:absolute;inset:0;width:100%;height:100%}
-.feiertext{position:absolute;left:0;right:0;top:61%;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:clamp(4px,1.2vh,12px);padding:6px calc(24px + var(--r)) calc(16px + var(--u)) calc(24px + var(--l));color:var(--hell);overflow:auto;isolation:isolate}
+.feiertext{position:absolute;left:0;right:0;top:61%;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:clamp(4px,1.2vh,12px);padding:6px calc(24px + var(--r)) calc(16px + var(--u)) calc(24px + var(--l));color:var(--hell);overflow:auto;isolation:isolate}#feier:not(.ende) .feiertext{animation:blende .4s .32s backwards}.reise{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px;width:min(100%,440px);margin:4px 0}.reise figure{display:grid;gap:6px;justify-items:center}#feier .reise canvas{position:static;width:min(100%,11vh,110px);height:auto;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--licht) 40%,#0000))}.reise figcaption{font-size:var(--t1);line-height:1.25;color:var(--leise)}.reise b{display:block;color:var(--licht);font-weight:400}
 #feier h2{font-size:clamp(32px,8.4vw,54px)}#feier.landfest h2{color:var(--licht);animation:legen .6s .3s var(--takt) backwards}#feier.landfest .dick{font-size:clamp(40px,min(11vw,8vh),84px)}#feier p{font-size:var(--t3);max-width:26em;text-wrap:balance}#feier .dick{font:400 clamp(52px,min(15vw,11vh),110px)/1 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;text-shadow:0 0 40px color-mix(in srgb,var(--licht) 45%,#0000);animation:legen .5s 1.2s var(--takt) backwards}#feier .dick:has(small){white-space:normal;line-height:.9}#feier .dick small{font-size:.46em;line-height:1}#feier .dick sup{font-size:.55em;line-height:0;margin-left:.04em}#feier .dick+p{animation:blende .5s 1.5s backwards}#feier .nacht{position:absolute;left:50%;bottom:calc(5vh + var(--u));translate:-50%;padding:4px 26px 2px;font:400 clamp(30px,5vw,52px)/1.15 Schnitt,Averia,serif;color:var(--licht);white-space:nowrap;background:var(--faser),#0f1a33;clip-path:var(--kante);transition:opacity .6s;max-width:none}#feier .nacht.weg{opacity:0}#feier .nacht:empty{display:none}
 #feier .haupt{flex:none;margin-top:clamp(4px,1.4vh,14px);min-width:180px}#feier.da .feiertext>*{animation:blende .9s backwards}#feier.ende{background:#02040b}
 
@@ -168,7 +171,7 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
   .feiertext{left:auto;right:calc(3.5vw + var(--r));top:50%;bottom:auto;translate:0 -50%;width:min(39vw,480px);max-height:94%;padding:clamp(14px,3.4vh,34px) clamp(16px,2.6vw,34px) clamp(16px,3.6vh,34px)}#feier:not(.ende) .feiertext{background:var(--faser),linear-gradient(178deg,var(--karte2),var(--karte) 38%);clip-path:polygon(0 1.5%,34% 0,67% 1.2%,98.6% 0,100% 4%,99.2% 52%,100% 97%,61% 100%,30% 98.8%,1% 100%,0 60%)}
   #ui{grid-template:"k k" auto "f h" auto "f l" 1fr / 1fr clamp(236px,28vw,350px);column-gap:18px}
   #feld{grid-row:2/4}
-  #hinweis{text-align:left;justify-self:stretch;text-wrap:pretty;align-self:start;min-height:84px;padding-top:18px}
+  #hinweis{text-align:left;justify-self:stretch;text-wrap:pretty;align-self:start;min-height:84px;padding-top:12px}
   footer{align-self:end;justify-items:stretch;gap:12px}
   #werkzeug,#zuege,#wuensche{width:100%}#zuege{flex-wrap:wrap}#zuege .neben{flex:1 0 100%;order:2}#zuege .haupt{flex:1 1 60%}
   #papierzeile{text-align:left;order:1}#werkzeug{order:2}#zuege{order:3}#k-lage.frei[hidden]{display:block!important;visibility:hidden} /* ihr Platz bleibt frei, damit beim Schneiden kein Knopf wegrückt */
@@ -177,9 +180,10 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
   @keyframes aufschlagen{from{transform:perspective(1300px) rotateY(-54deg);opacity:0}60%{opacity:1}}
   #decke{place-items:center}
   #zaehler{left:62%;top:32%}#zaehler b{font-size:clamp(50px,7vw,96px)}#zaehler span{font-size:clamp(20px,2.4vw,32px)}
-  #start{place-items:center;padding:20px 5vw 20px 52%;background:linear-gradient(90deg,#0000 34%,color-mix(in srgb,var(--nacht) 78%,#0000) 62%)}#start h1{font-size:min(9vw,170px)}
+  #start{place-items:center;padding:20px 5vw 20px 52%;background:linear-gradient(90deg,#0000 47%,color-mix(in srgb,var(--nacht) 78%,#0000) 68%)}#start h1{font-size:min(9vw,170px)}
 }
 @media (min-aspect-ratio:1/1) and (max-height:500px){
+  .neuland .ausblick canvas{width:auto;height:max(120px,calc(100vh - 262px));margin:0 auto 6px}.neuland .mitte{font-size:var(--t1);line-height:1.3;margin-bottom:6px}
   :root{--t1:13.500px;--t2:16px;--t3:17px}
   #ui{grid-template-columns:1fr clamp(258px,44vw,340px)} /* das Blatt ist hier so hoch wie der Schirm und braucht nicht mehr Breite */
   #hinweis{font-size:15px;min-height:0;padding:3px 0 0;line-height:1.2}#ui.lang #wuensche{display:none}footer{gap:6px}#ui{padding-top:calc(4px + var(--o))}
@@ -196,7 +200,7 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
 @media (min-aspect-ratio:1/1) and (max-height:500px) and (max-width:720px){#morgen:has(.pap){column-gap:14px}#morgen .ertrag b{font-size:34px}#morgen .zeile{grid-template-columns:20px minmax(0,1fr) auto;font-size:15px}#morgen :is(.form,.mondlein,.blaettlein){width:20px;height:20px;margin:0}#morgen .pap{font-size:13px;line-height:1.1;padding:5px 18px 4px 9px}#morgen .pap b{font-size:17px}#papierwahl{overflow:auto;scrollbar-width:none}#morgen .papiere{gap:5px}#morgen .rat{font-size:15px}}
 @media (max-aspect-ratio:1/1) and (max-height:719px){#hinweis{min-height:46px;padding:8px 4px 2px;font-size:17px}footer{gap:7px}.wz{min-height:52px}#zuege :is(.haupt,.neben){min-height:50px}#wuensche{padding:8px 12px 7px}.laterne i{height:20px}#papierzeile{font-size:14px;line-height:1.25;min-height:18px}}
 @media (max-aspect-ratio:1/1) and (max-height:600px){#wuensche{display:none}#hinweis{font-size:16px;min-height:44px;padding:7px 4px 2px}footer{gap:6px}#papierzeile{font-size:13px;min-height:17px}.wz{min-height:50px}#zuege :is(.haupt,.neben){min-height:46px}}
-@media (max-width:340px){header .wert{font-size:18px;padding:2px 9px 0 6px;gap:4px}header .rund{width:44px;height:44px}#morgen .reihe .neben{font-size:16px;padding:2px 4px 0}#morgen .reihe{gap:6px}}
+@media (max-width:340px){.reise{gap:4px;width:calc(100% + 36px)}header .wert{font-size:18px;padding:2px 9px 0 6px;gap:4px}header .rund{width:44px;height:44px}#morgen .reihe .neben{font-size:16px;padding:2px 4px 0}#morgen .reihe{gap:6px}}
 @media (max-width:380px){header{gap:5px}.wert{font-size:21px;gap:6px;padding:2px 11px 0 8px}.neben{padding:2px 11px 0;font-size:18px}.haupt{padding:2px 12px 0;font-size:21px}.papiere{gap:7px}.pap{padding:10px 7px;font-size:14px}.pap b{font-size:18px}.quer .kauf{padding-left:114px;padding-right:12px;gap:1px 8px}.quer .preis{min-width:64px;padding:11px 7px 9px;font-size:20px}.zeile{gap:8px}#morgen{padding:14px 12px 12px}}
 @media (min-width:700px) and (min-height:600px){
   :root{--t1:17px;--t2:20px;--t3:24px}
@@ -207,5 +211,5 @@ textarea{width:100%;height:96px;font:13px/1.35 ui-monospace,Menlo,monospace;back
 @media (min-width:700px) and (max-aspect-ratio:1/1){#morgen{left:50%;right:auto;width:min(640px,calc(100% - 28px));margin-left:max(-320px,calc(-50vw + 12px));bottom:calc(30px + var(--u))}#decke{place-items:center}}
 @media (min-width:700px) and (min-height:600px) and (min-aspect-ratio:1/1){#werkzeug,#zuege,#wuensche{width:100%}.wz{font-size:clamp(19px,1.85vw,25px);column-gap:7px;padding:6px 9px 7px}.wz svg{width:28px;height:28px}#zaehler b{font-size:clamp(76px,8vw,120px)}.pap{padding:14px 10px}.pap b{font-size:23px}.pap{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
-@media (max-height:700px) and (orientation:portrait){.feiertext{gap:4px;padding-bottom:calc(10px + var(--u))}#feier .haupt{margin-top:5px}}
-@media (max-height:600px) and (orientation:portrait){#feier .dick{font-size:42px}#feier p{font-size:var(--t2);line-height:1.25}.feiertext{gap:3px;padding-bottom:calc(8px + var(--u))}#feier .haupt{min-height:44px;margin-top:3px;padding-block:8px}.feiertext .vor{display:none}}
+@media (max-height:700px) and (orientation:portrait){.reise{margin:0}#feier .reise canvas{width:54px}#feier .reise figure{gap:3px}.reise+.satz{font-size:var(--t2)!important;line-height:1.3}.feiertext{gap:4px;padding-bottom:calc(10px + var(--u))}#feier .haupt{margin-top:5px}}
+@media (max-height:600px) and (orientation:portrait){#feier .dick{font-size:42px}#feier p{font-size:var(--t2);line-height:1.25}.feiertext{gap:3px;padding-bottom:calc(8px + var(--u))}#feier .haupt{min-height:44px;margin-top:3px;padding-block:8px}.feiertext .vor,.reise+.satz{display:none}#feier .reise canvas{width:48px}}

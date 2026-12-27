@@ -68,14 +68,14 @@ function schuppen(alle) {
 export function finale(danach) {
   const { S } = A, f = $('feier'), alle = S.album.slice().sort((x, y) => x.nacht - y.nacht), F = B.farben(S), { l, groesse } = schuppen(alle), bauen = Math.max(2600, Math.min(11000, alle.length * 150)), sterne = Array.from({ length: 260 }, () => [Math.random(), Math.random(), .4 + Math.random() ** 4 * 1.6, Math.random()]);
   uhren.forEach(clearTimeout); uhren = []; f.classList.add('ende'); f.classList.remove('da'); f.hidden = false; f.innerHTML = '<canvas></canvas><p class="nacht"></p><div class="feiertext"><h2></h2><p class="satz"></p><button class="haupt" hidden>Weiter</button></div>';
-  const wort = f.querySelector('.nacht'), start = A.ruhe ? 0 : DAUER + 500, los = start + 1700; let gelegt = 0, klang = 0, vorn = 0, fertig = 0, da = false, muster = null, kugel = null, masse = 0, worte = [];
+  const wort = f.querySelector('.nacht'), start = A.ruhe ? 0 : DAUER + 500, los = start + 1700; let neu2 = false, gelegt = 0, klang = 0, vorn = 0, fertig = 0, da = false, muster = null, kugel = null, masse = 0, worte = [];
   if (!A.ruhe) { K.geraeusch('hoch', { v: .8, in: .3 }); spaeter(() => K.grosserFalz(42), 1120); }
   f.onpointerdown = () => { if (!da) vorn = 1; }; // ein Tipp legt den Rest auf einmal
   const bild = o => o.bild ||= B.miniMond(o.m, Math.round(Math.max(72, Math.min(230, groesse * masse * 2.1))));
   // Eine Schuppe an ihrem Platz, x und y von -1 bis 1, schräg gestellt wie die Kugel dort
   const legen = (g, o, x, y, r, kipp, a = 1) => { const q = groesse * r; g.save(); g.translate(x, y); g.rotate(o.w); g.scale(kipp, 1); g.rotate(-o.w); g.globalAlpha = a; g.shadowColor = '#1a0a04b0'; g.shadowBlur = q * .22; g.shadowOffsetY = q * .05; g.drawImage(bild(o), -q, -q, q * 2, q * 2); g.restore(); };
   buehne(f, (g, t) => {
-    const { W, H, P } = A, L = lage(true), u = A.ruhe ? 1 : klemme((t - start) / 1700), flug = sanft(u); if (da && A.ruhe && t - da > 1500) return;
+    const { W, H, P } = A, L = lage(true), u = A.ruhe ? 1 : klemme((t - start) / 1700), flug = sanft(u); if (da && A.ruhe && t - da > 1500 && !neu2) return; neu2 = false;
     // Erst groß in der Mitte, zum Schluss rückt er zur Seite und macht Platz für die Worte
     const seite = fertig ? sanft(A.ruhe ? 1 : klemme((t - fertig - 1100) / 1500)) : 0, mitte = { x: W / 2, y: H * (A.quer ? .455 : .4), r: Math.min(W, H) * (A.quer ? .395 : .43) }, ziel = A.quer ? { x: W * .27, y: H * .48, r: Math.min(W * .235, H * .42) } : { x: W / 2, y: H * .31, r: Math.min(W * .42, H * .26) };
     const mond = { x: lerp(mitte.x, ziel.x, seite), y: lerp(mitte.y, ziel.y, seite), r: lerp(mitte.r, ziel.r, seite) }, neu = Math.ceil(Math.max(mitte.r, ziel.r) * Math.min(1.6, P)); if (neu !== masse) { masse = neu; kugel = null; gelegt = 0; for (const o of l) o.bild = null; }
@@ -104,10 +104,16 @@ export function finale(danach) {
     if (!A.ruhe && !vorn && zeit > 0) for (let i = gelegt; i < l.length; i++) { const o = l[i], q = (zeit - o.ab * bauen) / FLUG; if (q < 0) break; const e = sanft(klemme(q)), w = o.w * .37 + 1, fern = 1.55 + (i % 5) * .12, x = lerp(Math.cos(w) * fern, o.x, e), y = lerp(Math.sin(w) * fern * .9, o.y, e) - Math.sin(e * Math.PI) * .16, gross = 1 + (1 - e) * 1.1 + Math.sin(e * Math.PI) * .5; legen(g, o, mond.x + x * mond.r, mond.y + y * mond.r, mond.r * gross, lerp(1, o.z, e * e), klemme(q * 4)); }
     if (gelegt >= l.length && !fertig && klar === 1) { fertig = t; K.grosserFalz(42); wort.classList.add('weg'); }
     if (fertig && !da && (A.ruhe || t - fertig > 2300)) {
-      da = t || 1; f.querySelector('h2').textContent = 'Dein Papier reicht bis zum Mond.'; f.querySelector('.satz').innerHTML = '42 Falze, 439.805 Kilometer. Und der Mond, bei dem du ankommst, ist aus den Monden gemacht, die du unterwegs geschnitten hast.<br>Dahinter geht es weiter.';
-      f.classList.add('da'); const b = f.querySelector('button'); b.hidden = false; worte = [...f.querySelectorAll('h2,.satz')].map(q => q.getBoundingClientRect()); S.ende = 1; sichern(); b.onclick = () => { f.onpointerdown = null; f.classList.remove('ende', 'da'); danach(); };
+      da = t || 1; f.querySelector('h2').textContent = 'Dein Papier reicht bis zum Mond.'; f.querySelector('.satz').innerHTML = '42 Falze, 439.805 Kilometer. Und der Mond, bei dem du ankommst, ist aus den Monden gemacht, die du unterwegs geschnitten hast.';
+      f.classList.add('da'); const b = f.querySelector('button'); b.hidden = false; const merken = () => { worte = [...f.querySelectorAll('h2,.satz,.reise')].map(q => q.getBoundingClientRect()); neu2 = true; }; merken(); S.ende = 1; sichern(); b.onclick = () => { rueckblick(f, S, alle); merken(); f.querySelector('button').onclick = () => { f.onpointerdown = null; f.classList.remove('ende', 'da'); danach(); }; };
     }
   });
+}
+// Der Ausklang: drei Monde von unterwegs, während der große daneben stehen bleibt
+function rueckblick(f, S, alle) {
+  const erster = alle[0], letzter = alle[alle.length - 1], bester = alle.slice(1, -1).reduce((a, m) => m.tau > a.tau ? m : a, alle[1] || erster), l = [[erster, erster.nacht === 1 ? 'Der erste' : `Nacht ${erster.nacht}`], [bester, 'Der reichste'], [letzter, 'Der letzte']].filter(([m], i, a) => a.findIndex(q => q[0] === m) === i);
+  f.querySelector('.feiertext').innerHTML = `<h2>${letzter.nacht} Nächte unterwegs</h2><div class="reise">${l.map(([m, t]) => `<figure><figcaption><b>${t}</b>${zahl(m.tau)} Tau</figcaption></figure>`).join('')}</div><p class="satz">${S.land.nr} ${S.land.nr === 1 ? 'Land' : 'Länder'} ${S.land.nr === 1 ? 'hat' : 'haben'} unter deinem Licht geblüht. Der Himmel geht weiter.</p><button class="haupt">Weiterfalten</button>`;
+  f.querySelectorAll('figure').forEach((q, i) => q.prepend(B.miniMond(l[i][0], 220))); K.zunge(K.stufe(0), { v: .3, lang: 3.4, weich: .5 }); K.zunge(K.stufe(3), { v: .24, in: .25, lang: 3.4, weich: .5 });
 }
 // Das gefaltete Blatt, von unten gesehen: ein Papierturm, der bis an den Mond reicht
 function turm(g, W, H, m, a) {

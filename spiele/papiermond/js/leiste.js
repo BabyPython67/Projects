@@ -6,9 +6,15 @@ import { darfZurueck, geistSetzen, markenJetzt, getroffen } from './tisch.js';
 let fest = '', uhr = 0;
 export function sage(t, bleibt) {
   const h = $('hinweis'); if (bleibt) fest = t;
-  h.textContent = t; h.classList.toggle('kurz', !bleibt); clearTimeout(uhr);
-  if (!bleibt) uhr = setTimeout(() => { h.textContent = fest; h.classList.remove('kurz'); }, 3600);
+  h.classList.toggle('kurz', !bleibt); streifen(h, t); clearTimeout(uhr);
+  if (!bleibt) uhr = setTimeout(() => { h.classList.remove('kurz'); streifen(h, fest); }, 3600);
 }
+// Jeder Satz am Tisch steht auf einem Streifen Tonpapier, der genau so breit ist wie seine längste Zeile
+function streifen(h, html, auch) {
+  const s = h.firstElementChild; if (s.dataset.t === html && !auch) return; s.dataset.t = html; s.innerHTML = html; s.style.width = ''; if (!html) return;
+  const r = document.createRange(); r.selectNodeContents(s); const l = [...r.getClientRects()].filter(q => q.width), c = getComputedStyle(s); if (l.length) s.style.width = Math.ceil(Math.max(...l.map(q => q.right)) - Math.min(...l.map(q => q.left)) + 1 + parseFloat(c.paddingLeft) + parseFloat(c.paddingRight)) + 'px';
+}
+export function streifenNeu() { for (const h of [$('hinweis'), $('papierzeile')]) streifen(h, h.firstElementChild.dataset.t || '', true); }
 
 // Übrige Züge als Kerben: leuchtend heißt frei
 const kerben = (da, alle) => `<span class="sr">${alle - da} von ${alle} frei</span>${Array.from({ length: alle }, (_, i) => `<i${i < alle - da ? ' class="an"' : ''}></i>`).join('')}`;
@@ -36,12 +42,12 @@ export function leiste() {
   $('k-zurueck').disabled = !darfZurueck(); $('k-hoch').disabled = !da && !zeig;
   $('k-lage').classList.toggle('frei', S.nacht > 4); $('k-lage').hidden = !(da && t.tiefe && t.schnitte.length < C) || S.nacht < 5;
   $('k-hoch').classList.toggle('ruf', da && S.nacht < 3);
-  $('k-hoch').textContent = zeig ? 'Zurück zum Morgen' : S.tag?.offen ? 'Tagesmond aufhängen' : 'Mond aufhängen';
+  $('k-hoch').textContent = zeig ? 'Zurück zum Morgen' : 'Mond aufhängen';
   $('wuensche').innerHTML = S.nacht >= 4 && !S.tag?.offen && !zeig ? R.offeneWuensche(S).slice(0, 3).map(w => laterne(w, A.H < (A.quer ? 500 : 720))).join('') : '';
   const kopf = document.querySelector('header'); kopf.className = '';
-  for (const k of ['eng', 'enger']) if (kopf.scrollWidth > kopf.clientWidth + 1) kopf.className += ' ' + k;
+  for (const k of ['eng', 'enger', 'engst']) if (kopf.scrollWidth > kopf.clientWidth + 1) kopf.className += ' ' + k;
   const p = R.PAPIERE[S.papier];
-  $('papierzeile').innerHTML = S.tag?.offen ? `<b>Mond des Tages</b>, Versuch ${S.tag.versuche + 1} von 3` : S.nacht >= 6 ? `<b>${p.name}</b>: ${p.plus}${p.minus ? (p.minus.startsWith('und') ? ' ' : ', ') + p.minus : ''}` : '';
+  streifen($('papierzeile'), S.tag?.offen ? `<b>Mond des Tages</b>, Versuch ${S.tag.versuche + 1} von 3` : S.nacht >= 6 ? `<b>${p.name}</b>: ${p.plus}${p.minus ? (p.minus.startsWith('und') ? ' ' : ', ') + p.minus : ''}` : '');
 }
 function bisher(ist, ziel) { const [a, m] = zahl(ist).split(/\s/), z = zahl(ziel), n = z.split(/\s/)[1]; return `${a}${m && m !== n ? ' ' + m : ''} von ${z}`; } // „99,3 von 120 Tsd.“: Die gemeinsame Einheit steht nur einmal da
 // kurz: eine Zeile je Wunsch. Lange Zahlen nennen dann nur den Stand, das Ziel steht ja im Satz

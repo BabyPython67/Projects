@@ -155,6 +155,8 @@ export function vordergrund(b, h, F, nr) {
       g.restore();
     }
   }
+  // Unten läuft alles in dieselbe Dunkelheit, damit kein Halm auf einer Kante steht
+  const v = g.createLinearGradient(0, h * .5, 0, h * .86), ganz = misch(dunkel, '#000000', .35); v.addColorStop(0, ganz + '00'); v.addColorStop(.5, ganz + '8c'); v.addColorStop(1, ganz); g.globalCompositeOperation = 'source-atop'; g.fillStyle = v; g.fillRect(0, 0, b, h); g.globalCompositeOperation = 'source-over';
   return c;
 }
 

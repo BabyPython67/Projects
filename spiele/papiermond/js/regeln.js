@@ -147,19 +147,21 @@ let wkM = null, wkK = null;
 export function wasser(s) { const m = s.tag?.offen ? null : s.land.wasser; if (m !== wkM) { wkM = m; wkK = wasserKarte(m); } return wkK; }
 export const imWasser = (k, x, y) => !!k && k[Math.min(95, Math.floor((y + 1) * 48)) * 96 + Math.min(95, Math.floor((x + 1) * 48))] === 1;
 
-function platzFinden(s, r, abst = 2.3, versuche = 60) {
+const TIERE = 'skfv';
+function platzFinden(s, r, abst = 2.3, versuche = 60, gross = false) {
   const w = wasser(s), rp = radius(s);
   for (let i = 0; i < versuche; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (1 - rp * 1.6), x = Math.cos(a) * d, y = Math.sin(a) * d;
     if (imWasser(w, x, y)) continue;
     const ab = i > versuche * .7 ? abst * .7 : abst;
+    if (gross && i < versuche * .6 && s.pflanzen.some(p => TIERE.includes(p.art) && Math.hypot(p.x - x, (p.y - y) * .62) < 4.4 * rp)) continue; // nachts schaut man schräg aufs Land: Tiere stünden sonst hintereinander
     if (s.pflanzen.every(p => Math.hypot(p.x - x, p.y - y) > ab * rp)) return [x, y];
   }
   return null;
 }
 export const zaehl = (s, art) => s.pflanzen.reduce((n, p) => n + (p.art === art), 0);
 const bluehend = s => s.pflanzen.filter(p => p.art === 'b' || p.art === 'z').length;
-function dazu(s, r, art, mehr) { const q = platzFinden(s, r); if (q) s.pflanzen.push(pflanze(s, art, q[0], q[1], mehr)); return !!q; }
+function dazu(s, r, art, mehr) { const q = platzFinden(s, r, 2.3, 60, TIERE.includes(art)); if (q) s.pflanzen.push(pflanze(s, art, q[0], q[1], mehr)); return !!q; }
 const SCHLAEFER = [0, 1, 2, 3, 5, 7];
 function bewohner(s, r) { // hält Schläfer, Glühwürmchen, Königin und Nebel auf Soll
   const g = s.ausbau.land, l = s.land.nr;
@@ -311,7 +313,7 @@ export function aufhaengen(s, jetzt = s.zeit) {
   }
   s.pflanzen = s.pflanzen.filter(p => !weg.has(p.id));
   const gaben = vorher.filter(p => p.art === 'v' && e.status[p.id] === 'schlaeft').map(p => pflanze(s, 'b', p.x, p.y, { lv: 3, neu: 1 })); s.pflanzen.push(...gaben);
-  for (const p of s.pflanzen) if (e.status[p.id] === 'geweckt') { const q = platzFinden({ ...s, pflanzen: s.pflanzen.filter(o => o !== p) }, r); if (q) { p.x = q[0]; p.y = q[1]; } }
+  for (const p of s.pflanzen) if (e.status[p.id] === 'geweckt') { const q = platzFinden({ ...s, pflanzen: s.pflanzen.filter(o => o !== p) }, r, 2.3, 60, true); if (q) { p.x = q[0]; p.y = q[1]; } }
   for (const p of s.pflanzen) if (p.art === 'f' && !traf.has(p.id)) p.lv = 0;
   falterSetzen(s, vorher, e, r);
   const neu = [...gaben.map(p => p.id), ...saeen(s, mond, e, r)];
@@ -359,14 +361,14 @@ function festPlanen(s, r, erste) { // was noch nie da war, kommt zuerst
 function festBeginnen(s, r) {
   const { art, da } = s.fest; if (!da.includes(art)) da.push(art);
   if (art === 'regen') for (const p of s.pflanzen) p.ruht = 0;
-  if (art === 'stern' || art === 'kranich') for (let i = 0; i < 3; i++) { const q = platzFinden(s, r, 2.2) || platzFinden(s, r, 1.6); if (q) s.pflanzen.push(pflanze(s, art === 'stern' ? 'x' : 'v', q[0], q[1])); }
+  if (art === 'stern' || art === 'kranich') for (let i = 0; i < 3; i++) { const q = platzFinden(s, r, 2.2, 60, true) || platzFinden(s, r, 1.6); if (q) s.pflanzen.push(pflanze(s, art === 'stern' ? 'x' : 'v', q[0], q[1])); }
   if (art === 'sturm') { const a = r() * 6.283; s.fest.falz = { nx: Math.cos(a), ny: Math.sin(a), d: .06 + r() * .3 }; }
 }
 const umlauf = p => (Math.atan2(p.y, p.x) / (Math.PI * 2) + 1.25) % 1;
-function falterSetzen(s, vorher, e, r) { // Falter setzen sich neben die Blüten, die in der Runde der Spieluhr zuletzt aufgingen
+function falterSetzen(s, vorher, e, r) { // Falter setzen sich neben die Blüten, die in der Runde der Spieluhr zuletzt aufgingen, und nicht auf einen Fuchs
   const falter = s.pflanzen.filter(p => p.art === 'f'); if (!falter.length) return;
   const auf = vorher.filter(p => p.art !== 'f' && ['auf', 'mit'].includes(e.status[p.id])).sort((a, b) => umlauf(b) - umlauf(a)), rp = radius(s), karte = wasser(s);
-  falter.forEach((f, i) => { const b = auf[i]; if (!b) return; for (let k = 0; k < 24; k++) { const a = r() * 6.283, d = rp * (2.1 + k * .06), x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d; if (x * x + y * y > (1 - rp) ** 2 || imWasser(karte, x, y) || s.pflanzen.some(p => p !== f && Math.hypot(p.x - x, p.y - y) < rp * 1.7)) continue; f.x = x; f.y = y; return; } });
+  falter.forEach((f, i) => { const b = auf[i]; if (!b) return; for (let k = 0; k < 24; k++) { const a = r() * 6.283, d = rp * (2.1 + k * .06), x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d; if (x * x + y * y > (1 - rp) ** 2 || imWasser(karte, x, y) || s.pflanzen.some(p => p !== f && Math.hypot(p.x - x, p.y - y) < rp * (p.art === 's' && k < 16 ? 3.4 : 1.7))) continue; f.x = x; f.y = y; return; } });
 }
 function wandern(s, p, w, r) {
   p.w += (r() - .5) * .9; let x = p.x + Math.cos(p.w) * w, y = p.y + Math.sin(p.w) * w;
@@ -486,7 +488,7 @@ export const gabenZiehen = (s, r = zufall(s)) => mische(gabenFrei(s), r).slice(0
 export const ALBUM = 70;
 // Ist das Album voll, geht der schwächste Mond des Landes, von dem am meisten da sind. So bleibt jedes Land vertreten.
 function albumLichten(s) {
-  const zahl = {}, frei = s.album.slice(0, -12).filter(m => !m.lieb && m !== s.land.wasser); if (!frei.length) return s.album.splice(0, 1);
+  const zahl = {}, frei = s.album.slice(0, -12).filter(m => !m.lieb && m !== s.land.wasser && m.nacht > 1); if (!frei.length) return s.album.splice(0, 1);
   for (const m of frei) zahl[m.land] = (zahl[m.land] || 0) + 1; const voll = Math.max(...Object.values(zahl)), l = frei.filter(m => zahl[m.land] === voll).filter((m, i, a) => m.land === a[0].land);
   s.album.splice(s.album.indexOf(l.reduce((a, m) => m.tau < a.tau ? m : a)), 1);
 }
