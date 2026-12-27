@@ -54,6 +54,9 @@ test('Pilz, Zwillinge, Glühwürmchen, Königin und Nebel halten ihre Regel', ()
   s = leer(); s.pflanzen.push(R.pflanze(s, 'k', 0, 0, { braucht: 2 }), R.pflanze(s, 'b', .25, 0)); assert.equal(R.scheinen(s, mond([], [G.kreis(0, 0, .45)])).koenigin, false); s.pflanzen.push(R.pflanze(s, 'b', -.25, 0)); assert.equal(R.scheinen(s, mond([], [G.kreis(0, 0, .45)])).koenigin, true);
   s.nebel = [{ x: .25, y: 0, r: .2, w: 0 }]; assert.equal(R.scheinen(s, mond([], [G.kreis(0, 0, .45)])).status[s.pflanzen[1].id], 'dunkel');
 });
+test('Kein Kauf ist umsonst: Jede Stufe bringt in jedem Land etwas, auch auf kargem Boden', () => {
+  for (const e of [null, ...Object.keys(R.EIGENHEITEN)]) for (const a of Object.keys(R.AUSBAU)) { if (a === 'wurzel' && e === 'eile') continue; const s = R.neuesSpiel(3, 0); s.nacht = 5; s.land.eig = e ? [e] : []; for (let n = 0; n < Math.min(12, R.AUSBAU[a].max); n++) assert.ok(R.ausbauWert(s, a, n + 1) > R.ausbauWert(s, a, n), `${e}, ${a}, Stufe ${n}`); }
+});
 test('Keime gehen unter allen Abbildern eines Schnitts auf', () => {
   const s = leer(); s.ausbau.boden = 3; s.pflanzen.push(R.pflanze(s, 'b', -.8, -.3), R.pflanze(s, 'b', -.8, .3)); const f = [G.falzVon([0, -1], [0, 1]), G.falzVon([-1, 0], [1, 0])]; s.tisch = { falze: f, schnitte: [{ poly: G.kreis(.4, .4, .16), tiefe: 2 }], tiefe: 2, frei: 0 }; const e = R.aufhaengen(s, 0); assert.ok(e.neu.length >= 4);
   const n = s.pflanzen.filter(p => e.neu.includes(p.id) && Math.hypot(Math.abs(p.x) - .4, Math.abs(p.y) - .4) < .2); assert.ok(n.some(p => p.x < 0) && n.some(p => p.x > 0));

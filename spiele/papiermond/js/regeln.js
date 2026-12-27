@@ -115,9 +115,11 @@ export const kosten = (s, a) => Math.round(AUSBAU[a].basis * AUSBAU[a].mal ** Ma
 export function ausbauWert(s, a, stufe = s.ausbau[a]) {
   const t = { ...s, tag: null, nacht: Math.max(2, s.nacht), papier: 'schreib', ausbau: { ...s.ausbau, [a]: stufe } };
   if (a === 'schnitt') return schnitteFrei(t); if (a === 'falz') return falzeFrei(t); if (a === 'land') return platz(t);
-  if (a === 'licht') return 1.3 ** stufe; if (a === 'boden') return eig(s, 'karg') ? Math.ceil((3 + stufe) / 2) : 3 + stufe;
+  if (a === 'licht') return 1.3 ** stufe; if (a === 'boden') return keime(s, stufe);
   return maxStufe(t);
 }
+// Karger Boden gibt die Hälfte. Bleibt ein halber Keim übrig, geht er jede zweite Nacht auf, damit jede Stufe etwas bringt
+const keime = (s, stufe = s.ausbau.boden) => eig(s, 'karg') ? 2 + stufe / 2 : 3 + stufe;
 export const blattFaktor = s => 1.2 ** s.falze;
 export function kaufen(s, a) {
   const k = kosten(s, a);
@@ -269,8 +271,7 @@ export function scheinen(s, mond, N = 160) {
 
 // Wie viele Keime passen und wo: Jeder Keim geht unter allen Abbildern seines Schnitts auf
 function saeen(s, mond, e, r) {
-  let menge = 3 + s.ausbau.boden;
-  if (eig(s, 'karg')) menge = Math.ceil(menge / 2);
+  let menge = Math.floor(keime(s) + s.nacht % 2 / 2);
   if (mond.papier === 'samen') menge *= 3;
   if (mond.papier === 'russ') return []; if (e.fest === 'regen') menge *= 2;
   menge = Math.round(menge * Math.min(1, e.leer / .035));

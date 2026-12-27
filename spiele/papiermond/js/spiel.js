@@ -32,7 +32,7 @@ export function sichern() {
   if (!D.speichern(speicher, A.S) && !warnung) { warnung = true; sage('Achtung: Dieser Browser speichert gerade nicht. Hol dir im Menü einen Sicherungscode.'); }
 }
 export function zurueck() { // war das Spiel zu, im Hintergrund oder lag es offen da: der letzte Mond hat weiter geschienen
-  const w = A.S && !A.zeig ? R.nachgeholt(A.S, jetzt()) : null; if (!w) return; sichern(); if (w.stunden > .5 && A.S.nacht > 3) rueckkehr = w;
+  const w = A.S && !A.zeig ? R.nachgeholt(A.S, jetzt()) : null; if (!w) return; sichern(); if (w.stunden > .5 && A.S.nacht > 3 && (w.tau || w.wach)) rueckkehr = w;
 }
 export function begruessen() { if (!rueckkehr || bogenOffen()) return false; const w = rueckkehr; rueckkehr = null; bogenAuf('wieder', w); return true; }
 

@@ -42,11 +42,12 @@ const gross = t => t[0].toUpperCase() + t.slice(1);
 export const papierKopf = s => { const f = R.festHeute(s); return f ? `<h3 class="fest">Nacht ${s.nacht}: ${R.FESTE[f].name}</h3><p class="festsatz">${gross(R.FESTE[f].kurz)}.</p>` : `<h3>Papier für Nacht ${s.nacht}</h3>`; };
 
 // ---------- Ausbau ----------
+const halb = v => komma(v, v % 1 ? 1 : 0);
 const EINHEIT = {
   licht: (s, v) => `Tau ×${komma(v, v < 10 ? 2 : 1)}`, falz: (s, v) => `${v} Falze`, schnitt: (s, v) => `${v} Schnitte`,
-  land: (s, v) => `Platz für ${v}`, boden: (s, v) => `${v} Keime`, wurzel: (s, v) => `${v}-mal blühen`
+  land: (s, v) => `Platz für ${v}`, boden: (s, v) => `${halb(v)} Keime`, wurzel: (s, v) => `${v}-mal blühen`
 };
-const kurz = (k, v) => k === 'licht' ? '×' + (v < 100 ? komma(v, v < 10 ? 2 : 1) : zahl(v)) : zahl(v);
+const kurz = (k, v) => k === 'boden' ? halb(v) : k === 'licht' ? '×' + (v < 100 ? komma(v, v < 10 ? 2 : 1) : zahl(v)) : zahl(v);
 const PFEIL = '<svg class="dann" viewBox="0 0 12 12" aria-label="danach"><path d="M2 1l8 5-8 5z"/></svg>';
 const GABE = { falz: 'von Anfang an ein Falz mehr', schnitt: 'von Anfang an ein Schnitt mehr', land: 'von Anfang an mehr Platz', boden: 'von Anfang an ein Keim mehr je Nacht', wurzel: 'von Anfang an einmal öfter blühen' };
 let wachsen = null; // läuft, während ein Kauf ins Bild wächst
@@ -96,7 +97,7 @@ const ARTEN = {
   },
   mond(b, o) { // hängt über dem Land von damals und spielt sein Lied
     const l = G.loecher(G.mondRaster(o, 160)), n = K.notenAus(l), BR = 700, HO = 875, r = BR * .27, my = BR * .31;
-    b.innerHTML = kopf(`Nacht ${o.nacht}`) + `<div class="neuland"><canvas class="gross" width="${BR}" height="${HO}"></canvas><div><p class="mitte">${ortsname(o.land)}${o.fest ? `, ${R.FESTE[o.fest].name}` : ''}, ${zahl(o.tau)} Tau, längste Kette ${o.kette}, ${l.length} ${l.length === 1 ? 'Loch' : 'Löcher'}.</p><div class="reihe"><button class="neben" id="lieb"></button><button class="neben" id="bildchen">Bild teilen</button><button class="haupt" id="alle">Alle Monde</button></div></div></div>`;
+    b.innerHTML = kopf(`Nacht ${o.nacht}`) + `<div class="neuland"><canvas class="gross" width="${BR}" height="${HO}"></canvas><div class="seite"><h3>${ortsname(o.land)}${o.fest ? `, ${R.FESTE[o.fest].name}` : ''}</h3><dl class="daten">${[['Tau', zahl(o.tau)], ['Längste Kette', o.kette], [l.length === 1 ? 'Loch' : 'Löcher', l.length]].map(([n, v]) => `<div><dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl><div class="reihe"><button class="neben" id="lieb"></button><button class="neben" id="bildchen">Bild teilen</button><button class="haupt" id="alle">Alle Monde</button></div></div></div>`;
     const c = b.querySelector('.gross').getContext('2d'), F = B.landFarben(o.land), bild = sp.mondUeberLand(o, BR, HO), lieb = $('lieb'), zeig = () => { lieb.textContent = o.lieb ? 'Bleibt für immer' : 'Für immer behalten'; }; zeig();
     lieb.onclick = () => { o.lieb = o.lieb ? 0 : 1; zeig(); sp.sichern(); }; $('bildchen').onclick = () => sp.teilen(o, `Mein Papiermond aus Nacht ${o.nacht}`); $('alle').onclick = () => bogenAuf('himmel');
     K.wecken(); K.plattenspieler(null); let t0 = 0, pos = 0; const klingt = [], hof = hofBild(); c.drawImage(bild, 0, 0);
