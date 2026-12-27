@@ -46,7 +46,7 @@ const PFEIL = '<svg class="dann" viewBox="0 0 12 12" aria-label="danach"><path d
 let wachsen = null; // läuft, während ein Kauf ins Bild wächst
 function ausbau(b) {
   const s = S(), zeile = k => {
-    const a = R.AUSBAU[k], n = s.ausbau[k], voll = n >= a.max, p = R.kosten(s, k), jetzt = R.ausbauWert(s, k), dann = R.ausbauWert(s, k, n + 1), leer = k === 'wurzel' && R.eig(s, 'eile'), kann = !voll && !leer && p <= s.tau && !s.tag?.offen;
+    const a = R.AUSBAU[k], n = s.ausbau[k], voll = n >= a.max, p = R.kosten(s, k), jetzt = R.ausbauWert(s, k), dann = voll ? jetzt : R.ausbauWert(s, k, n + 1), leer = k === 'wurzel' && R.eig(s, 'eile'), kann = !voll && !leer && p <= s.tau && !s.tag?.offen;
     const wort = EINHEIT[k](s, voll ? jetzt : dann), z = kurz(k, voll ? jetzt : dann), i = wort.indexOf(z), satz = leer ? 'Wirkt in diesem Land nicht' : voll ? wort : `${wort.slice(0, i)}<span class="nb"><s>${kurz(k, jetzt)}</s>${PFEIL}<strong>${z}</strong></span>${wort.slice(i + z.length)}`;
     return `<button class="kauf${kann ? ' kann' : ''}" data-k="${k}"${kann ? '' : ' aria-disabled="true"'}${voll || leer ? '' : ` data-fehlt="${Math.max(0, p - s.tau)}"`}><b>${a.name}</b><small>${satz}</small><span class="preis" style="--voll:${voll ? 1 : Math.min(1, s.tau / p).toFixed(3)}">${voll ? 'fertig' : leer ? '–' : zahl(p)}</span></button>`;
   };
