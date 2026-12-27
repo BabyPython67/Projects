@@ -113,7 +113,7 @@ test('Was gezeichnet ist, ist auch gemeint: der Kreis genau um eine Blüte triff
   assert.deepEqual(l.filter(([, r]) => !(r > .8 && r < 1.12)), []); assert.deepEqual(o.fehler, []); await o.x.close();
 });
 for (const [w, h] of [[844, 390], [844, 340], [740, 360], [667, 375], [320, 568], [360, 640], [390, 664]]) test(`Alle Knöpfe des Tisches liegen im Bild: ${w}×${h}`, { timeout: 60000 }, async () => {
-  const o = await seite(w, h, true), { p, H } = o; await einlegen(o, stand(120)); await H.boegenZu(); await H.bereit();
+  const o = await seite(w, h, true), { p, H } = o; await einlegen(o, stand(92)); await H.boegenZu(); await H.bereit();
   assert.deepEqual(await p.evaluate(() => ['k-tau', 'k-blatt', 'k-himmel', 'k-menue', 'w-falten', 'w-schneiden', 'k-hoch', 'k-zurueck'].filter(i => { const r = document.getElementById(i).getBoundingClientRect(); return !(r.width > 20 && r.left > -1 && r.top > -1 && r.right < innerWidth + 1 && r.bottom < innerHeight + 1); })), []);
   // Auch mit einem Schnitt im Blatt, dem längsten Papiersatz und den längsten Wünschen: nichts ragt hinaus, nichts liegt übereinander, jeder Wunsch steht in einer Zeile
   const eng = await p.evaluate(async () => { const { S } = papiermond.A, { leiste } = await import('./js/leiste.js'), t = S.tisch, l = [], arten = Object.keys(papiermond.R.WUNSCHKURZ).filter(a => a !== 'land'); S.papier = 'alt'; t.falze = [{ nx: 1, ny: 0, d: 0 }, { nx: 0, ny: 1, d: 0 }]; t.schnitte = [{ poly: [[-.5, -.5], [-.3, -.5], [-.3, -.3], [-.5, -.3]], tiefe: 2 }]; t.tiefe = 2;
@@ -131,7 +131,7 @@ for (const [w, h] of [[820, 1180], [390, 844]]) test(`Der Mond bleibt frei, wenn
   await H.warte(700); const m = await p.evaluate(() => [papiermond.blick.y + papiermond.blick.s, document.querySelector('#wuensche').getBoundingClientRect().top]); assert.ok(m[0] < m[1] + 6, `Rand des Papiers ${m[0]}, Tafel ab ${m[1]}`); assert.deepEqual(o.fehler, []); await o.x.close();
 });
 test('Morgen: die Zahl wächst nur, und auf dem Handy bleibt der Garten zu sehen', { timeout: 150000 }, async () => {
-  for (const [w, h, n, frei] of [[390, 844, 57, .36], [390, 844, 120, .36], [360, 640, 120, .25]]) {
+  for (const [w, h, n, frei] of [[390, 844, 57, .36], [390, 844, 92, .36], [360, 640, 92, .25]]) {
     const o = await seite(w, h, true), { p, H } = o; await einlegen(o, stand(n), URL0.replace('&tempo=4', '')); await H.boegenZu(); await H.bereit(); await H.nacht('tisch'); await p.evaluate(() => { window.lauf = []; const f = () => { const t = document.querySelector('#m-zahl')?.textContent; if (t && !document.querySelector('#morgen').hidden && t !== lauf.at(-1)) lauf.push(t); requestAnimationFrame(f); }; f(); }); await H.tippen('#k-hoch'); await p.waitForSelector('#morgen.fertig', { timeout: 60000 });
     const l = (await p.evaluate(() => lauf)).map(t => { const [z, e = ''] = t.split(/\s/); return parseFloat(z.replace(/\./g, '').replace(',', '.')) * ({ 'Tsd.': 1e3, 'Mio.': 1e6, 'Mrd.': 1e9 }[e] || 1); }); assert.ok(l.length > 3, 'zählt'); assert.ok(l.every((x, i) => !i || x >= l[i - 1]), 'rückwärts: ' + l.join(' '));
     const oben = await p.evaluate(() => document.querySelector('#morgen').offsetTop / innerHeight); assert.ok(oben >= frei, `${w}×${h}, Nacht ${n}: Karte ab ${oben.toFixed(2)}`); assert.deepEqual(o.fehler, []); await o.x.close();
@@ -143,6 +143,11 @@ test('Jedes Vergleichsding ist ganz im Bild und keins angeschnitten', { timeout:
 });
 for (const [w, h] of [[390, 844], [844, 390]]) test(`Die Große Nacht: eigene Feier mit den Monden dieses Landes, ${w}×${h}`, { timeout: 60000 }, async () => {
   const o = await seite(w, h, true), { p, H } = o; await einlegen(o, stand(57)); await H.boegenZu(); await H.bereit(); await p.evaluate(async () => (await import('./js/feier.js')).feiern([papiermond.stand.wunsch.find(w => w.art === 'land')], () => { window.fertig = 1; })); await p.locator('#feier .haupt').waitFor(); assert.match(await p.textContent('#feier'), /Die Große Nacht.*Tau auf einmal/s); await H.warte(900); assert.deepEqual(await ueberlauf(p), []); await H.tippen('#feier .haupt'); await p.waitForFunction(() => window.fertig); assert.deepEqual(o.fehler, []); await o.x.close();
+});
+test('Neuer Falz: Zahl, Vergleich und Knopf passen auf jedes Format, auch weit hinter dem letzten Ziel', { timeout: 90000 }, async () => {
+  for (const [w, h] of [[320, 568], [390, 664], [667, 375], [820, 1180]]) { const o = await seite(w, h, true), { p, H } = o; await start(o); for (const n of [12, 82, 104, 160]) {
+    await p.evaluate(async n => { papiermond.stand.falze = n; papiermond.stand.ende = 1; (await import('./js/feier.js')).feiern([{ art: 'nacht', ziel: 5e9, sanft: 1 }], () => {}); }, n); await p.locator('#feier .haupt').waitFor(); assert.deepEqual(await ueberlauf(p), [], `${w}×${h}, Falz ${n}`);
+    const [k, z, t] = await p.evaluate(() => ['.haupt', '.dick', '.wunsch'].map(q => { const r = document.querySelector('#feier ' + q).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })); assert.ok(k[3] <= h && k[3] - k[1] >= 44, `${w}×${h}, Falz ${n}: Knopf bis ${k[3]}`); assert.ok(z[0] >= 0 && z[2] <= w && t[3] <= z[1] + 1, `${w}×${h}, Falz ${n}: Zahl ${z}`); await H.tippen('#feier .haupt'); } assert.deepEqual(o.fehler, []); await o.x.close(); }
 });
 test('Klang: jede Handlung klingt, nur mit Aufnahmen, und Stumm ist stumm', { timeout: 90000 }, async () => {
   const o = await seite(390, 844, true), { p, H } = o; await p.addInitScript(() => {

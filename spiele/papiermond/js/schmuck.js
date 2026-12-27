@@ -56,7 +56,8 @@ export function querschnitt(c, s, zeilen, stufe, kann, p) {
 
 // ---------- Das große Blatt neben Dingen, die man kennt (jeder Schritt verdoppelt) ----------
 export function turm(c, s) {
-  const f = s.falze, F = B.farben(s), g = c.getContext('2d'), b = c.width, h = c.height, ganz = f < R.MOND_FALZE ? 42 : 103, v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, misch(F.h[0], '#02040a', .3)); v.addColorStop(1, F.h[1]); g.fillStyle = v; g.fillRect(0, 0, b, h); const r = rauschen(17);
+  const f = s.falze, F = B.farben(s), g = c.getContext('2d'), b = c.width, h = c.height, ganz = f < R.MOND_FALZE ? R.MOND_FALZE : f < R.RAND_FALZE ? R.RAND_FALZE : R.RAND_FALZE + 30 * Math.floor((f - R.RAND_FALZE) / 30 + 1), // danach in Etappen von dreißig Falzen
+     v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, misch(F.h[0], '#02040a', .3)); v.addColorStop(1, F.h[1]); g.fillStyle = v; g.fillRect(0, 0, b, h); const r = rauschen(17);
   for (let i = 0; i < 90; i++) { g.fillStyle = F.l; g.globalAlpha = r() * .7; g.beginPath(); g.arc(r() * b, r() * h * .7, .8 + r() * 1.8, 0, TAU); g.fill(); } g.globalAlpha = 1;
   // Eine Treppe aus Papier führt zum Mond
   const x0 = 46, x1 = b - 150, y0 = h - 40, X = n => x0 + (x1 - x0) * n / ganz, Y = n => y0 - (h - 170) * (n / ganz) ** 1.5, mx = b - 86, my = 92;

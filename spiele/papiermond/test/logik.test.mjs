@@ -68,6 +68,11 @@ test('Jedes Papier und jede Eigenheit verändert, was sie verspricht', () => {
 test('Wünsche falten das große Blatt, nach der Großen Nacht geht es weiter', () => {
   const s = R.neuesSpiel(11, 0), r = R.zufall({ rng: 5 }); let n = 0; while (!s.wahl && n++ < 120) nachtSpielen(s, 'klug', r); assert.ok(s.wahl); assert.equal(s.falze, 6); assert.ok(R.weiterziehen(s, 0, s.wahl.eig[0])); assert.equal(s.land.nr, 2); assert.equal(s.tau, 0); assert.equal(s.falze, 6); assert.ok(s.land.wasser);
 });
+test('Vergleiche steigen Falz für Falz, stimmen mit der Dicke überein und reichen weit über das letzte Ziel hinaus', () => {
+  const V = R.VERGLEICHE.map(v => v[0]); assert.deepEqual(V, [...new Set(V)].sort((a, b) => a - b)); assert.equal(new Set(R.VERGLEICHE.map(v => v[1])).size, V.length, 'keiner doppelt'); assert.ok(V.at(-1) >= 150); const LJ = 9.46e15, all = 9.3e10 * LJ;
+  for (const [n, mal, art] of [[52, 3, 1.5e11], [53, 6, 1.5e11], [57, 3, 4.5e12], [70, 3, 4.24 * LJ], [72, 12, 4.24 * LJ], [80, 9, 1344 * LJ], [86, 8, 1e5 * LJ], [90, 5, 2.5e6 * LJ], [92, 20, 2.5e6 * LJ], [103, 1, all], [104, 2, all], [105, 4, all], [107, 18, all], [108, 30, all], [109, 70, all], [110, 100, all], [113, 1e3, all], [123, 1e6, all], [133, 1e9, all], [143, 1e12, all]]) { const q = R.dicke(n) / art / mal; assert.ok(q > .97 && q < 1.5, `Falz ${n}: ${R.vergleich(n)}, wirklich ${(q * mal).toPrecision(3)}`); }
+  for (let n = 0; n < 170; n++) assert.ok(R.dickeText(n).length <= 23, R.dickeText(n));
+});
 test('42 Falze reichen bis zum Mond, 41 nicht', () => { assert.ok(R.dicke(42) > 384400e3 && R.dicke(41) < 384400e3); assert.equal(R.vergleich(42), 'der Mond'); });
 test('Speichern und Laden: gleicher Stand, gleiche nächste Nacht', () => {
   const s = R.neuesSpiel(21, 1000), r = R.zufall({ rng: 1 }); for (let i = 0; i < 40; i++) nachtSpielen(s, 'mittel', r); R.falten(s, G.falzVon([-.5, 0], [.5, .1])); const sp = speicher(); assert.ok(D.speichern(sp, s)); const t = D.laden(sp).s; assert.equal(D.packen(t), D.packen(s)); assert.equal(t.tisch.falze.length, s.tisch.falze.length);
