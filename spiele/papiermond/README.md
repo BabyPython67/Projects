@@ -70,16 +70,18 @@ Einem Freund würde ich sagen: „Du schneidest einen Mond aus Papier, hängst i
 
 ## Was das Spiel reizvoll macht
 
-- **Über Wochen fesselnd:** Eine Nacht dauert ein bis anderthalb Minuten und passt in jede Pause. Alle paar Nächte erfüllt sich ein Wunsch oder kommt etwas Neues dazu, und immer wieder beginnt ein Ort mit anderen Regeln. Jeden Tag gibt es außerdem einen „Mond des Tages“ mit demselben Land für alle und drei Versuchen. Fortschritt über die Orte hinweg bleibt für immer.
+- **Über Wochen fesselnd:** Eine Nacht dauert ein bis anderthalb Minuten und passt in jede Pause. Alle paar Nächte erfüllt sich ein Wunsch, kommt etwas Neues dazu oder ist eine Nacht anders als die anderen, und immer wieder beginnt ein Ort mit eigenen Regeln. Jeden Tag gibt es außerdem einen „Mond des Tages“ mit demselben Land für alle und drei Versuchen. Fortschritt über die Orte hinweg bleibt für immer.
 - **Tiefe zum Meistern:** Jeder Schnitt zählt den Wert seiner Blüten mal ihre Anzahl. Also will man viele übereinanderlegen. Große Löcher säen, leuchten aber schwach, kleine ernten hell. Schläfer machen eine Kette kaputt, die Papiersorten geben und nehmen etwas. Am Morgen steht da, was am meisten gekostet hat, und auf Wunsch spielt das Spiel vor, wie derselbe Garten mehr gebracht hätte.
 - **Andere würden es spielen:** Die Regel passt in einen Satz, die erste Belohnung kommt nach zwei Gesten, und es gibt kein Verlieren. Die Monde lassen sich als Bild teilen, der Mond des Tages lässt sich vergleichen.
-- **Ausbaufähig:** Bewohner, Papiersorten und Regeln der Orte sind kleine Einträge in `js/regeln.js`. Naheliegend wären ein gemeinsamer Himmel mit Freunden, Jahreszeiten im Mond des Tages oder das Zusammenlegen zweier Monde.
+- **Ausbaufähig:** Bewohner, Papiersorten, besondere Nächte und Regeln der Orte sind kleine Einträge in `js/regeln.js`. Naheliegend wären ein gemeinsamer Himmel mit Freunden, Jahreszeiten im Mond des Tages oder das Zusammenlegen zweier Monde.
 
 <details><summary>Spätere Inhalte (verrät alles)</summary>
 
-- Jeder erfüllte Wunsch ist ein Falz im großen Blatt. Es ist 0,1 mm dick und verdoppelt sich jedes Mal. Nach 42 Falzen reicht es bis zum Mond. Der Mond, bei dem man ankommt, ist aus den eigenen Monden aller Länder zusammengesetzt. Danach geht es bis Falz 103 weiter, dem Rand des sichtbaren Alls, mit zwei Eigenheiten je Land.
+- Jeder erfüllte Wunsch ist ein Falz im großen Blatt. Es ist 0,1 mm dick und verdoppelt sich jedes Mal. Nach 42 Falzen reicht es bis zum Mond. Der Mond, bei dem man ankommt, ist aus den eigenen Monden aller Länder zusammengesetzt. Danach geht es bis Falz 103 weiter, einmal quer durch das sichtbare All, mit zwei Eigenheiten je Land. Wer dann noch faltet, misst das Blatt in ganzen Weltallen.
 - Ein Land endet mit der Großen Nacht. Einer der eigenen Monde wird zur Karte des nächsten Landes: Wo Löcher waren, ist Wasser.
 - Bewohner: Schläfer (Land 1), Glimmerpilz (2), Zwillinge (3), Glühwürmchen (4), Königin der Nacht (5), Nebel (6), Nachtfalter (7), Zählblume (8). Zehn Papiersorten bis Land 7, neun Eigenheiten.
+- Besondere Nächte: Alle vier bis fünf Nächte ist eine anders, am Abend davor kündigt sie sich an. Sternschnuppen (ab Land 2), Vollmond (3), Regen (4), Sturm (5), Nordlicht (6), Kraniche (7). Jede ändert für eine Nacht, was sich lohnt: Im Sturm etwa faltet der Wind den ersten Falz, bei Vollmond kosten große Löcher kein Licht.
+- Beim Umzug nimmt man ein Werkzeug mit, das in jedem weiteren Land schon da ist. Welches, hängt an der gewählten Eigenheit, die Entscheidung hat also zwei Seiten.
 - Der Nachtfalter setzt sich neben die Blüte, die zuletzt aufging. Wer ihn Nacht für Nacht trifft, plant also einen Zug voraus. Die Zählblume macht die Reihenfolge der Schnitte wichtig.
 
 Quelle zum großen Blatt: [Phil Plait, „How many paper folds would get you to the moon?“, Scientific American, 07.08.2026](https://www.scientificamerican.com/article/how-many-paper-folds-would-get-you-to-the-moon/), geöffnet. Übernommen: Verdopplung wird begreifbar, wenn man sie an Papier sieht.
@@ -98,7 +100,7 @@ Daran habe ich alles gemessen. Es gibt keine Prozentwolken über dem Bild, keine
 - **Speichern:** nach jedem Zug, und der Ertrag einer Nacht schon vor ihrer Animation. Beendet Safari die Seite mittendrin, ist er da. Der vorige Stand liegt als Ersatz daneben. Zwei offene Fenster überschreiben sich nicht.
 - **Umzug:** Der Sicherungscode enthält das ganze Spiel mit Prüfsumme. Nach vielen Wochen ist er rund 12.000 Zeichen lang.
 - **Neue Fassungen:** `sw.js` trägt eine Prüfsumme über alle Dateien. Eine neue Fassung wird als Ganzes geladen und übernimmt erst dann, nie mitten in einer Nacht. Alten Ständen fehlende Felder bekommen die heutigen Vorgaben. Nach jeder Änderung `npm run fassung`, ein Test passt darauf auf.
-- **Wer festhängt:** Wünsche werden bescheidener, wenn lange keiner aufgeht. Können verkürzt den Weg, Geduld reicht aber auch.
+- **Wer festhängt:** Wünsche werden bescheidener, wenn lange keiner aufgeht, und erfüllen sich sofort, wenn die eigene Bestleistung dann reicht. Können verkürzt den Weg, Geduld reicht aber auch.
 - **Was hier nicht prüfbar war:** Es gab kein echtes iPad und kein Safari, nur Chromium in den passenden Bildschirmgrößen. Hören kann ich nicht. Die Klänge sind deshalb in einer Hörprobe von einem Menschen ausgesucht, geprüft habe ich nur, dass sie zur richtigen Zeit in der richtigen Lautstärke spielen.
 
 ## Messung
@@ -109,31 +111,33 @@ Daran habe ich alles gemessen. Es gibt keine Prozentwolken über dem Bild, keine
 
 | | Nacht 30 | Nacht 60 | Nacht 120 | Nacht 240 | Nacht 330 | beste Nacht |
 |---|---|---|---|---|---|---|
-| klug | 12 | 23 | 37 | 67 | 84 | 491 Mrd. Tau |
-| mittel | 11 | 22 | 34 | 58 | 72 | 23,5 Mrd. Tau |
-| wahllos | 5 | 8 | 14 | 27 | 33 | 2,36 Mio. Tau |
+| klug | 16 | 27 | 59 | 117 | 160 | 540 Brd. Tau |
+| mittel | 13 | 24 | 52 | 95 | 129 | 2,30 Brd. Tau |
+| wahllos | 6 | 11 | 22 | 38 | 52 | 256 Mio. Tau |
 
-Der schlechteste kluge Lauf (78) liegt weit über dem besten wahllosen (36). Klug und mittel liegen näher beieinander, denn wer das Prinzip verstanden hat, kommt auch flüchtig gut voran.
+Der schlechteste kluge Lauf (144) liegt weit über dem besten wahllosen (59). Klug und mittel liegen näher beieinander, denn wer das Prinzip verstanden hat, kommt auch flüchtig gut voran.
 
 **(b) Neues kommt regelmäßig.** Längste Strecke in Nächten über alle Läufe:
 
 | | ohne Kauf, Wunsch oder Neues | ohne Wunsch, neuen Ort oder neue Art |
 |---|---|---|
-| klug | 5 bis 9 | 12 bis 20 |
-| mittel | 6 bis 10 | 16 bis 25 |
-| wahllos | 7 bis 10 | 25 bis 41 |
+| klug | 4 bis 6 | 7 bis 11 |
+| mittel | 4 bis 7 | 8 bis 15 |
+| wahllos | 6 bis 31 | 18 bis 37 |
 
-Bei „klug“ kommt um Nacht 6, 20, 34, 50, 83, 100, 117 und 138 etwas grundlegend Neues dazu, dazwischen neue Papiersorten. Der Bot steuert Wünsche nur zum Teil gezielt an, deshalb dürfte ein Mensch an den langen Stellen schneller sein. Ab etwa Nacht 140 kommen keine neuen Bewohner mehr. Dann tragen neue Orte mit zwei Regeln zugleich, etwa alle 30 Nächte einer.
+Bei „klug“ kommt um Nacht 6, 13, 17, 29, 30, 44, 59, 61, 72, 74, 86, 89 und 94 etwas grundlegend Neues dazu, dazwischen neue Orte und Papiersorten. Ab etwa Nacht 95 kommt keine neue Art mehr. Dann tragen neue Orte mit zwei Regeln zugleich, etwa alle zwölf Nächte einer, und die besonderen Nächte dazwischen.
+
+**(c) Die Mitte war zäh und ist es weniger.** Ein Prüfer und die Messung sagten dasselbe: Der dritte und vierte Ort dauerten zu lange, und die Nächte darin glichen sich. Verändert wurden deshalb die Regeln, nicht nur die Preise. Es gibt besondere Nächte, man nimmt beim Umzug etwas mit, und Wünsche sind in der Mitte kleiner. Die längste Strecke ohne Wunsch, neuen Ort oder neue Art sank bei „klug“ von 12 bis 20 auf 7 bis 11 Nächte, bei „mittel“ von 16 bis 25 auf 8 bis 15. Die Kehrseite: Alles Spätere kommt früher, das große Ziel etwa bei Nacht 93 statt 137. Und wer ganz wahllos spielt, kann weiterhin feststecken, in einem von sechs Läufen einmal 31 Nächte lang.
 
 <details><summary>Zeitplan mit Namen (verrät alles)</summary>
 
-Klug, Mitte aus sechs Läufen: Schläfer 6, Land 2 und Glimmerpilz 20, Goldpapier 21, Land 3 und Pergament 31, Zwillinge 34, Land 4 45, Altpapier 47, Glühwürmchen 50, Land 5 71, Löschpapier 76, Königin 83, Land 6 und Rußpapier 98, Nebel 100, Land 7 mit Nachtfalter 117, Notenpapier 120, Falz 42 bei 137, Land 8 mit Zählblume 138, Land 9 164, Land 10 192, Land 11 210, Land 12 243, Land 13 276.
+Klug, Mitte aus sechs Läufen: Schläfer 6, Land 2 und Glimmerpilz 13, Goldpapier 14, Sternschnuppen 17, Land 3 und Pergament 26, Zwillinge 29, Vollmond 30, Land 4 41, Altpapier 43, Regennacht 44, Glühwürmchen 45, Land 5 57, Königin 59, Löschpapier 60, Sturmnacht 61, Land 6 und Rußpapier 70, Nebel 72, Nordlicht 74, Land 7 mit Nachtfalter und Notenpapier 86, Kraniche 89, Falz 42 bei 93, Land 8 mit Zählblume 94, Land 9 108, Land 10 118, Land 12 144, Land 15 177, Land 20 234, Land 25 298. Falz 103 liegt etwa bei Nacht 210.
 
 </details>
 
 ## Kritik
 
-Ein frisch gestarteter Kritiker hat den Stand vor dieser Überarbeitung gespielt, ohne README und ohne Begründungen von mir. Sein Urteil gilt für jenen Stand und bleibt so stehen. Danach ist alles, was man sieht, hört und anfasst, neu gebaut worden. Die Regeln sind gleich geblieben.
+Ein frisch gestarteter Kritiker hat den Stand vor dieser Überarbeitung gespielt, ohne README und ohne Begründungen von mir. Sein Urteil gilt für jenen Stand und bleibt so stehen. Danach ist alles, was man sieht, hört und anfasst, neu gebaut worden.
 
 | Kriterium | Urteil | Was ich danach geändert habe |
 |---|---|---|
@@ -143,6 +147,14 @@ Ein frisch gestarteter Kritiker hat den Stand vor dieser Überarbeitung gespielt
 | Das gewisse Etwas | bestanden | nichts |
 | Optik | nicht bestanden | Die Kopfleiste passt sich langen Zahlen an. Die Morgenkarte lässt den Garten frei. Wünsche liegen auf ruhigem Grund und sind auch quer auf dem Handy zu sehen. Mit zwei Fingern kann man vergrößern. |
 | Technik | nicht bestanden | Ertrag aus der Abwesenheit kommt in jeder Lage an und wird begrüßt. Zurücknehmen geht nach dem Neuladen. Zwei Fenster überschreiben sich nicht. Der Sicherungscode ist etwa halb so lang. Falten braucht bei vierfach gebremstem Prozessor in meiner Messung rund 19 ms je Bild, der Kritiker hatte 128 ms gemessen. |
+
+Nach dem Neubau haben weitere Prüfer gespielt, jeder frisch und ohne Vorwissen, und zehn Stationen und sechs Kriterien einzeln bewertet:
+
+| Runde | Bestanden | Woran es lag | Was ich danach geändert habe |
+|---|---|---|---|
+| 1 | 12 von 16 | Am Morgen endete das Land mitten im Bild. Eine ganz ausgeschnittene Blüte zählte manchmal nicht. Der Umzug war ein harter Schnitt. | Das Land reicht in jedem Format bis zum Rand. Was gezeichnet ist, zählt auch. Der Umzug ist eine eigene Szene. |
+| 2 | 12 von 16 | Die Wunschtafel lag auf dem iPad über dem Mond. Meldungen verdeckten den Schnitt. Große Momente waren auf dem Handy weniger sorgfältig. | Der Mond bleibt überall frei, Meldungen stehen daneben, die großen Momente sind je Format eigens aufgeteilt. |
+| 3 | 14 von 16 | Die allererste Feier lief hinter einer Karte ab. Auf dem Handy quer passte der Tisch spät nicht mehr ins Bild. Außerdem: „Die Mitte ist zäh.“ | Karten warten auf Feiern. Der Tisch passt auch bei 740 × 360 und 667 × 375 Punkten. Die Mitte hat neue Regeln bekommen, siehe Messung (c). |
 
 Nach dem Neubau rechnet eine Nacht bei vierfach gebremstem Prozessor im Mittel 2,5 ms je Bild, 95 % der Bilder bleiben unter 10 ms, das längste brauchte 78 ms (vorher 185 ms). Gemessen ist der Hauptprozessor, die Grafikkarte war hier nicht messbar.
 
@@ -167,7 +179,7 @@ Nach dem Neubau rechnet eine Nacht bei vierfach gebremstem Prozessor im Mittel 2
 ## Ehrliche Einschätzung
 
 - **Gewisses Etwas:** Das Entfalten trägt, das würde ich mit gutem Gewissen herzeigen. Dass der Mond auch Spieluhr ist, merkt man ohne Hinweis vielleicht erst spät. Die Klänge sind nach Gehör gewählt, ob sie im Zusammenspiel vieler Löcher tragen, muss sich beim Spielen zeigen.
-- **Über Wochen fesselnd:** Die ersten rund 140 Nächte tragen, weil ständig etwas dazukommt. Danach leben die Nächte vom Können und vom Mond des Tages, und die Käufe wiederholen sich an jedem Ort. Das ist die schwächste Stelle. Ob Menschen wirklich Wochen bleiben, kann ein Bot nicht zeigen.
+- **Über Wochen fesselnd:** Die ersten rund 95 Nächte tragen, weil ständig etwas dazukommt. Das sind bei fünf bis zehn Nächten am Tag zehn bis neunzehn Tage. Danach leben die Nächte vom Können, von den besonderen Nächten und vom Mond des Tages. Neue Orte kommen weiter, neue Arten nicht mehr. Das ist die schwächste Stelle. Ob Menschen wirklich Wochen bleiben, kann ein Bot nicht zeigen.
 - **Tiefe zum Meistern:** Falten auf Ketten, Säen gegen Ernten und die Papierwahl sind echte Abwägungen, und die Messung bestätigt den Abstand. Zwischen gut und sehr gut ist er kleiner, als ich es gern hätte.
 - **Andere würden es spielen:** Der Einstieg ist kurz und das Bild eigen. Auf einem kleinen Handy wird es spät eng, das Vergrößern hilft nur teilweise. Am besten sitzt es auf dem iPad.
 - **Ausbaufähig:** Neues lässt sich leicht einbauen. Ein gemeinsamer Himmel bräuchte einen Server, den es hier bewusst nicht gibt.
@@ -185,6 +197,7 @@ Bis zur Veröffentlichung fehlt: eine Runde auf einem echten iPad, vier bis fün
 
 | Datei in `js/` | Aufgabe |
 |---|---|
+| `feste.js` | wie die besonderen Nächte aussehen und beginnen |
 | `geo.js`, `regeln.js`, `bot.js`, `stand.js` | Falten und Schneiden, alle Spielregeln, der Mitspieler, Speichern und Sicherungscode |
 | `buehne.js`, `einfach.js` | Zeichnen mit der Grafikkarte (WebGL 2, ohne Bibliothek) und der Ersatz für Geräte ohne |
 | `ort.js`, `szene.js`, `pflanzen.js`, `papier.js`, `bild.js`, `malen.js`, `ueber.js` | Land, Himmel, Pflanzen, gewölbtes Blatt, Mond, Malhilfen, Meldungen über dem Bild |
