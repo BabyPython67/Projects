@@ -68,7 +68,7 @@ export const artVon = land => ART[gesichtVon(land).bluete];
 function kraenzeFuer(A, lv, r, f1, f2) {
   const n = A.n + min(3, lv >> 1), l = [{ n, l: r, b: A.b * r * 2.4 * (A.n / n) ** .5, form: A.form, zu: ZU, auf: A.auf, f1, f2 }];
   if (lv >= 1) l.push({ n: max(3, n - 1), l: r * .74, b: A.innen.b * r * 2.4, form: A.innen.form, zu: ZU, auf: A.innen.auf, f1: misch(f1, f2, .45), f2: misch(f2, '#ffffff', .2) });
-  if (lv >= 3) l.push({ n: max(3, n - 2), l: r * .5, b: A.innen.b * r * 1.9, form: A.innen.form, zu: ZU, auf: [A.innen.auf[0] * .6, A.innen.auf[1] * .7], f1: misch(f1, f2, .8), f2: misch(f2, '#ffffff', .5) });
+  if (lv >= 3) l.push({ n: max(3, n - 2), l: r * .5, b: A.innen.b * r * 1.9, form: A.innen.form, zu: ZU, auf: [A.innen.auf[0] * .6, A.innen.auf[1] * .7], f1: '#eda022', f2: '#fff0b4' }); // ab hier ist ihr Herz aus Gold, wie auf dem Papier
   return l;
 }
 function staub(g, K, r, offen, lv, f, px) { // Staubfäden, erst wenn die Blüte offen ist
@@ -204,16 +204,27 @@ export function kranichForm(g, px, q, [w, h, m, d, rot] = KRANICH) {
 }
 function kranichSeite(g, o) { g.save(); g.translate(0, .22); g.scale(.92, .92); kranichForm(g, o.px, o.offen); g.restore(); }
 
+// Ein Herz aus gefächertem Goldpapier: jede Falte fängt das Licht anders
+function goldherz(g, q, weiss, dreh) {
+  g.fillStyle = '#5e2a08'; g.beginPath(); g.arc(0, 0, q + .065, 0, TAU); g.fill(); const n = 18;
+  for (let i = 0; i < n; i++) { const w = dreh + i * TAU / n, licht = .5 - .5 * sin(w + .7); g.fillStyle = misch(misch(weiss ? '#ffdf73' : '#f2a91c', '#fff6cf', licht * .55), '#a85a08', i % 2 ? .34 : 0); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, q, w, w + TAU / n + .02); g.closePath(); g.fill(); }
+  const h = g.createRadialGradient(0, 0, 0, 0, 0, q * .62); h.addColorStop(0, '#fffdf0'); h.addColorStop(weiss ? .6 : .25, weiss ? '#fffbe2' : '#ffeeaa'); h.addColorStop(1, 'rgba(255,220,110,0)'); g.fillStyle = h; g.beginPath(); g.arc(0, 0, q, 0, TAU); g.fill();
+}
 // ---------- Draufsicht: Zeichen auf dem Papier, kräftig und klar unterscheidbar ----------
 function oben(g, art, o) {
-  const { F, land, lv, ruht, px } = o, K = kamera(Math.PI / 2), tinte = '#3b2a20', satt = F.t || misch(F.f[0], '#7a1f0a', .3), innen = misch(F.f[1], '#ffffff', .15);
+  const { F, land, lv, ruht, px, v } = o, K = kamera(Math.PI / 2), tinte = '#3b2a20', satt = F.t || misch(F.f[0], '#7a1f0a', .3), innen = misch(F.f[1], '#ffffff', .15);
   if (art === 'b') {
     const A = artVon(land); if (ruht) { // zusammengefaltet, in sich gedreht
       const f = misch(satt, '#8a7a66', .52), n = 5; for (let i = 0; i < n; i++) laubBlatt(g, 'lanze', 0, 0, .56, i * TAU / n + .3, '#8b8f74', px);
       for (let i = 0; i < n; i++) { g.save(); g.rotate(i * TAU / n); g.fillStyle = misch(f, i % 2 ? '#ffffff' : '#4a3020', .16); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(.02, -.4, .36, -.2); g.quadraticCurveTo(.3, .1, 0, 0); g.fill(); g.restore(); } return;
     }
-    const r = .7 + min(.24, lv * .06), kr = kraenzeFuer(A, lv, r, satt, innen).map((k, i) => ({ ...k, l: k.l * (i ? 1 : 1.06), auf: [1.35, i ? 1.35 : 1.62], b: k.b * 1.12 })); bluete(g, K, kr, 1, px, .3);
-    g.fillStyle = tinte; g.beginPath(); g.arc(0, 0, .12, 0, TAU); g.fill(); g.fillStyle = innen; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(cos(i * 1.047) * .1, sin(i * 1.047) * .1, .032, 0, TAU); g.fill(); }
+    // Was sie wert ist, sieht man ihr an: jung steckt sie noch im Laub, dann füllt sie es aus, dann bekommt sie ein goldenes Herz, zuletzt eine goldene Krone
+    const dreh = .3 + v * .37, gruen = misch('#5d7a45', F.bh, .25), kr = kraenzeFuer(A, min(2, lv), .94, satt, innen).map((k, i) => ({ ...k, l: k.l * (i ? 1 : 1.06), auf: [1.35, i ? 1.35 : 1.62], b: k.b * 1.12 }));
+    if (lv < 2) { for (let i = 0; i < 6; i++) laubBlatt(g, lv ? 'lanze' : 'schild', 0, 0, .95, dreh + .2 + i * TAU / 6, i % 2 ? gruen : misch(gruen, '#ffffff', .14), px); g.save(); g.scale(lv ? .77 : .62, lv ? .77 : .62); }
+    bluete(g, K, kr, 1, px, dreh); if (lv < 2) g.restore();
+    if (lv >= 4) { const l = lv > 4 ? .82 : .58; g.fillStyle = 'rgba(92,38,8,.55)'; g.beginPath(); for (let i = 0; i < 16; i++) { const w = dreh + i * TAU / 16, r = i % 2 ? l * .62 : l + .05; g[i ? 'lineTo' : 'moveTo'](cos(w) * r, sin(w) * r); } g.closePath(); g.fill(); bluete(g, K, [{ n: 8, l, b: l * .3, form: 'spitz', versatz: 0, zu: ZU, auf: [1.4, 1.55], f1: '#e8930f', f2: '#ffe27a' }], 1, px, dreh); }
+    if (lv >= 2) goldherz(g, [.13, .27, .27][lv - 2] || .3, lv > 4, dreh);
+    else { const q = lv ? .12 : .1; g.fillStyle = tinte; g.beginPath(); g.arc(0, 0, q, 0, TAU); g.fill(); g.fillStyle = innen; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(cos(i * 1.047) * q * .84, sin(i * 1.047) * q * .84, .032, 0, TAU); g.fill(); } }
   }
   if (art === 's') { g.translate(0, -.08); fuchs(g, { px, wach: o.wach }); }
   if (art === 'z') { const f = misch(ZWILLING[o.st], '#20305a', .34); g.globalAlpha = ruht ? .45 : 1; g.strokeStyle = f; g.lineWidth = .1; g.lineCap = 'round'; g.beginPath(); g.arc(0, -.12, .62, .75, 2.4); g.stroke(); for (const s of [-1, 1]) { g.save(); g.translate(s * .42, -.1); bluete(g, K, [{ n: 4, l: .5, b: .24, form: 'herz', zu: ZU, auf: [1.3, 1.6], f1: f, f2: '#ffffff' }], ruht ? .3 : 1, px, .785); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, .09, 0, TAU); g.fill(); g.restore(); } }
@@ -231,7 +242,7 @@ const vorrat = new Map(); export const STUFEN = 9; // Bilder je Öffnung
 export let raeumen = () => {}; export const beiRaeumen = f => { raeumen = f; };
 // p: Pflanze aus dem Spielstand. sicht 'seite' oder 'oben'. offen 0..1
 export function pflanzenBild(p, F, land, groesse, sicht, offen = 0, mehr = {}) {
-  const q = max(32, Math.ceil(groesse / 24) * 24), i = Math.round(max(0, min(1, offen)) * (STUFEN - 1)), v = sicht === 'seite' && 'bz'.includes(p.art) ? p.id % 4 : 0, lv = p.art === 'b' ? min(6, p.lv) : 0, ruht = p.ruht > 0, st = p.art === 'z' ? (p.paar || 0) % 5 : 0;
+  const q = max(32, Math.ceil(groesse / 24) * 24), i = Math.round(max(0, min(1, offen)) * (STUFEN - 1)), v = p.art === 'b' || sicht === 'seite' && p.art === 'z' ? p.id % 4 : 0, lv = p.art === 'b' ? min(6, p.lv) : 0, ruht = p.ruht > 0, st = p.art === 'z' ? (p.paar || 0) % 5 : 0;
   const k = [p.art, lv, ruht ? 1 : 0, st, v, i, q, sicht, F.f[0], gesichtVon(land).bluete, mehr.wach ? 1 : 0].join('|'); let c = vorrat.get(k); if (c) return c;
   if (vorrat.size > 420) { raeumen([...vorrat.values()]); vorrat.clear(); }
   c = leinwand(q, q); const g = c.getContext('2d'); g.translate(q / 2, q / 2); g.scale(q / 2, q / 2); g.lineJoin = 'round'; const o = { F, land, lv, ruht, st, v, px: q / 2, offen: i / (STUFEN - 1), wach: mehr.wach };

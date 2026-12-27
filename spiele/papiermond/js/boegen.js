@@ -6,7 +6,9 @@ import * as G from './geo.js';
 import * as D from './stand.js';
 import * as M from './schmuck.js';
 import { hofBild } from './szene.js';
+import { pflanzenBild } from './pflanzen.js';
 import { festBild } from './feste.js';
+import { laternenBild } from './feier.js';
 import { ortsname } from './gesicht.js';
 import { laterne } from './leiste.js';
 import { $, GROB, zahl, komma, esc } from './kern.js';
@@ -22,7 +24,7 @@ export function einrichten(s) {
   addEventListener('keydown', e => { if (e.key === 'Escape' && offen && !FEST.includes(offen)) bogenZu(); });
 }
 export function bogenZu(still) { const war = still ? null : offen; // still: gleich kommt etwas Größeres, da drängelt sich nichts dazwischen
-  cancelAnimationFrame(takt); offen = null; $('decke').hidden = true; $('bogen').innerHTML = ''; if (['wieder', 'neu', 'fest', 'app'].includes(war)) setTimeout(() => sp.danach(), 0); if (war === 'ausbau') setTimeout(() => sp.zu(), 0); }
+  cancelAnimationFrame(takt); offen = null; $('decke').hidden = true; $('bogen').innerHTML = ''; if (['wieder', 'neu', 'fest', 'app'].includes(war)) setTimeout(() => sp.danach(), 0); if (war === 'gross') setTimeout(() => sp.neues(), 0); if (war === 'ausbau') setTimeout(() => sp.zu(), 0); }
 export function bogenAuf(art, x) {
   cancelAnimationFrame(takt); const neu = offen !== art, warZu = !offen; offen = art; const b = $('bogen'), oben = b.scrollTop; b.className = 'b-' + art; $('decke').hidden = false; ARTEN[art](b, x);
   for (const z of b.querySelectorAll('.zu,[data-zu]')) z.onclick = () => bogenZu();
@@ -122,6 +124,11 @@ const ARTEN = {
   },
   neu(b, a) { const t = R.ARTEN[a]; b.innerHTML = kopf(t.name, false) + `<div class="vorstellung"></div><p class="mitte">${t.text}</p><div class="reihe"><button class="haupt" data-zu>Verstanden</button></div>`; b.querySelector('.vorstellung').append(M.artBild(S(), a, 320)); },
   fest(b, f) { const t = R.FESTE[f]; b.innerHTML = kopf(t.name, false) + `<div class="vorstellung"></div><p class="mitte">${t.text}</p><div class="reihe"><button class="haupt" data-zu>Verstanden</button></div>`; b.querySelector('.vorstellung').append(festBild(S(), f, 560)); },
+  gross(b) { // Der Abschluss eines Landes kündigt sich an
+    const s = S(), w = R.offeneWuensche(s)[0], bisher = Math.max(0, ...s.album.filter(m => m.land === s.land.nr).map(m => m.tau));
+    b.innerHTML = kopf('Die Große Nacht', false) + `<div class="vorstellung"></div><p class="mitte">Fünf Wünsche sind erfüllt, einer bleibt: <b class="nb">${zahl(w.ziel)} Tau</b> mit einem einzigen Mond. Dann blüht das ganze Land, und du ziehst weiter.</p><p class="mitte klein">Dein bester Mond hier: ${zahl(bisher)} Tau. ${bisher >= w.ziel ? 'Du kannst es also schon.' : 'Nimm dir die Nächte, die du brauchst.'}</p><div class="reihe"><button class="haupt" data-zu>Ans Papier</button></div>`;
+    b.querySelector('.vorstellung').append(laternenBild(s, 620, () => offen === 'gross')); for (let i = 0; i < 7; i++) K.zunge(K.stufe(i * 2 % 12), { v: .2, in: .35 + i * .24, weich: .45, lang: 2.6 });
+  },
   app(b) {
     if (!IOS) { b.innerHTML = kopf('Als App ablegen') + `<p>Im Menü deines Browsers steht „App installieren“ oder „Zum Startbildschirm hinzufügen“. Dann hat das Spiel ein eigenes Symbol, füllt den Bildschirm und läuft auch ohne Netz.</p><p>Dein Spielstand liegt in diesem Browser. Leer dessen Daten nicht, oder heb dir vorher einen Sicherungscode auf.</p><div class="reihe"><button class="neben" id="code">Zum Sicherungscode</button><button class="haupt" data-zu>Gut</button></div>`; $('code').onclick = () => bogenAuf('sicherung'); return; }
     b.innerHTML = kopf('Leg den Mond auf deinen Home-Bildschirm') + `<p>Safari löscht Spielstände von Seiten, die du länger nicht öffnest. Als App auf dem Home-Bildschirm bleibt er liegen.</p><p>Tipp in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Die App fängt mit leerem Speicher an: Kopier vorher deinen Sicherungscode und spiel ihn dort im Menü ein.</p><div class="reihe"><button class="neben" data-zu>Später</button><button class="haupt" id="code">Zum Sicherungscode</button></div>`; $('code').onclick = () => bogenAuf('sicherung'); },
@@ -134,8 +141,8 @@ const ARTEN = {
     let sicher = false; $('weg').onclick = e => { const i = e.currentTarget.querySelector('i'); if (!sicher) { sicher = true; i.innerHTML = '<span class="schlecht">Alles löschen? Noch einmal tippen</span>'; return; } bogenZu(); sp.uebernehmen(R.neuesSpiel((Math.random() * 2 ** 31) | 0, sp.jetzt())); };
   },
   fibel(b) {
-    const s = S(); b.innerHTML = kopf('Was hier wächst'); const d = (a, n, t, bild = a && M.artBild(s, a)) => { const z = document.createElement('div'); z.className = bild ? 'art' : 'art regel'; const p = document.createElement('p'); p.innerHTML = `<b>${n}</b>${t}`; if (bild) z.append(bild); z.append(p); b.append(z); };
-    for (const [k, a] of Object.entries(R.ARTEN)) if (k === 'b' || s.gesehen[k]) d(k, a.name, a.text);
+    const s = S(); b.innerHTML = kopf('Was hier wächst'); const d = (a, n, t, bild = a && a !== 'b' && M.artBild(s, a)) => { const z = document.createElement('div'); z.className = bild ? 'art' : 'art regel'; const p = document.createElement('p'); p.innerHTML = `<b>${n}</b>${t}`; if (bild) z.append(bild); z.append(p); b.append(z); };
+    for (const [k, a] of Object.entries(R.ARTEN)) if (k === 'b' || s.gesehen[k]) { d(k, a.name, a.text); if (k === 'b') b.append(leiter(s)); }
     const feste = Object.keys(R.FESTE).filter(f => s.gesehen['fest-' + f]); if (feste.length) b.append(Object.assign(document.createElement('h3'), { textContent: 'Besondere Nächte' })); for (const f of feste) d(null, R.FESTE[f].name, R.FESTE[f].text, festBild(s, f, 176));
     b.append(Object.assign(document.createElement('h3'), { textContent: 'So zählt der Mond' }));
     d(null, 'Kette', 'Tau eines Schnitts ist der Wert aller getroffenen Blüten mal ihre Anzahl. Acht Blüten auf einen Schnitt sind viel mehr als acht einzelne.'); d(null, 'Leuchtkraft', 'Das Licht verteilt sich auf alle Löcher. Halb so viel Loch, doppelt so hell, bis ×3.'); d(null, 'Genau schneiden', `${GROB ? 'Mit zwei Fingern' : 'Mit dem Mausrad'} holst du das Papier näher heran. Eine Blüte zählt, wenn sie fast ganz im Loch liegt.`); d(null, 'Vorspulen', 'Während der Nacht spult ein Tipp vor.'); d(null, 'Herausfallen', 'Hängt ein Stück nicht mehr am größten Teil des Papiers, fällt es ganz heraus.'); d(null, 'Säen', 'Unter jedem Abbild eines Schnitts keimt es. So wächst dein Land im Muster deiner Falze.');
@@ -147,4 +154,8 @@ const ARTEN = {
     let neu = null; $('los').onclick = async e => { const k = e.currentTarget, m = $('meldung'); if (neu) { bogenZu(); sp.uebernehmen(neu); sp.sage('Willkommen zurück.'); return; } try { neu = await D.codeEin($('ein').value); m.className = 'klein'; m.textContent = `Gefunden: Nacht ${neu.nacht}, Land ${neu.land.nr}, ${neu.falze} Falze. Er ersetzt den Stand auf diesem Gerät.`; k.textContent = 'Ja, ersetzen'; } catch (f) { m.className = 'klein schlecht'; m.textContent = f.message; } }; $('ein').oninput = () => { neu = null; $('los').textContent = 'Diesen Stand laden'; $('meldung').textContent = ''; };
   }
 };
+// Die Nachtkerze von jung bis alt, unter jeder steht ihr Wert
+function leiter(s) {
+  const l = document.createElement('div'), F = B.farben(s); l.className = 'leiter'; l.style.setProperty('--grund', B.PAPIER.schreib[0]); for (let lv = 0; lv < R.maxStufe(s); lv++) { const z = document.createElement('figure'), c = document.createElement('canvas'), q = pflanzenBild({ art: 'b', lv, id: 1, ruht: 0 }, F, s.land.nr, 150, 'oben', 1); c.width = c.height = 150; c.getContext('2d').drawImage(q, 0, 0, 150, 150); z.append(c, Object.assign(document.createElement('figcaption'), { textContent: R.wert(s, { art: 'b', lv }) })); l.append(z); } return l;
+}
 function mondKnopf(o, f, i = 0) { const k = document.createElement('button'), c = B.miniMond(o, 200); k.style.setProperty('--n', Math.min(i, 20)); k.style.setProperty('--tief', [10, 26, 16, 30, 12, 22, 8][i % 7] + 'px'); k.append(c, `Nacht ${o.nacht}`); if (o.fest) k.append(Object.assign(document.createElement('small'), { textContent: R.FESTE[o.fest].name.replace('schnuppen', '\u00adschnuppen') })); k.onclick = f; return k; }

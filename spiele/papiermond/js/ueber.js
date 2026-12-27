@@ -2,7 +2,7 @@
 import { A, $, klemme } from './kern.js';
 
 const cv = $('ueber'), c = cv.getContext('2d'), { PI, sin, cos, max, min, abs } = Math; let leer = true;
-export const SCHRIFT = 'Schnitt,Averia,Georgia,serif';
+export const SCHRIFT = 'Schnitt,Averia,Georgia,serif', ZEILE = 'Averia,Georgia,serif';
 export function groesse() { cv.width = Math.round(A.W * A.P); cv.height = Math.round(A.H * A.P); leer = true; }
 export function leeren() { if (!leer) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); leer = true; } }
 const los = () => { leer = false; c.setTransform(A.P, 0, 0, A.P, 0, 0); c.globalAlpha = 1; c.setLineDash([]); c.shadowColor = 'transparent'; c.lineCap = c.lineJoin = 'round'; };
@@ -15,8 +15,9 @@ export function glanz(x, y, r, a) { // warmer Schein um eine Blüte, die gerade 
   c.globalAlpha = a; c.fillStyle = v; c.beginPath(); c.arc(x, y, r * 1.5, 0, 7); c.fill();
 }
 export function kringel(x, y, r, flach, a) { if (a <= 0 || r <= 0) return; los(); c.globalAlpha = a; c.strokeStyle = 'rgba(214,232,255,.9)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x, y, r, r * flach, 0, 0, 7); c.stroke(); }
+export const schildMass = () => A.W < 500 ? 9.5 : 12;
 export function schild(x, y, n, f, auf = 1, mal = 1) { // Zahl auf rotem Papierpunkt
-  los(); const e = auf < 1 ? auf * (1 + sin(auf * PI) * .35) : 1, r = (A.W < 500 ? 9.5 : 12) * mal * e; if (r < 1) return; c.shadowColor = 'rgba(30,8,4,.5)'; c.shadowBlur = 4 * A.P; c.shadowOffsetY = 1.5 * A.P;
+  los(); const e = auf < 1 ? auf * (1 + sin(auf * PI) * .35) : 1, r = schildMass() * mal * e; if (r < 1) return; c.shadowColor = 'rgba(30,8,4,.5)'; c.shadowBlur = 4 * A.P; c.shadowOffsetY = 1.5 * A.P;
   c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = '#fff'; c.font = `400 ${r * 1.55}px ${SCHRIFT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + r * .06);
 }
 // Eine Hand aus Papier, die zeigt, wie es geht
@@ -53,13 +54,21 @@ function platzFuer(w, v, s, b, h) {
 }
 // Meldung neben dem Schnitt, nie darauf
 export function wort(w, v, s, F) {
-  los(); const auf = klemme(w.t / 180), ab = klemme((1700 - w.t) / 260), e = auf * (1 + sin(auf * PI) * .12), klein = min(A.W, A.H) < 500, gz = klein ? 27 : 38, gt = klein ? 16 : 20; c.textBaseline = 'middle'; c.textAlign = 'left';
-  c.font = `400 ${gt}px ${SCHRIFT}`; const bt = c.measureText(w.text).width; c.font = `400 ${gz}px ${SCHRIFT}`; const bn = w.n ? c.measureText(w.n).width + 8 : 0, b = bn + bt + 24, h = gz + (klein ? 8 : 14);
+  los(); const auf = klemme(w.t / 180), ab = klemme(((w.zeile ? 2400 : 1700) - w.t) / 260), e = auf * (1 + sin(auf * PI) * .12), klein = min(A.W, A.H) < 500, gz = klein ? 27 : 38, gt = klein ? 16 : 20; c.textBaseline = 'middle'; c.textAlign = 'left';
+  c.font = `400 ${gt}px ${SCHRIFT}`; const bt = c.measureText(w.text).width; c.font = `400 ${gz}px ${SCHRIFT}`; const bn = w.n ? c.measureText(w.n).width + 8 : 0; c.font = `700 ${klein ? 14 : 16}px ${ZEILE}`; const bz = w.zeile ? c.measureText(w.zeile).width : 0, hz = w.zeile ? (klein ? 17 : 21) : 0, b = max(bn + bt, bz) + 24, h = gz + (klein ? 8 : 14) + hz, m = -hz / 2;
   const { x, y } = w.platz ||= platzFuer(w, v, s, b, h); c.save(); c.globalAlpha = min(auf * 2, ab); c.translate(x, y - (1 - ab) * 14); c.scale(e, e); c.rotate(-.025);
   c.shadowColor = 'rgba(4,6,14,.6)'; c.shadowBlur = 12 * A.P; c.shadowOffsetY = 5 * A.P; c.fillStyle = w.schlecht ? '#4a1a1c' : B0(F); c.beginPath(); c.moveTo(-b / 2, -h / 2 + 2); c.lineTo(b / 2 - 1, -h / 2); c.lineTo(b / 2, h / 2 - 2); c.lineTo(-b / 2 + 2, h / 2); c.closePath(); c.fill(); c.shadowColor = 'transparent';
-  c.fillStyle = w.schlecht ? '#ffb9a6' : F.l; if (w.n) c.fillText(w.n, -b / 2 + 13, 1); c.font = `400 ${gt}px ${SCHRIFT}`; c.fillText(w.text, -b / 2 + 13 + bn, 2); c.restore();
+  c.fillStyle = w.schlecht ? '#ffb9a6' : F.l; c.font = `400 ${gz}px ${SCHRIFT}`; if (w.n) c.fillText(w.n, -b / 2 + 13, 1 + m); c.font = `400 ${gt}px ${SCHRIFT}`; c.fillText(w.text, -b / 2 + 13 + bn, 2 + m); if (w.zeile) { c.font = `700 ${klein ? 14 : 16}px ${ZEILE}`; c.fillStyle = w.schlecht ? '#ffd9cd' : '#fff6e0'; c.fillText(w.zeile, -b / 2 + 13, h / 2 - hz * .72); } c.restore();
 }
 const B0 = F => F.h[0];
+// Ein Zettel an einer Blüte: Name und Wert, darunter ein Satz. Er steht darüber, und nur wenn dort kein Platz ist, darunter
+export function auskunft(x, y, r, { titel, wert, zeile }, F, a) {
+  los(); const klein = min(A.W, A.H) < 500, gt = klein ? 20 : 23, gz = klein ? 15 : 17, breit = klein ? 214 : 262, zh = gz * 1.26; c.font = `400 ${gz}px ${ZEILE}`; const l = ['']; for (const w of zeile.split(' ')) { const t = (l[l.length - 1] + ' ' + w).trim(); if (c.measureText(t).width > breit && l[l.length - 1]) l.push(w); else l[l.length - 1] = t; }
+  const bz = max(...l.map(t => c.measureText(t).width)); c.font = `400 ${gt}px ${SCHRIFT}`; const bt = c.measureText(titel).width, bw = wert ? c.measureText(wert).width + 18 : 0, b = max(bz, bt + bw) + 28, h = gt * 1.25 + l.length * zh + 20, oben = y - r - h - 13 > 6, m = klemme(x, 8 + b / 2, max(8 + b / 2, A.W - 8 - b / 2)), o = oben ? y - r - h - 13 : y + r + 13;
+  c.save(); c.globalAlpha = a; c.translate(0, (1 - a) * (oben ? 7 : -7)); c.shadowColor = 'rgba(4,6,14,.65)'; c.shadowBlur = 14 * A.P; c.shadowOffsetY = 5 * A.P; c.fillStyle = B0(F); c.beginPath(); const k = klemme(x, m - b / 2 + 14, m + b / 2 - 14), e = oben ? o + h - 1 : o + 1;
+  c.moveTo(m - b / 2, o + 3); c.lineTo(m + b / 2 - 1, o); c.lineTo(m + b / 2, o + h - 3); c.lineTo(m - b / 2 + 2, o + h); c.closePath(); c.moveTo(k - 9, e); c.lineTo(k, oben ? e + 10 : e - 10); c.lineTo(k + 9, e); c.closePath(); c.fill(); c.shadowColor = 'transparent';
+  c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#fff6e0'; c.fillText(titel, m - b / 2 + 14, o + 10 + gt * .62); c.textAlign = 'right'; c.fillStyle = F.l; if (wert) c.fillText(wert, m + b / 2 - 14, o + 10 + gt * .62); c.textAlign = 'left'; c.font = `400 ${gz}px ${ZEILE}`; c.fillStyle = 'rgba(255,246,224,.88)'; l.forEach((t, i) => c.fillText(t, m - b / 2 + 14, o + 10 + gt * 1.25 + zh * (i + .55))); c.restore();
+}
 export function text(t, x, y, g, f, a = 1) { // frei schwebend, mit dunklem Saum
   if (a <= 0) return; los(); c.globalAlpha = min(1, a); c.font = `400 ${g}px ${SCHRIFT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const b = c.measureText(t).width / 2 + 8, X = max(b, min(A.W - b, x));
   c.lineWidth = g * .22; c.strokeStyle = 'rgba(6,10,20,.75)'; c.strokeText(t, X, y); c.fillStyle = f; c.fillText(t, X, y);

@@ -6,6 +6,7 @@ import * as K from './klang.js';
 import { leinwand, faserMuster } from './malen.js';
 import { stapelSzene, stand } from './stapel.js';
 import { dingMalen } from './vergleich.js';
+import { festBild } from './feste.js';
 import { A, $, esc, klemme, zahl } from './kern.js';
 import { sichern } from './spiel.js';
 
@@ -56,6 +57,21 @@ function laternen(g, l, F, s, t) {
     const x = o.x + Math.sin(w * .7 + i * 2.1) * 5 + Math.sin(q * 5 + i) * (1 - q) * 46, y = lerp(A.quer ? H + o.r * 3 : s.y0 - o.r, o.y, e) + Math.sin(w * .9 + i) * 3.5, h = g.createRadialGradient(x, y, o.r * .7, x, y, o.r * 2.3);
     h.addColorStop(0, F.l + '66'); h.addColorStop(1, F.l + '00'); g.globalAlpha = Math.min(1, q * 5); g.fillStyle = h; g.fillRect(x - o.r * 2.4, y - o.r * 2.4, o.r * 4.8, o.r * 4.8); g.save(); g.translate(x, y); g.rotate(Math.sin(w * .8 + i * 1.3) * .09); g.drawImage(bild, -o.r, -o.r, o.r * 2, o.r * 2); g.restore(); g.globalAlpha = 1;
   });
+}
+
+// Auf der Karte, die sie ankündigt: dieselben Laternen vor dem Land von heute
+const HIMMEL = [[160, 88, 33], [82, 110, 22], [240, 106, 23], [118, 42, 15], [208, 38, 16], [48, 168, 14], [274, 164, 15], [122, 148, 13], [202, 154, 14]];
+export function laternenBild(S, gr, da) {
+  const F = B.farben(S), grund = festBild(S, 'gross', gr), alle = S.album.filter(m => m.land === S.land.nr).slice(-HIMMEL.length).reverse().map((m, i) => ({ q: HIMMEL[i], bild: B.miniMond(m, Math.round(HIMMEL[i][2] * gr / 150)) })), c = leinwand(gr, gr), g = c.getContext('2d'); let t0 = 0;
+  const malen = t => {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, gr, gr); g.drawImage(grund, 0, 0); g.scale(gr / 320, gr / 320);
+    alle.forEach(({ q: [zx, zy, r], bild }, i) => {
+      const q = klemme((t - 350 - i * 240) / 1900), e = 1 - (1 - q) ** 2.6; if (!q) return; const w = A.ruhe ? 0 : t / 1000, x = zx + Math.sin(w * .7 + i * 2.1) * 2.4 + Math.sin(q * 5 + i) * (1 - q) * 18, y = 262 + (zy - 262) * e + Math.sin(w * .9 + i) * 1.8, h = g.createRadialGradient(x, y, r * .6, x, y, r * 2.4);
+      h.addColorStop(0, F.l + '70'); h.addColorStop(1, F.l + '00'); g.globalAlpha = Math.min(1, q * 4); g.fillStyle = h; g.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8); g.save(); g.translate(x, y); g.rotate(Math.sin(w * .8 + i * 1.3) * .08); g.drawImage(bild, -r, -r, r * 2, r * 2); g.restore(); g.globalAlpha = 1;
+    });
+  };
+  if (A.ruhe) malen(1e6); else { const bild = t => { if (!da() || (t0 && !c.isConnected)) return; t0 ||= t; malen(t - t0); requestAnimationFrame(bild); }; malen(0); requestAnimationFrame(bild); }
+  return c;
 }
 
 // ---------- Die Ankunft: ein Mond, zusammengesetzt aus allen Monden, die du geschnitten hast ----------

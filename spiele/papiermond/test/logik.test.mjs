@@ -222,3 +222,9 @@ test('Ein Wunsch, der kleiner wird, geht sofort auf, wenn die eigene Bestleistun
   do { R.tischLeeren(s); R.schneiden(s, G.kreis(0, .9, .05)); e = R.aufhaengen(s); } while (!e.erfuellt.length && ++n < 12); assert.equal(e.erfuellt[0].art, 'pilze'); assert.ok(e.erfuellt[0].sanft); assert.equal(s.falze, vor + 1); assert.ok(n >= 3 && n <= 6, `nach ${n} Nächten`);
   assert.ok(R.offeneWuensche(s).every(w => w.ist < w.ziel)); const r = R.zufall({ rng: 3 }), t = R.neuesSpiel(21, 0); for (let i = 0; i < 90; i++) { nachtSpielen(t, 'mittel', r); if (!t.wahl) assert.ok(R.offeneWuensche(t).every(w => w.ist < w.ziel || w.art === 'garten' || w.art === 'ruhig'), `Nacht ${t.nacht}: erreicht, aber nicht erfüllt`); }
 });
+test('Der Mond des Tages zahlt nach dem Land, in dem man steht: in einem neuen reicht er für einen Ausbau, nicht für alle', () => {
+  const frisch = R.neuesSpiel(3); frisch.nacht = 30; frisch.land.nr = 4; frisch.best.tau = 9e6; frisch.album = [{ land: 3, tau: 9e6, falze: [], schnitte: [], nacht: 20, kette: 3 }];
+  const lohn = g => { assert.ok(R.tagOeffnen(g, '2027-01-05')); const z = besterZug(g, R.zufall({ rng: 4 }), { kandidaten: 20 }); for (const f of z.plan.falze) R.falten(g, f); for (const q of z.plan.schnitte) R.schneiden(g, q); return R.aufhaengen(g, 0).gab; };
+  const preise = Object.keys(R.AUSBAU).map(a => R.kosten(frisch, a)), gab = lohn(frisch); assert.ok(gab > 0 && gab <= Math.min(...preise) * 1.5 + 1, `${gab} bei Preisen ${preise}`);
+  const alt = R.neuesSpiel(3); alt.nacht = 30; alt.album = [{ land: 1, tau: 1000, falze: [], schnitte: [], nacht: 20, kette: 3 }]; const g = lohn(alt); assert.ok(g > 100 && g <= 1500, String(g));
+});
