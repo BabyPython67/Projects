@@ -51,7 +51,7 @@ export function leiste() {
   $('k-hoch').textContent = zeig ? 'Zurück zum Morgen' : 'Mond aufhängen';
   const offen = S.nacht >= 4 && !S.tag?.offen && !zeig ? R.offeneWuensche(S).slice(0, 3) : [], tafel = $('wuensche'), kurz = A.H < (A.quer ? 500 : 720);
   tafel.innerHTML = offen.map(w => laterne(w, kurz)).join(''); tafel.classList.toggle('letzter', offen[0]?.art === 'land');
-  if (!kurz) [...tafel.children].forEach((q, i) => { const s = q.querySelector('span'); if (offen[i].art !== 'land' && s.offsetHeight > parseFloat(getComputedStyle(s).lineHeight) * 1.5) q.outerHTML = laterne(offen[i], true); }); // lieber ein kurzer Satz als einer, der mit einem einzelnen Wort umbricht
+  if (!kurz) [...tafel.children].forEach((q, i) => { const s = q.querySelector('span'); if (offen[i].art !== 'land' && s.offsetHeight > parseFloat(getComputedStyle(s).lineHeight) * 1.5) { q.outerHTML = laterne(offen[i], true); const k = tafel.children[i], t = k.querySelector('span'); if (t.scrollWidth > t.clientWidth) k.classList.add('blank'); } }); // lieber ein kurzer Satz als einer, der mit einem einzelnen Wort umbricht
   kopfPassen();
   const p = R.PAPIERE[S.papier];
   streifen($('papierzeile'), S.tag?.offen ? `<b>Mond des Tages</b>, Versuch ${S.tag.versuche + 1} von 3` : S.nacht >= 6 ? `<b>${p.name}</b>: ${p.plus}${p.minus ? (p.minus.startsWith('und') ? ' ' : ', ') + p.minus : ''}` : '');

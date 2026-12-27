@@ -434,7 +434,7 @@ export const WUNSCHTEXT = {
 export const WUNSCHKURZ = {
   kette: z => `${viele(z, 'Blüte', 'Blüten')}, ein Schnitt`, nacht: z => `${zahl(z)} Tau in einer Nacht`, garten: z => `${z} Pflanzen im Land`, ruhig: z => z === 1 ? 'Eine ruhige Nacht' : `${z} ruhige Nächte in Folge`,
   einer: z => `${zahl(z)} Tau, ein Schnitt`, fein: z => `${viele(z, 'Blüte', 'Blüten')}, Leuchtkraft ×2`, spitze: z => `${z} Löcher im Mond`, pilze: z => `${viele(z, 'Pilz', 'Pilze', 'Ein')} in einer Nacht`,
-  zwilling: z => z === 1 ? 'Ein Zwillingspaar blüht' : `${z} Zwillingspaare`, schwarm: z => `${viele(z, 'Blüte', 'Blüten')} dank Glühwürmchen`, koenigin: () => 'Die Königin blüht', falter: z => z === 1 ? 'Einen Falter treffen' : `Falter ${z} Nächte in Folge`, zaehl: z => `${viele(z, 'Zählblume', 'Zählblumen')} in einer Nacht`,
+  zwilling: z => z === 1 ? 'Ein Zwillingspaar blüht' : `${z} Zwillingspaare`, schwarm: z => `Glühwürmchen wecken ${z === 1 ? 'eine' : z}`, koenigin: () => 'Die Königin blüht', falter: z => z === 1 ? 'Einen Falter treffen' : `Falter ${z} Nächte in Folge`, zaehl: z => `${viele(z, 'Zählblume', 'Zählblumen')} in einer Nacht`,
   land: z => `Große Nacht: ${zahl(z)} Tau`
 };
 // Fünf Wünsche reichen, dann kommt die Große Nacht. Wer an einem hängt, nimmt einen anderen.
