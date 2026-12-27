@@ -44,7 +44,7 @@ export function morgen() {
   const { S, N } = A, e = N.e, tag = e.tag, h = $('morgen'), tipps = rat(e); letzter = e; uhren.forEach(clearTimeout); uhren = [];
   const rekord = !tag && S.nacht > 4 && e.tau >= S.best.tau && e.tau, eng = Math.min(A.W, A.H) < 500, viele = e.schnitte.length > (eng && S.nacht > 7 ? 1 : 3), rest = e.mal / e.hell;
   const fruh = !tag && S.nacht <= 4; // in den ersten Nächten steht dabei, was gemeint ist
-  const bluete = k => k.treffer.length ? `${k.treffer.length}<span class="wort"> ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}</span><i class="bl"></i>` : viele && leer.length > 1 ? `${leer.length}× nur Boden` : 'nur Boden';
+  const bluete = k => k.treffer.length ? `${k.treffer.length}<span class="wort"> ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}</span><i class="bl"></i>` : viele && leer.length > 1 ? `${leer.length}× Boden` : 'nur Boden';
   const keime = (e.neu?.length || 0) - (e.gaben || 0), dazu = [rekord ? '<span class="rekord">So viel wie noch nie</span>' : '', e.gaben ? `<span class="rekord">${e.gaben === 1 ? 'Ein Kranich lässt eine Blüte da' : `${['', '', 'Zwei', 'Drei'][e.gaben]} Kraniche lassen Blüten da`}</span>` : '', keime ? `<span>${keime} ${keime === 1 ? 'neuer Keim' : 'neue Keime'}${fruh ? ', wo Licht auf Boden fiel' : ''}</span>` : ''].filter(Boolean), erster = e.schnitte.findIndex(k => k.treffer.length);
   const leer = e.schnitte.flatMap((k, i) => k.treffer.length ? [] : [i]); reihen = e.schnitte.map((k, i) => i).filter(i => !viele || !leer.slice(1).includes(i)); // Schnitte ins Leere stehen in einer Zeile zusammen, sobald es viele sind
   h.innerHTML = `<div class="lauf">
