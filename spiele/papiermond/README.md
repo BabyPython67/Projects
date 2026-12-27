@@ -113,27 +113,27 @@ Daran habe ich alles gemessen. Es gibt keine Prozentwolken über dem Bild, keine
 
 | | Nacht 30 | Nacht 60 | Nacht 120 | Nacht 240 | Nacht 330 | beste Nacht |
 |---|---|---|---|---|---|---|
-| klug | 16 | 27 | 59 | 117 | 160 | 540 Brd. Tau |
-| mittel | 13 | 24 | 52 | 95 | 129 | 2,30 Brd. Tau |
-| wahllos | 6 | 11 | 22 | 38 | 52 | 256 Mio. Tau |
+| klug | 16 | 29 | 51 | 104 | 147 | 67,9 Brd. Tau |
+| mittel | 13 | 25 | 50 | 95 | 134 | 5,88 Brd. Tau |
+| wahllos | 6 | 12 | 23 | 41 | 58 | 275 Mio. Tau |
 
-Der schlechteste kluge Lauf (144) liegt weit über dem besten wahllosen (59). Klug und mittel liegen näher beieinander, denn wer das Prinzip verstanden hat, kommt auch flüchtig gut voran.
+Der schlechteste kluge Lauf (130) liegt weit über dem besten wahllosen (59). Klug und mittel liegen näher beieinander, denn wer das Prinzip verstanden hat, kommt auch flüchtig gut voran.
 
 **(b) Neues kommt regelmäßig.** Längste Strecke in Nächten über alle Läufe:
 
 | | ohne Kauf, Wunsch oder Neues | ohne Wunsch, neuen Ort oder neue Art |
 |---|---|---|
-| klug | 4 bis 6 | 7 bis 11 |
-| mittel | 4 bis 7 | 8 bis 15 |
-| wahllos | 6 bis 31 | 18 bis 37 |
+| klug | 4 bis 6 | 9 bis 14 |
+| mittel | 5 bis 8 | 8 bis 10 |
+| wahllos | 4 bis 13 | 18 bis 26 |
 
-Bei „klug“ kommt um Nacht 6, 13, 17, 29, 30, 44, 59, 61, 72, 74, 86, 89 und 94 etwas grundlegend Neues dazu, dazwischen neue Orte und Papiersorten. Ab etwa Nacht 95 kommt keine neue Art mehr. Dann tragen neue Orte mit zwei Regeln zugleich, etwa alle zwölf Nächte einer, und die besonderen Nächte dazwischen.
+Bei „klug“ kommt um Nacht 6, 13, 17, 28, 29, 40, 43, 54, 57, 67, 68, 82, 86 und 95 etwas grundlegend Neues dazu, dazwischen neue Orte und Papiersorten. Ab etwa Nacht 95 kommt keine neue Art mehr. Dann tragen neue Orte mit zwei Regeln zugleich, etwa alle dreizehn Nächte einer, und die besonderen Nächte dazwischen.
 
-**(c) Die Mitte war zäh und ist es weniger.** Ein Prüfer und die Messung sagten dasselbe: Der dritte und vierte Ort dauerten zu lange, und die Nächte darin glichen sich. Verändert wurden deshalb die Regeln, nicht nur die Preise. Es gibt besondere Nächte, man nimmt beim Umzug etwas mit, und Wünsche sind in der Mitte kleiner. Die längste Strecke ohne Wunsch, neuen Ort oder neue Art sank bei „klug“ von 12 bis 20 auf 7 bis 11 Nächte, bei „mittel“ von 16 bis 25 auf 8 bis 15. Die Kehrseite: Alles Spätere kommt früher, das große Ziel etwa bei Nacht 93 statt 137. Und wer ganz wahllos spielt, kann weiterhin feststecken, in einem von sechs Läufen einmal 31 Nächte lang.
+**(c) Die Mitte war zäh und ist es weniger.** Ein Prüfer und die Messung sagten dasselbe: Der dritte und vierte Ort dauerten zu lange, und die Nächte darin glichen sich. Verändert wurden deshalb die Regeln, nicht nur die Preise. Es gibt besondere Nächte, man nimmt beim Umzug etwas mit, und Wünsche sind in der Mitte kleiner. Die längste Strecke ohne Wunsch, neuen Ort oder neue Art sank bei „klug“ von 12 bis 20 auf 9 bis 14 Nächte, bei „mittel“ von 16 bis 25 auf 8 bis 10. Die Kehrseite: Alles Spätere kommt früher, das große Ziel etwa bei Nacht 94 statt 137. Und wer ganz wahllos spielt, wartet weiterhin lange, einmal 13 Nächte lang ohne Kauf, Wunsch oder Neues.
 
 <details><summary>Zeitplan mit Namen (verrät alles)</summary>
 
-Klug, Mitte aus sechs Läufen: Schläfer 6, Land 2 und Glimmerpilz 13, Goldpapier 14, Sternschnuppen 17, Land 3 und Pergament 26, Zwillinge 29, Vollmond 30, Land 4 41, Altpapier 43, Regennacht 44, Glühwürmchen 45, Land 5 57, Königin 59, Löschpapier 60, Sturmnacht 61, Land 6 und Rußpapier 70, Nebel 72, Nordlicht 74, Land 7 mit Nachtfalter und Notenpapier 86, Kraniche 89, Falz 42 bei 93, Land 8 mit Zählblume 94, Land 9 108, Land 10 118, Land 12 144, Land 15 177, Land 20 234, Land 25 298. Falz 103 liegt etwa bei Nacht 210.
+Klug, Mitte aus sechs Läufen: Schläfer 6, Land 2 und Glimmerpilz 13, Goldpapier 14, Sternschnuppen 17, Land 3 25, Pergament 27, Zwillinge 28, Vollmond 29, Land 4 39, Glühwürmchen 40, Altpapier 41, Regennacht 43, Land 5 50, Löschpapier und Sturmnacht 54, Königin 57, Land 6 64, Nordlicht 67, Rußpapier und Nebel 68, Land 7 mit Nachtfalter 82, Notenpapier 83, Kraniche 86, Falz 42 bei 94, Land 8 mit Zählblume 95, Land 9 113, Land 10 132, Land 12 156, Land 15 198, Land 20 264, Land 25 321. Falz 103 liegt etwa bei Nacht 240.
 
 </details>
 

@@ -38,7 +38,7 @@ for (const [name, w, h, t] of [['kleines Handy', 360, 640, true], ['Handy quer',
   const o = await seite(w, h, t), { p, H } = o, laden = text => einlegen(o, text);
   if (n === 57) { await laden(standWahl()); await p.waitForSelector('#decke:not([hidden])'); assert.deepEqual(await ueberlauf(p), [], `${w} Wahl`); }
   await laden(stand(n)); assert.ok(await p.evaluate(() => papiermond.stand.nacht) > n);
-  if (n === 187) { await p.locator('#feier .haupt').waitFor({ timeout: 60000 }); assert.deepEqual(await ueberlauf(p), [], `${w} Finale`); await H.tippen('#feier .haupt'); }
+  if (n === 187) { await p.locator('#feier .haupt').waitFor({ timeout: 60000 }); assert.deepEqual(await ueberlauf(p), [], `${w} Finale`); await H.tippen('#feier .haupt'); await p.waitForSelector('#feier .reise'); await H.warte(1100); assert.deepEqual(await ueberlauf(p), [], `${w} Ausklang`); await H.tippen('#feier .haupt'); }
   await H.boegenZu(); await H.bereit(); assert.deepEqual(await ueberlauf(p), [], `${w} Tisch ${n}`);
   for (const k of ['#k-tau', '#k-blatt', '#k-himmel', '#k-menue']) { await H.tippen(k); assert.deepEqual(await ueberlauf(p), [], `${w} ${k} ${n}`); if (k === '#k-menue') { await H.tippen('#sich'); assert.deepEqual(await ueberlauf(p), []); } await H.tippen('.zu'); }
   await H.nacht(); await H.warte(500); assert.deepEqual(await ueberlauf(p), [], `${w} Morgen ${n}`);
@@ -48,7 +48,7 @@ for (const [name, w, h, t] of [['kleines Handy', 360, 640, true], ['Handy quer',
 // Kontrast mindestens 4,5 zu 1, Tippflächen mindestens 44 Pixel. „Bewegung reduzieren“ ist dabei an: Dann darf sich nichts von selbst bewegen.
 for (const [w, h] of [[390, 844], [844, 390], [1180, 820]]) for (const n of [7, 57, 187]) test(`Lesbar und gut zu treffen, ohne Eigenbewegung: ${w}×${h}, Nacht ${n}`, { timeout: 110000 }, async () => {
   const o = await seite(w, h, true, { reducedMotion: 'reduce' }), { p, H } = o, gut = async wo => { const r = await lesbar(p); assert.deepEqual([r.schlecht, r.klein], [[], []], wo); assert.equal(await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity).length), 0, wo + ': bewegt sich'); };
-  if (n === 7) { await p.goto(URL0); await gut('Titel'); } await einlegen(o, stand(n)); if (n === 187) { await p.locator('#feier .haupt').waitFor({ timeout: 60000 }); await gut('Finale'); await H.tippen('#feier .haupt'); } await H.boegenZu(); await H.bereit(); await gut('Tisch');
+  if (n === 7) { await p.goto(URL0); await gut('Titel'); } await einlegen(o, stand(n)); if (n === 187) { await p.locator('#feier .haupt').waitFor({ timeout: 60000 }); await gut('Finale'); await H.tippen('#feier .haupt'); await p.waitForSelector('#feier .reise'); await H.warte(1100); await gut('Ausklang'); await H.tippen('#feier .haupt'); } await H.boegenZu(); await H.bereit(); await gut('Tisch');
   for (const k of ['#k-tau', '#k-blatt', '#k-himmel', '#k-menue']) { await H.tippen(k); await gut(k); if (k === '#k-himmel') { await H.tippen('.monde button:first-child'); await gut('ein Mond'); } await H.tippen('.zu'); }
   await H.nacht(); await H.warte(300); await gut('Morgen'); if (h > 500) assert.equal(await p.locator('.lauf.mehr').count(), 0, 'Morgenkarte zeigt alles'); assert.deepEqual(o.fehler, []); await o.x.close();
 });
@@ -137,7 +137,7 @@ for (const [w, h] of [[820, 1180], [390, 844]]) test(`Der Mond bleibt frei, wenn
 });
 test('Morgen: die Zahl wächst nur, und auf dem Handy bleibt der Garten zu sehen', { timeout: 150000 }, async () => {
   for (const [w, h, n, frei] of [[390, 844, 57, .36], [390, 844, 92, .36], [360, 640, 92, .25]]) {
-    const o = await seite(w, h, true), { p, H } = o; await einlegen(o, stand(n), URL0.replace('&tempo=4', '')); await H.boegenZu(); await H.bereit(); await H.nacht('tisch'); await p.evaluate(() => { window.lauf = []; const f = () => { const t = document.querySelector('#m-zahl')?.textContent; if (t && !document.querySelector('#morgen').hidden && t !== lauf.at(-1)) lauf.push(t); requestAnimationFrame(f); }; f(); }); await H.tippen('#k-hoch'); await p.waitForSelector('#morgen.fertig', { timeout: 60000 });
+    const o = await seite(w, h, true), { p, H } = o; await einlegen(o, stand(n).replace('"ende":0', '"ende":1'), URL0.replace('&tempo=4', '')); await H.boegenZu(); await H.bereit(); await H.nacht('tisch'); await p.evaluate(() => { window.lauf = []; const f = () => { const t = document.querySelector('#m-zahl')?.textContent; if (t && !document.querySelector('#morgen').hidden && t !== lauf.at(-1)) lauf.push(t); requestAnimationFrame(f); }; f(); }); await H.tippen('#k-hoch'); await p.waitForSelector('#morgen.fertig', { timeout: 60000 });
     const l = (await p.evaluate(() => lauf)).map(t => { const [z, e = ''] = t.split(/\s/); return parseFloat(z.replace(/\./g, '').replace(',', '.')) * ({ 'Tsd.': 1e3, 'Mio.': 1e6, 'Mrd.': 1e9 }[e] || 1); }); assert.ok(l.length > 3, 'zählt'); assert.ok(l.every((x, i) => !i || x >= l[i - 1]), 'rückwärts: ' + l.join(' '));
     const oben = await p.evaluate(() => document.querySelector('#morgen').offsetTop / innerHeight); assert.ok(oben >= frei, `${w}×${h}, Nacht ${n}: Karte ab ${oben.toFixed(2)}`); assert.deepEqual(o.fehler, []); await o.x.close();
   }

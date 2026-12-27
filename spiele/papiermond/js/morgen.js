@@ -26,17 +26,17 @@ export function rat(e) { // woran es lag, das Teuerste zuerst
   if (n('zu') > 1) l.push([n('zu') * e.tau / Math.max(2, e.blueten) * .4, `${n('zu')} getroffene Knospen ruhten noch.`]);
   const st0 = e.vorher.filter(p => p.art === 'x' && e.status[p.id] !== 'auf').length, kr = e.vorher.filter(p => p.art === 'v' && e.status[p.id] === 'geweckt').length;
   if (st0) l.push([e.tau * st0 * .5, `${st0 === 1 ? 'Ein Stern blieb' : `${['', '', 'Zwei', 'Drei'][st0]} Sterne blieben`} im Dunkeln. Jeder hätte seinen Schnitt verdoppelt, am meisten den mit der längsten Kette.`, `${st0 === 1 ? 'Ein Stern blieb' : `${['', '', 'Zwei', 'Drei'][st0]} Sterne blieben`} im Dunkeln.`]);
-  if (kr) l.push([e.tau * .4, `${kr === 1 ? 'Ein Kranich ist aufgeflogen' : `${['', '', 'Zwei', 'Drei'][kr]} Kraniche sind aufgeflogen`}, ohne etwas dazulassen.`]);
+  if (kr) l.push([e.tau * .4, `${kr === 1 ? 'Ein Kranich ist aufgeflogen' : `${['', '', 'Zwei', 'Drei'][kr]} Kraniche sind aufgeflogen`}, ohne etwas dazulassen.`, `${kr === 1 ? 'Ein Kranich ist aufgeflogen' : `${['', '', 'Zwei', 'Drei'][kr]} Kraniche sind aufgeflogen`}.`]);
   if (n('allein')) l.push([e.tau * .3, 'Ein Zwilling stand allein im Licht. Leg die beiden aufeinander, dann trifft sie derselbe Schnitt.', 'Ein Zwilling stand allein im Licht.']);
-  if (n('wenig')) l.push([e.tau, 'Die Königin stand im Licht, aber der Schnitt traf zu wenige andere Blüten.', 'Die Königin will mehr Blüten im selben Schnitt.']);
-  if (n('falsch')) l.push([e.tau * .25, 'Eine Zählblume wurde vom falschen Schnitt getroffen. Ihre Zahl sagt, der wievielte es sein muss.', 'Eine Zählblume wurde vom falschen Schnitt getroffen.']);
-  if (n('verbrannt')) l.push([e.tau * .1, 'Ein Glimmerpilz stand im Licht und verging. Er will dicht daneben stehen.', 'Ein Glimmerpilz stand im Licht und verging.']);
+  if (n('wenig')) l.push([e.tau, 'Die Königin stand im Licht, aber der Schnitt traf zu wenige andere Blüten.', 'Die Königin will mehr Blüten um sich.']);
+  if (n('falsch')) l.push([e.tau * .25, 'Eine Zählblume wurde vom falschen Schnitt getroffen. Ihre Zahl sagt, der wievielte es sein muss.', 'Eine Zählblume traf der falsche Schnitt.']);
+  if (n('verbrannt')) l.push([e.tau * .1, 'Ein Glimmerpilz stand im Licht und verging. Er will dicht daneben stehen.', 'Ein Glimmerpilz verging im Licht.']);
   l.sort((a, b) => b[0] - a[0]); return l.slice(0, 2).map(x => [x[1], x[2] || x[1]]);
 }
 const faktor = x => Math.abs(x - Math.round(x)) < .0005 || x >= 100 ? zahl(x) : komma(x, x < 10 ? 2 : 1); // zwei Stellen lesen sich schnell und reichen zum Nachrechnen
 const malText = (e, S) => { const l = ['Papier', S.falze ? 'Blatt' : '', e.ausbauVorher.licht ? 'Mondlicht' : '', ['wind', 'wald'].some(x => R.eig(S, x)) ? 'Land' : ''].filter(Boolean); return l.join(', '); };
 
-let letzter = null, uhren = [], fertigMachen = null;
+let letzter = null, reihen = [], uhren = [], fertigMachen = null;
 export const letzterMorgen = () => letzter;
 const spaeter = (f, ms) => uhren.push(setTimeout(f, ms));
 
@@ -44,12 +44,13 @@ export function morgen() {
   const { S, N } = A, e = N.e, tag = e.tag, h = $('morgen'), tipps = rat(e); letzter = e; uhren.forEach(clearTimeout); uhren = [];
   const rekord = !tag && S.nacht > 4 && e.tau >= S.best.tau && e.tau, eng = Math.min(A.W, A.H) < 500, viele = e.schnitte.length > (eng && S.nacht > 7 ? 1 : 3), rest = e.mal / e.hell;
   const fruh = !tag && S.nacht <= 4; // in den ersten Nächten steht dabei, was gemeint ist
-  const bluete = k => k.treffer.length ? `${k.treffer.length}<span class="wort"> ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}</span><i class="bl"></i>` : 'nur Boden';
+  const bluete = k => k.treffer.length ? `${k.treffer.length}<span class="wort"> ${k.treffer.length === 1 ? 'Blüte' : 'Blüten'}</span><i class="bl"></i>` : viele && leer.length > 1 ? `${leer.length}× nur Boden` : 'nur Boden';
   const keime = (e.neu?.length || 0) - (e.gaben || 0), dazu = [rekord ? '<span class="rekord">So viel wie noch nie</span>' : '', e.gaben ? `<span class="rekord">${e.gaben === 1 ? 'Ein Kranich lässt eine Blüte da' : `${['', '', 'Zwei', 'Drei'][e.gaben]} Kraniche lassen Blüten da`}</span>` : '', keime ? `<span>${keime} ${keime === 1 ? 'neuer Keim' : 'neue Keime'}${fruh ? ', wo Licht auf Boden fiel' : ''}</span>` : ''].filter(Boolean), erster = e.schnitte.findIndex(k => k.treffer.length);
+  const leer = e.schnitte.flatMap((k, i) => k.treffer.length ? [] : [i]); reihen = e.schnitte.map((k, i) => i).filter(i => !viele || !leer.slice(1).includes(i)); // Schnitte ins Leere stehen in einer Zeile zusammen, sobald es viele sind
   h.innerHTML = `<div class="lauf">
     <p class="ertrag"><b id="m-zahl">0</b><span>${tag ? 'im Mond des Tages' : 'Tau'}</span></p>${dazu.length ? `<p class="dazu">${dazu.join('')}</p>` : ''}
-    <div class="rechnung${viele ? ' viele' : ''}">${e.schnitte.map((k, i) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i], e.mond.falze)}<span>${bluete(k)}${k.geweckt.length && !viele ? '<em class="schlecht">Kette gerissen</em>' : ''}</span><b>${k.treffer.length ? `${k.summe < 1000 && k.summe % 1 ? komma(k.summe) : zahl(k.summe)} × ${String(k.kette).replace('.', ',')}${k.sterne?.length ? `<i class="stern" aria-label="Sterne"></i>× ${2 ** k.sterne.length}` : ''}${viele && k.geweckt.length ? '<small class="schlecht">gerissen</small>' : i === erster ? '<small class="hinweis">Wert × Kette</small>' : ''}` : ''}</b></div>`).join('')}
-      <div class="zeile mal${viele && e.schnitte.length % 2 ? ' mit' : ''}"><i class="mondlein" style="--hell:${Math.min(1, e.hell / 3).toFixed(2)}"></i><span>Leuchtkraft${fruh ? '<em>Kleine Löcher leuchten heller</em>' : ''}</span><b>× ${faktor(e.hell)}</b></div>
+    <div class="rechnung${viele ? ' viele' : ''}">${reihen.map(i => [e.schnitte[i], i]).map(([k, i]) => `<div class="zeile${k.treffer.length ? '' : ' leer'}">${schnittForm(e.mond.schnitte[i], e.mond.falze)}<span>${bluete(k)}${k.geweckt.length && !viele ? '<em class="schlecht">Kette gerissen</em>' : ''}</span><b>${k.treffer.length ? `${k.summe < 1000 && k.summe % 1 ? komma(k.summe) : zahl(k.summe)} × ${String(k.kette).replace('.', ',')}${k.sterne?.length ? `<i class="stern" aria-label="Sterne"></i>× ${2 ** k.sterne.length}` : ''}${viele && k.geweckt.length ? '<small class="schlecht">gerissen</small>' : i === erster ? '<small class="hinweis">Wert × Kette</small>' : ''}` : ''}</b></div>`).join('')}
+      <div class="zeile mal${viele && reihen.length % 2 ? ' mit' : ''}"><i class="mondlein" style="--hell:${Math.min(1, e.hell / 3).toFixed(2)}"></i><span>Leuchtkraft${fruh ? '<em>Kleine Löcher leuchten heller</em>' : ''}</span><b>× ${faktor(e.hell)}</b></div>
       ${tag || Math.abs(rest - 1) < .005 ? '' : `<div class="zeile mal"><i class="blaettlein"></i><span>${malText(e, S)}${fruh ? `<em>${R.PAPIERE[e.mond.papier].name}: ${R.PAPIERE[e.mond.papier].plus}</em>` : ''}</span><b>× ${faktor(rest)}</b></div>`}</div>
     <div class="rat">${tipps.length ? tipps.map(([t, kurz]) => `<p data-kurz="${kurz}">${t}</p>`).join('') : '<p class="gut">Sauber geschnitten.</p>'}${tag ? '<p id="meister" class="klein">Ich rechne nach, was möglich war …</p>' : ''}${tag && e.gab ? `<p class="gut">Dafür kommen ${zahl(e.gab)} Tau in dein Land.</p>` : ''}</div></div>
     <div id="papierwahl"></div><div class="reihe" id="m-knoepfe"></div>`;
@@ -79,7 +80,7 @@ function passend(l) {
 export function platzSuchen(sofort) { const h = $('morgen'), { N } = A; if (N && !h.hidden) platzMachen(N.quer ? { x: h.offsetLeft } : { y: h.offsetTop }, sofort); } // offset…: ohne die Drehung beim Aufklappen
 // Zeile um Zeile: Der Schnitt leuchtet auf, die Zahl wächst. Tippen zeigt sofort alles.
 function erzaehlen(h, e) {
-  const z = $('m-zahl'), zeilen = [...h.querySelectorAll('.rechnung .zeile')], n = e.schnitte.length, summe = e.schnitte.map(k => k.summe * k.kette * 2 ** (k.sterne?.length || 0)), stand = [], rest = e.mal / e.hell, dampf = Math.min(1, e.hell) * Math.min(1, rest); let s = 0;
+  const z = $('m-zahl'), zeilen = [...h.querySelectorAll('.rechnung .zeile')], n = reihen.length, summe = reihen.map(i => e.schnitte[i]).map(k => k.summe * k.kette * 2 ** (k.sterne?.length || 0)), stand = [], rest = e.mal / e.hell, dampf = Math.min(1, e.hell) * Math.min(1, rest); let s = 0;
   // Was dämpft, ist von Anfang an eingerechnet: So wächst die Zahl nur und läuft nie rückwärts
   for (const x of summe) stand.push(s += x * dampf); stand.push(s *= Math.max(1, e.hell)); if (zeilen.length > n + 1) stand.push(e.tau); stand[stand.length - 1] = e.tau;
   const alles = () => { uhren.forEach(clearTimeout); uhren = []; h.classList.add('fertig'); zeilen.forEach(q => q.classList.add('da')); z.textContent = zahl(e.tau); h.removeEventListener('pointerdown', alles); };
