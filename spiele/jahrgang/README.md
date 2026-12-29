@@ -143,7 +143,7 @@ Bestanden: Einstieg, Ankommen, Steuerung und Gehen, Reifen mit Kernhandlung und 
 |---|---|
 | Weiße Streifen auf dem Boden in den ersten Sekunden | Rechenfehler am Rand der Lichtstrahlen behoben, Bildaufbau dagegen abgesichert, Test ergänzt |
 | Podeste fast schwarz | Kerze und Grundlicht heller |
-| Vier Weinflaschen kaum zu unterscheiden | Papieretikett, Wachs und Gold, Korbgeflecht |
+| Vier Weinflaschen kaum zu unterscheiden | Großer Jahrgang mit Wachs und Goldrand, Essig im Korbgeflecht, die beiden anderen haben verschiedene Etiketten |
 | Kellerbuch wirkt wie eine Liste, Kacheln versetzt | Kacheln auf einer Linie, Verwandtes nebeneinander |
 | Zeitangabe in der Salzkammer kaum lesbar | dunkler Grund hinter der Kopfzeile |
 | Etiketten brechen hässlich um | feste Umbrüche, auf dem iPad breiter und größer |
@@ -151,7 +151,7 @@ Bestanden: Einstieg, Ankommen, Steuerung und Gehen, Reifen mit Kernhandlung und 
 | Name doppelt über dem Holzschild | dort steht jetzt „Nehmen“ |
 | Fassungsnummer in den Einstellungen | entfernt |
 
-Nach diesen Änderungen gab es keine dritte Runde mehr, weil das Nutzungslimit des Abends fast aufgebraucht war. Ich habe die ersten vier Punkte selbst nachgestellt und angesehen, nur die Flaschen nicht noch einmal im Bild. Offen bleibt: Das Glas rechts auf dem Tablett erklärt sich nicht von selbst, und manche Dinge sind gröber gebaut als andere.
+Nach diesen Änderungen gab es keine dritte Runde mehr, weil das Nutzungslimit des Abends fast aufgebraucht war. Ich habe die ersten vier Punkte selbst nachgestellt und angesehen. Auch vermutete Mängel sind bearbeitet: Das leere Glas rechts auf dem Tablett trägt jetzt seinen Namen. Offen bleibt: Manche Dinge sind gröber gebaut als andere.
 
 <details><summary>Spoiler: Runde 2, späterer Teil</summary>
 
