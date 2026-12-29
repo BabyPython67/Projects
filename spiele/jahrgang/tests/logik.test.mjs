@@ -97,3 +97,8 @@ test('Pause: unten vergeht die Zeit weiter, und es liegt ein Fundstück bereit',
 test('Alte Spielstände: laden, behalten alles und bekommen Neues dazu', () => {
   const o = new URL('./alte-staende/', import.meta.url); for (const f of existsSync(o) ? readdirSync(o) : []) { const t = JSON.parse(readFileSync(new URL(f, o), 'utf8')); const p = speicher(); p.setItem(S.SCHLUESSEL, JSON.stringify(t)); const s = S.lade(p); assert.ok(s, f); for (const k of t.erledigt) assert.ok(s.erledigt.includes(k)); for (const k of t.roh) assert.ok(s.roh.includes(k)); assert.equal(Object.keys(s.buch).length, Object.keys(t.buch).length); assert.ok(s.volk.andenken && s.stamm && s.siegel); assert.deepEqual(S.ausCode(S.code(s)).stand, s); }
 });
+
+test('Shader: keine Potenz eines Randwerts ohne Schutz (gab weiße Streifen auf dem Boden)', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs'); const ordner = new URL('../quelle/', import.meta.url);
+  for (const f of readdirSync(ordner)) assert.doesNotMatch(readFileSync(new URL(f, ordner), 'utf8'), /pow\(\s*v[A-Z]\w*\.[xyzrgb],/, f);
+});

@@ -6,9 +6,17 @@ import { KERZEN } from './regeln.js';
 import { BAUER as A } from './dinge_a.js'; import { BAUER as B } from './dinge_b.js';
 const BAUER = { ...A, ...B };
 
+// Vier Weinflaschen, die man ohne Etikett auseinanderhält: jung ist schlicht, alt hat Papier, der große Jahrgang Wachs und Gold, Essig steckt im Korb.
+function zeichne(id, g) {
+  if (!['wein', 'grosswein', 'essig'].includes(id)) return; const k = new THREE.Box3().setFromObject(g), H = k.max.y - k.min.y, r = Math.min(k.max.x - k.min.x, k.max.z - k.min.z) / 2, x = (k.max.x + k.min.x) / 2, z = (k.max.z + k.min.z) / 2; const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .75, ...o }); const plus = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, k.min.y + y, z); g.add(m); };
+  if (id === 'wein') plus(new THREE.CylinderGeometry(r * 1.03, r * 1.03, H * .20, 28, 1, true), M(0xe6eadc, { side: THREE.DoubleSide }), H * .30);
+  if (id === 'grosswein') { plus(new THREE.SphereGeometry(r * .52, 18, 12).scale(1, 1.5, 1), M(0xa32236, { roughness: .35 }), H * .95); plus(new THREE.CylinderGeometry(r * 1.04, r * 1.04, H * .28, 28, 1, true), M(0x27406b, { side: THREE.DoubleSide }), H * .30); for (const y of [.17, .43]) plus(new THREE.TorusGeometry(r * 1.04, r * .06, 8, 32).rotateX(Math.PI / 2), M(0xe2a93c, { metalness: .6, roughness: .3, emissive: 0x4a2c06 }), H * y); }
+  if (id === 'essig') for (let i = 0; i < 8; i++) plus(new THREE.TorusGeometry(r * 1.06, r * .13, 8, 28).rotateX(Math.PI / 2), M(i % 2 ? 0xb98a4a : 0x9a6f38, { roughness: 1 }), H * (.03 + i * .062));
+}
 export function baueDing(id) {
   let g; try { g = BAUER[id]?.(); } catch (e) { console.warn('Ding', id, e); }
   if (!g) { g = new THREE.Group(); const m = new THREE.Mesh(beule(new THREE.SphereGeometry(.045, 24, 18), .006, 40, id.length), stoff({ farbe: 0x8a8378, farbe2: 0x5d574c })); m.position.y = .042; g.add(m); }
+  zeichne(id, g);
   g.traverse(o => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } }); g.userData.id = id; return g;
 }
 export function raeumeWeg(o) { o.parent?.remove(o); o.traverse(x => { if (x.isMesh || x.isPoints) { x.geometry?.dispose(); (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => m?.dispose()); } }); }

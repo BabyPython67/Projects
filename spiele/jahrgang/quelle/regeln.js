@@ -145,6 +145,13 @@ const TAGTEXT = {
   kinder: ['Für die Schule!!! {X}. Bis morgen. Ups.', 'Wir spielen Kaufladen und brauchen {x}.', 'Jon sagt, {x} gibt es gar nicht. Doch, oder?', 'Geheimmission. Wir brauchen {x}. Mehr dürfen wir nicht sagen.'],
   kalk: ['Für meine Sammlung fehlt noch {x}.', 'Rein wissenschaftlich betrachtet brauche ich {x}.', 'Ich zahle in Anerkennung. Gesucht: {x}.', 'Ein Kollege behauptet, {x} könne niemand liefern. Beweisen Sie das Gegenteil.'],
 };
+// Für ein bestimmtes Ding: Der Name steht für sich, damit der Satz stimmt, egal wie es heißt
+const TAGGENAU = {
+  olm: ['Auf meinem Einkaufszettel steht nur noch eins: {x}.', 'Die Nachbarin gibt damit an, seit Tagen. Also bitte: {x}.', 'Ich sage nur zwei Dinge. Erstens: bitte. Zweitens: {x}.'],
+  zwirn: ['Ich habe davon geträumt und es gleich aufgeschrieben: {x}.', 'Es eilt nicht, aber es fehlt mir: {x}.', 'Auf der alten Speisekarte stand es noch: {x}.'],
+  kinder: ['Für die Schule!!! Auf dem Zettel steht: {x}. Bis morgen. Ups.', 'Unser Kaufladen hat jetzt alles. Außer: {x}.', 'Jon sagt, das gibt es gar nicht: {x}. Doch, oder?'],
+  kalk: ['In der Vitrine ist ein Fach leer. Auf dem Schildchen steht: {x}.', 'Ein Kollege behauptet, das könne niemand liefern: {x}. Beweisen Sie das Gegenteil.', 'Für den Vortrag am Montag brauche ich ein Beispiel: {x}.'],
+};
 const DANKTEXT = {
   olm: ['Sie werden langsam brauchbar.', 'Genau so. Ich habe nichts anderes erwartet.', 'Das nehme ich. Und ich nehme es Ihnen nicht übel, dass es gut ist.', 'Meine Schwester glaubt mir das nie.'],
   zwirn: ['Ich danke sehr. Setzen Sie sich doch. Ach so, der Aufzug.', 'Vollkommen richtig. Sie haben ein Gefühl dafür.', 'Das hebe ich auf. Für wann, weiß ich noch nicht.', 'Ich habe es ihr gezeigt. Sie hat gelacht. Also die gute Sorte.'],
@@ -155,10 +162,10 @@ const DANKTEXT = {
 function erfinde(stand, r, id, schwer = 0) {
   const da = [...erreichbar(stand)].filter(([k]) => k !== 'staub' && !(k === stand.letzterWunsch)); if (!da.length) return null;
   const von = Object.keys(TAGTEXT)[Math.floor(r() * 4)]; const [k, info] = da[Math.floor(r() * da.length)]; const s = STUFEN[k]; const art = r(); let p, x;
-  if (art < 0.36) { p = { s: [k] }; x = '„' + s.n + '“'; }
+  if (art < 0.36) { p = { s: [k] }; x = s.n; }
   else if (art < 0.74 && s.m.length > 1) { const m = [...s.m].map(q => [r(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]).slice(0, 2 + (r() < 0.3 + schwer && s.m.length > 2 ? 1 : 0)); p = { m }; x = umschreibe(m); }
-  else { const min = rund(info.a + (s.d || info.a || 1) * 0.35), max = rund(info.a + (s.d || info.a * 3 || 3) * (0.85 - schwer * .2)); p = { s: [k], min, max }; x = '„' + s.n + '“ im genau richtigen Alter'; }
-  const t = TAGTEXT[von][Math.floor(r() * 4)].replaceAll('{x}', x).replaceAll('{X}', x[0].toUpperCase() + x.slice(1));
+  else { const min = rund(info.a + (s.d || info.a || 1) * 0.35), max = rund(info.a + (s.d || info.a * 3 || 3) * (0.85 - schwer * .2)); p = { s: [k], min, max }; x = s.n + ', genau im richtigen Alter'; }
+  const liste = p.s ? TAGGENAU[von] : TAGTEXT[von]; const t = liste[Math.floor(r() * liste.length)].replaceAll('{x}', x).replaceAll('{X}', x[0].toUpperCase() + x.slice(1));
   return { id, von, text: t, p, danke: DANKTEXT[von][Math.floor(r() * 4)], lohn: null };
 }
 export function tageswunsch(stand, tag) { const w = erfinde(stand, zufall(stand.saat + '/' + tag), 'tag-' + tag, .2); if (w) w.tag = true; return w; }
