@@ -1,0 +1,163 @@
+// Spielregeln ohne Browser: Reifen, Kerze, Wünsche, Belohnungen, Kellerbuch.
+import { EBENEN, STUFEN, ROHDINGE, rohStufe } from './daten.js';
+import { WUENSCHE, passt, zufall } from './wuensche.js';
+import { rateBei, ebeneBei, TIEFSTE } from './geo.js';
+import { neuesVolk } from './chronik.js';
+
+export const FASSUNG = 1;
+export const PLAETZE = 5; // Stellplätze je Raum
+export const KERZEN = {
+  talg:   { n: 'Talgkerze', vorrat: 210, farbe: 0xffb060, t: 'Reicht bis in den Weinkeller und zurück.' },
+  bienen: { n: 'Bienenwachskerze', vorrat: 420, farbe: 0xffbe70, t: 'Brennt doppelt so lang und riecht nach Sommer.' },
+  bienen2:{ n: 'Dicke Altarkerze', vorrat: 760, farbe: 0xffc27a, t: 'Damit kommt man bis ins Flöz.' },
+  gruben: { n: 'Grubenlicht', vorrat: 1700, farbe: 0xffd9a0, t: 'Dr. Kalks altes Geleucht. Reicht bis zum Grund.' },
+};
+export const GLAESER = {
+  honig: { n: 'Honigglas', grenze: 5000, t: 'Was darin steckt, altert nicht. Hält ungefähr 5.000 Jahre.' },
+  salz:  { n: 'Salzkristall-Dose', grenze: 5e8, t: 'Was darin steckt, altert nicht. Hält bis zum Grund.' },
+};
+
+export function neuerStand(saat = Math.floor(Math.random() * 1e9)) {
+  return { v: FASSUNG, saat, spielzeit: 0, tablett: [null, null, null], plaetze: {}, kerze: 1, kerzenart: 'talg', glas: null, glasalter: 0, seilzug: false,
+    offen: 2, roh: ['milch'], erledigt: [], aktiv: ['kaese'], neu: ['kaese'], buch: {}, tage: {}, volk: neuesVolk(), stets: { tiefste: 0, geliefert: 0, runter: 0 }, einst: {}, lehre: {}, ende: false };
+}
+export function neuesDing(roh) { return { s: rohStufe(roh), roh, a: 0, st: 0 }; }
+
+// Lässt ein Ding um `jahre` altern. nachbarn: Stufen-ids daneben. Gibt die Verwandlungen zurück.
+export function reife(ding, jahre, klima = 'treppe', nachbarn = []) {
+  const wandel = []; let n = 0;
+  while (jahre > 0 && n++ < 60) {
+    const s = STUFEN[ding.s]; if (!s || !s.d) { ding.a += jahre; ding.st += jahre; break; }
+    const rest = s.d - ding.st;
+    if (jahre < rest) { ding.a += jahre; ding.st += jahre; break; }
+    ding.a += rest; jahre -= rest; const von = ding.s;
+    ding.s = ziel(von, klima, nachbarn); ding.st = 0; wandel.push({ von, zu: ding.s, a: ding.a });
+    if (ding.s === von) { ding.a += jahre; break; }
+  }
+  return wandel;
+}
+export function ziel(stufe, klima, nachbarn = []) {
+  const s = STUFEN[stufe];
+  if (s.neben) for (const k of Object.keys(s.neben)) if (nachbarn.includes(k)) return s.neben[k];
+  return (s.w && (s.w[klima] || s.w._)) || stufe;
+}
+export function reifgrad(ding) { const s = STUFEN[ding.s]; return s && s.d ? Math.min(1, ding.st / s.d) : 0; }
+
+export function klimaVon(ort) { return ort.art === 'raum' && ort.v > 0.6 ? EBENEN[ort.e].klima : ort.art === 'grund' ? 'grund' : 'treppe'; }
+export function brennrate(rate) { return rate <= 0 ? 0 : Math.max(0.5, 1 + Math.log10(rate / 0.02)); }
+
+// Ein Zeitschritt des ganzen Kellers. ort: Position (siehe geo.js). Rückgabe: Ereignisse für Bild und Ton.
+export function schritt(stand, ort, dt) {
+  const er = []; const tiefe = -ort.y; const rate = rateBei(tiefe); const klima = klimaVon(ort);
+  stand.spielzeit += dt;
+  if (rate > 0) {
+    const jahre = rate * dt; const dicht = glasDicht(stand);
+    const nachbarn = i => stand.tablett.flatMap((d, j) => d && j !== i ? [d.s] : []);
+    if (stand.glas && stand.tablett[2]) stand.glasalter += jahre;
+    if (dicht && !glasDicht(stand)) er.push({ art: 'glas' });
+    const nb = [0, 1, 2].map(nachbarn);
+    stand.tablett.forEach((d, i) => {
+      if (!d || (i === 2 && stand.glas && glasDicht(stand))) return;
+      for (const w of reife(d, jahre, klima, nb[i])) { er.push({ art: 'wandel', wo: 'tablett', i, ...w }); merke(stand, d, er, w.zu, w.a); }
+    });
+    stand.kerze = Math.max(0, stand.kerze - brennrate(rate) * dt / KERZEN[stand.kerzenart].vorrat);
+    if (stand.kerze <= 0) er.push({ art: 'dunkel' });
+  } else { stand.kerze = 1; if (!stand.tablett[2]) stand.glasalter = 0; }
+  for (const k in stand.plaetze) {
+    const d = stand.plaetze[k]; if (!d) continue; const e = +k.split('.')[0]; if (!EBENEN[e].rate) continue;
+    const nb = []; for (let j = 0; j < PLAETZE; j++) { const q = stand.plaetze[e + '.' + j]; if (q && q !== d && Math.abs(j - +k.split('.')[1]) === 1) nb.push(q.s); }
+    for (const w of reife(d, EBENEN[e].rate * dt, EBENEN[e].klima, nb)) er.push({ art: 'wandel', wo: k, ...w });
+  }
+  const eb = ebeneBei(tiefe); if (eb > stand.stets.tiefste) stand.stets.tiefste = Math.min(TIEFSTE, eb);
+  return er;
+}
+export const glasDicht = stand => !!stand.glas && stand.glasalter < GLAESER[stand.glas].grenze;
+
+// Kellerbuch: was man auf dem Tablett hatte, gilt als gesehen.
+export function merke(stand, ding, er = [], s = ding.s, a = ding.a) {
+  const b = stand.buch[s]; if (!b) { stand.buch[s] = { z: 1, von: ding.roh }; if (s !== 'staub' || true) er.push({ art: 'entdeckt', s }); } else b.z++;
+  return er;
+}
+
+export function nimmRoh(stand, roh) {
+  if (!stand.roh.includes(roh)) return null; const i = freierPlatz(stand); if (i < 0) return null;
+  stand.tablett[i] = neuesDing(roh); merke(stand, stand.tablett[i]); return i;
+}
+export function freierPlatz(stand) { if (!stand.tablett[0]) return 0; if (!stand.tablett[1]) return 1; if (stand.glas && !stand.tablett[2]) { return 2; } return -1; }
+export function stelle(stand, i, platz) { const d = stand.tablett[i]; if (!d || stand.plaetze[platz]) return false; stand.plaetze[platz] = d; stand.tablett[i] = null; return true; }
+export function nimm(stand, platz) { const d = stand.plaetze[platz]; const i = freierPlatz(stand); if (!d || i < 0) return -1; stand.tablett[i] = d; delete stand.plaetze[platz]; merke(stand, d); return i; }
+export function tausche(stand, a, b) { if ((a === 2 || b === 2) && !stand.glas) return false; const t = stand.tablett; [t[a], t[b]] = [t[b], t[a]]; return true; }
+
+// ---- Wünsche ---------------------------------------------------------------
+export const wunschVon = (stand, id) => WUENSCHE.find(w => w.id === id) || (stand.tage[id] && stand.tage[id].w) || null;
+export const offeneWuensche = stand => stand.aktiv.map(id => wunschVon(stand, id)).filter(Boolean);
+export const passendeWuensche = (stand, ding) => offeneWuensche(stand).filter(w => passt(w, ding));
+
+export function belohne(stand, lohn, er = []) {
+  if (!lohn) return er;
+  for (const r of lohn.roh || []) if (!stand.roh.includes(r)) { stand.roh.push(r); er.push({ art: 'lohn', was: 'roh', id: r }); }
+  if (lohn.schluessel && lohn.schluessel > stand.offen) { stand.offen = lohn.schluessel; er.push({ art: 'lohn', was: 'schluessel', id: lohn.schluessel }); }
+  if (lohn.kerze && KERZEN[lohn.kerze].vorrat > KERZEN[stand.kerzenart].vorrat) { stand.kerzenart = lohn.kerze; stand.kerze = 1; er.push({ art: 'lohn', was: 'kerze', id: lohn.kerze }); }
+  if (lohn.glas && (!stand.glas || GLAESER[lohn.glas].grenze > GLAESER[stand.glas].grenze)) { stand.glas = lohn.glas; stand.glasalter = 0; er.push({ art: 'lohn', was: 'glas', id: lohn.glas }); }
+  if (lohn.seilzug && !stand.seilzug) { stand.seilzug = true; er.push({ art: 'lohn', was: 'seilzug' }); }
+  if (lohn.buch) er.push({ art: 'lohn', was: 'buch' });
+  return er;
+}
+export function schickeHoch(stand, i, wunschId) {
+  const d = stand.tablett[i]; if (!d) return null;
+  const w = wunschId ? wunschVon(stand, wunschId) : passendeWuensche(stand, d)[0]; if (!w || !passt(w, d)) return null;
+  stand.tablett[i] = null; const er = []; stand.aktiv = stand.aktiv.filter(x => x !== w.id); stand.stets.geliefert++;
+  if (stand.tage[w.id]) stand.tage[w.id].fertig = true; else stand.erledigt.push(w.id);
+  belohne(stand, w.lohn, er); neueWuensche(stand, er); return { wunsch: w, ding: d, er };
+}
+export function neueWuensche(stand, er = []) {
+  for (const w of WUENSCHE) {
+    if (stand.erledigt.includes(w.id) || stand.aktiv.includes(w.id)) continue;
+    if (!w.nach.every(x => stand.erledigt.includes(x))) continue;
+    if (w.wenn && !w.wenn(stand)) continue;
+    stand.aktiv.push(w.id); stand.neu.push(w.id); belohne(stand, w.vorab, er); er.push({ art: 'wunsch', id: w.id });
+  }
+  return er;
+}
+export function entsorge(stand, i) { const d = stand.tablett[i]; stand.tablett[i] = null; return d; }
+
+// Kerze aus: Man tastet sich im Dunkeln nach oben. Die Dinge altern dabei den Weg entlang weiter.
+export function heimtasten(stand, ort) {
+  const er = []; const start = -ort.y; const dt = 0.25, tempo = 0.95;
+  for (let t = start; t > 0.3; t -= tempo * dt) { const jahre = rateBei(t) * dt; if (stand.glas && stand.tablett[2]) stand.glasalter += jahre;
+    stand.tablett.forEach((d, i) => { if (!d || (i === 2 && glasDicht(stand))) return; for (const w of reife(d, jahre, 'treppe', stand.tablett.flatMap((x, j) => x && j !== i ? [x.s] : []))) merke(stand, d, er, w.zu, w.a); }); }
+  stand.kerze = 1; return er;
+}
+
+// Welche Stufen kann man mit dem heutigen Keller überhaupt erreichen? Für Tageswünsche und Hinweise.
+export function erreichbar(stand) {
+  const klima = new Set(['treppe']); for (let e = 1; e <= stand.offen; e++) klima.add(EBENEN[e].klima);
+  const weg = EBENEN[stand.offen].rate * 40; const da = new Map(); const q = stand.roh.map(r => [rohStufe(r), 0, r]);
+  while (q.length) { const [k, a, r] = q.pop(); if (da.has(k)) continue; da.set(k, { a, roh: r }); const s = STUFEN[k]; if (!s.d || a + s.d > weg) continue;
+    for (const [kl, z] of Object.entries(s.w || {})) if (kl === '_' || klima.has(kl)) q.push([z, a + s.d, r]);
+    for (const [n, z] of Object.entries(s.neben || {})) if (stand.roh.includes(n) || da.has(n)) q.push([z, a + s.d, r]); }
+  return da;
+}
+
+const TAGTEXT = {
+  olm: ['Der Nachbar gegenüber hat {x}. Ich will auch {x}.', 'Für Sonntag fehlt mir nur noch eins: {x}.', 'Fragen Sie nicht, wofür. {X}, bitte.'],
+  zwirn: ['Wenn es keine Umstände macht: {x}.', 'Mir ist heute nach etwas Besonderem. {X} wäre recht.', 'Ich habe von {x} geträumt. Nun möchte ich es sehen.'],
+  kinder: ['Für die Schule!!! {X}. Bis morgen. Ups.', 'Wir spielen Laden und brauchen {x}.', 'Jon sagt, {x} gibt es gar nicht. Doch, oder?'],
+  kalk: ['Für meine Sammlung fehlt: {x}.', 'Rein wissenschaftlich betrachtet brauche ich {x}.', 'Ich zahle in Anerkennung. Gesucht: {x}.'],
+};
+export function tageswunsch(stand, tag) {
+  const r = zufall(stand.saat + '/' + tag); const da = [...erreichbar(stand)].filter(([k]) => k !== 'staub'); if (!da.length) return null;
+  const von = Object.keys(TAGTEXT)[Math.floor(r() * 4)]; const [k, info] = da[Math.floor(r() * da.length)]; const s = STUFEN[k]; const art = r(); let p, x;
+  if (art < 0.45) { p = { s: [k] }; x = '„' + s.n + '“'; }
+  else if (art < 0.8 && s.m.length > 1) { const m = [...s.m].sort(() => r() - 0.5).slice(0, 2 + (r() < 0.4 && s.m.length > 2 ? 1 : 0)); p = { m }; x = 'etwas Bestimmtes'; }
+  else { const min = rund(info.a + (s.d || info.a || 1) * 0.35), max = rund(info.a + (s.d || info.a * 3 || 3) * 0.85); p = { s: [k], min, max }; x = '„' + s.n + '“ im genau richtigen Alter'; }
+  const t = TAGTEXT[von][Math.floor(r() * 3)].replaceAll('{x}', x).replaceAll('{X}', x[0].toUpperCase() + x.slice(1));
+  return { id: 'tag-' + tag, von, text: t, p, danke: 'Genau so. Danke.', lohn: null, tag: true };
+}
+const rund = x => { if (x < 1) return x; const z = 10 ** Math.floor(Math.log10(x)); return Math.round(x / z * 10) / 10 * z; };
+export function tagHeute(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+export function pruefeTag(stand, tag, er = []) {
+  if (!stand.erledigt.includes('blau')) return er; const id = 'tag-' + tag; if (stand.tage[id]) return er;
+  for (const k of Object.keys(stand.tage)) if (!stand.tage[k].fertig) { delete stand.tage[k]; stand.aktiv = stand.aktiv.filter(x => x !== k); stand.neu = stand.neu.filter(x => x !== k); }
+  const w = tageswunsch(stand, tag); if (!w) return er; stand.tage[id] = { w }; stand.aktiv.push(id); stand.neu.push(id); er.push({ art: 'wunsch', id }); return er;
+}
