@@ -399,3 +399,86 @@ export function createHygrometerDialTexture() {
   return tex;
 }
 
+// Handwerkliche Käserinde (gebürsteter Bergkäse oder marmorierter Felsenkeller-Blauschimmel)
+export function createCheeseRindTexture(isBlue = false) {
+  const s = 256;
+  const c = makeCanvas(s, s);
+  const ctx = c.getContext('2d');
+  const rng = seededNoise(isBlue ? 8842 : 4419);
+
+  ctx.fillStyle = isBlue ? '#d4d6ca' : '#d6a44e';
+  ctx.fillRect(0, 0, s, s);
+
+  if (isBlue) {
+    // Organische blau-schieferfarbene Edelschimmel-Marmorierung + feine Pikier-Punkte
+    for (let i = 0; i < 65; i++) {
+      const x = rng() * s;
+      const y = rng() * s;
+      const r = 6 + rng() * 18;
+      const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, 'rgba(54, 92, 114, 0.52)');
+      g.addColorStop(1, 'rgba(54, 92, 114, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 120; i++) {
+      ctx.fillStyle = 'rgba(38, 62, 78, 0.48)';
+      ctx.beginPath();
+      ctx.arc(rng() * s, rng() * s, 1.2 + rng() * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Gebürstete Naturrinde mit feiner Salz-Patina
+    for (let y = 0; y < s; y += 3) {
+      ctx.fillStyle = rng() > 0.5 ? 'rgba(130, 82, 24, 0.14)' : 'rgba(246, 224, 166, 0.14)';
+      ctx.fillRect(0, y, s, 2);
+    }
+    for (let i = 0; i < 650; i++) {
+      ctx.fillStyle = rng() > 0.45 ? 'rgba(110, 68, 20, 0.18)' : 'rgba(255, 240, 205, 0.16)';
+      ctx.fillRect(rng() * s, rng() * s, 2.5, 2.5);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Geschnitztes Eichen-Holzschild über Gewölbe-Torbögen (z. B. KÜHLDOM, SICKERSTOLLEN, ANNO 1894)
+export function createWoodSignTexture(title, subtitle = '') {
+  const w = 384;
+  const h = 112;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#3b2819';
+  ctx.fillRect(0, 0, w, h);
+  // Dezente Maserung
+  for (let i = 0; i < 18; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(20,11,5,0.22)' : 'rgba(180,136,84,0.08)';
+    ctx.fillRect(0, i * 6, w, 3);
+  }
+  ctx.strokeStyle = '#9c7742';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(5, 5, w - 10, h - 10);
+
+  ctx.fillStyle = '#ebd7b0';
+  ctx.textAlign = 'center';
+  ctx.font = '600 32px Georgia, serif';
+  ctx.fillText(title, w / 2, subtitle ? 56 : 68);
+  if (subtitle) {
+    ctx.fillStyle = '#bda57d';
+    ctx.font = '600 18px sans-serif';
+    ctx.fillText(subtitle, w / 2, 88);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+

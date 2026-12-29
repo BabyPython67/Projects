@@ -27,6 +27,14 @@ export class CellarAudio {
     this.playLog = [];
     if (typeof window !== 'undefined') {
       window.__TAUPUNKT_AUDIO_LOG__ = this.playLog;
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === STORAGE_KEYS.audioChoices) {
+          this.choices = this.loadChoices();
+          if (this.unlocked && !this.muted) {
+            this.restartAmbience();
+          }
+        }
+      });
     }
   }
 

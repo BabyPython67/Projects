@@ -28,6 +28,7 @@
       <div class="hud-top">
         <div class="hud-strip" id="climate-hud">
           <div class="gauge-group">
+            <span class="compass-chip" id="hud-compass" title="Blickrichtung">N</span>
             <span class="gauge-room" id="hud-room">Vorkeller</span>
             <div class="gauge-metrics">
               <span class="metric-chip" id="hud-temp">11,5 °C</span>
@@ -50,6 +51,7 @@
           <button class="icon-btn" id="btn-book" type="button" aria-label="Kellerbuch und Wetter">
             <svg class="ico" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg>
             <span class="btn-label">Buch</span>
+            <span class="attn-dot hidden" id="book-dot" aria-hidden="true"></span>
           </button>
           <button class="icon-btn" id="btn-menu" type="button" aria-label="Menü und Sicherung">
             <svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -63,8 +65,20 @@
           <span class="tut-badge" id="tut-step-badge">Schritt 1/4</span>
           <div class="tut-text" id="tut-text"></div>
         </div>
+        <div id="pwa-tip-bar" class="hidden" role="status">
+          <span>Tipp für Safari (iPad/iPhone): Als Home-Bildschirm-App sichern, damit dein Keller nie gelöscht wird.</span>
+          <div class="pwa-tip-actions">
+            <button class="btn btn-accent" id="btn-pwa-open" type="button">Anleitung</button>
+            <button class="btn" id="btn-pwa-dismiss" type="button">Später</button>
+          </div>
+        </div>
         <div id="toast-stack" aria-live="polite"></div>
       </div>
+    </div>
+
+    <div id="touch-zone-hint" class="hidden" aria-hidden="true">
+      <div class="touch-zone-pill">Links ziehen: Gehen</div>
+      <div class="touch-zone-pill">Rechts ziehen: Umsehen</div>
     </div>
 
     <div class="hud-bottom">
@@ -110,7 +124,7 @@
         <button class="btn hidden" id="btn-new-game" type="button">Neuen Keller beginnen</button>
       </div>
       <div class="title-meta">
-        <span id="title-version">Fassung 0.3.0</span>
+        <span id="title-version">Fassung 0.7.0</span>
         <a href="./hoerprobe.html" target="_blank" rel="noopener">Klang-Hörprobe öffnen</a>
       </div>
     </div>

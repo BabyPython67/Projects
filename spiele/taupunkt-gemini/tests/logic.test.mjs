@@ -21,6 +21,7 @@ import {
   encodeBackupCode,
   decodeBackupCode,
   getWeatherForDay,
+  getAttentionCounts,
 } from '../src/simulation.js';
 
 test('Taupunkt-Physik (Magnus) unterscheidet schwülen Sommertag und trockene Nacht', () => {
@@ -247,3 +248,46 @@ test('Speichern, Sicherungscode (Prüfsumme!) und Migration alter v1-Spielständ
   const adv = advancePhase(migrated);
   assert.ok(adv.outside);
 });
+
+test('Verkostungsnotizen, Aufmerksamkeits-Zähler, Jahres-Kellerprobe & Siegel im Sicherungscode', () => {
+  const s = createInitialState(189407);
+  s.tutorial.active = false;
+  s.mechanisms.wetterschacht = 'closed';
+  placeCarriedOrNewOnShelf(s, 'hg_w1_low', 0);
+
+  // Vor Reife: nichts fällig
+  assert.equal(getAttentionCounts(s).total, 0);
+
+  // Nach 1 Phase: Tutorial-Rotbier ist reif -> readyCount = 1
+  advancePhase(s);
+  const attn1 = getAttentionCounts(s);
+  assert.equal(attn1.readyCount, 1);
+  assert.equal(attn1.total, 1);
+
+  // Wandriss erhöht Zähler ebenfalls
+  s.wallCrackActive = true;
+  assert.equal(getAttentionCounts(s).total, 2);
+  s.wallCrackActive = false;
+
+  // Verkostung liefert individuelle Verkostungsnotiz in Ergebnis & Chronik
+  const res = harvestBatch(s, 'hg_w1_low');
+  assert.equal(res.ok, true);
+  assert.ok(typeof res.tastingNote === 'string' && res.tastingNote.length > 20, 'Verkostungsnotiz muss erzeugt werden');
+  assert.equal(res.chronicleEntry.tastingNote, res.tastingNote);
+
+  // Jahreswechsel (Tag 24 Nacht -> Tag 25 Tag = Jahr 2) verleiht Jahres-Siegel!
+  s.absoluteDay = 24;
+  s.phase = 'night';
+  const yearTurn = advancePhase(s);
+  assert.ok(yearTurn.yearReport, 'Jahreswechsel muss yearReport auslösen');
+  assert.equal(yearTurn.yearReport.year, 1);
+  assert.equal(s.yearlySeals.length, 1);
+
+  // Sicherungscode bewahrt yearlySeals vollständig
+  const code = encodeBackupCode(s);
+  const dec = decodeBackupCode(code);
+  assert.equal(dec.ok, true);
+  assert.equal(dec.state.yearlySeals.length, 1);
+  assert.equal(dec.state.yearlySeals[0].sealTitle, yearTurn.yearReport.sealTitle);
+});
+

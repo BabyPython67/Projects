@@ -11,6 +11,8 @@ import {
   createSoftParticleTexture,
   createLightBeamTexture,
   createHygrometerDialTexture,
+  createCheeseRindTexture,
+  createWoodSignTexture,
 } from './textures.js';
 import { detectRoomAt, getTutorialHint } from './simulation.js';
 
@@ -159,6 +161,19 @@ export class CellarWorld3D {
 
     this.softParticleTex = createSoftParticleTexture();
     this.lightBeamTex = createLightBeamTexture();
+    this.cheeseTex = createCheeseRindTexture(false);
+    this.blueCheeseTex = createCheeseRindTexture(true);
+  }
+
+  addRoomSign(parent, x, y, z, rotY, title, subtitle = '') {
+    const tex = createWoodSignTexture(title, subtitle);
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(1.18, 0.34, 0.05),
+      new THREE.MeshPhongMaterial({ map: tex, shininess: 14 })
+    );
+    sign.position.set(x, y, z);
+    sign.rotation.y = rotY;
+    parent.add(sign);
   }
 
   // Hilfsfunktion: Tonnengewölbe (echter halbzylindrischer Bogen nach +Y statt flacher Decke!)
@@ -229,7 +244,6 @@ export class CellarWorld3D {
       this.addWall(parent, cx - doorW / 2 - sideW / 2, totalH / 2, cz, sideW, totalH, thick);
       this.addWall(parent, cx + doorW / 2 + sideW / 2, totalH / 2, cz, sideW, totalH, thick);
       this.addWall(parent, cx, doorH + (totalH - doorH) / 2, cz, doorW, totalH - doorH, thick);
-      // Markanter Sandstein-Torbogen + Schlussstein
       const arch = new THREE.Mesh(new THREE.TorusGeometry(doorW / 2 + 0.04, 0.18, 8, 20, Math.PI), this.vaultRibMat);
       arch.position.set(cx, doorH - 0.35, cz);
       const keystone = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.56), this.vaultRibMat);
@@ -252,8 +266,6 @@ export class CellarWorld3D {
     const archGroup = new THREE.Group();
     this.scene.add(archGroup);
 
-    // 4-Licht-Konzept für echte Hell-Dunkel-Führung & 3× höhere Bildrate auf Mobilgeräten:
-    // (1) Sanftes Raum-Hemisphärenlicht, (2) Hand-Laterne, (3) Treppen-Lichtschacht, (4) Dynamisches Kammer-Akzentlicht!
     const hemi = new THREE.HemisphereLight(0x7c97b3, 0x2c2218, 0.56);
     this.scene.add(hemi);
 
@@ -269,7 +281,7 @@ export class CellarWorld3D {
     this.addWall(archGroup, 3.55, 1.9, 0.1, 0.35, 3.8, 6.9);
     this.addWall(archGroup, 0, 1.9, 3.55, 7.2, 3.8, 0.35);
 
-    // Steintreppe zum Ausgang im Süden (z = 2.4..3.45) + Lichtschacht von oben
+    // Steintreppe zum Ausgang im Süden + Lichtschacht von oben
     for (let s = 0; s < 5; s++) {
       const step = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.24, 0.34), this.vaultRibMat);
       step.position.set(0, 0.12 + s * 0.24, 2.2 + s * 0.27);
@@ -284,7 +296,17 @@ export class CellarWorld3D {
       archGroup.add(bar);
     }
 
-    // Weich auslaufender Lichtstrahl vom Treppen-Lichtschacht (gekreuzte weiche Ebenen statt harter Kegel)
+    // Handwerkliche Vorkeller-Details: Reservefass in Südwestecke + schmale Kreideablage unter der Kellertafel
+    const spareCask = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.30, 0.84, 14), this.oakDarkMat);
+    spareCask.position.set(-2.75, 0.42, 2.35);
+    const spareHoop = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.018, 6, 16), this.ironMat);
+    spareHoop.rotation.x = Math.PI / 2;
+    spareHoop.position.set(-2.75, 0.65, 2.35);
+    const chalkTray = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 1.48), this.oakDarkMat);
+    chalkTray.position.set(3.22, 0.94, 1.85);
+    archGroup.add(spareCask, spareHoop, chalkTray);
+
+    // Weich auslaufender Lichtstrahl vom Treppen-Lichtschacht
     this.shaftBeamMat = new THREE.MeshBasicMaterial({
       color: 0xa4c6dc,
       map: this.lightBeamTex,
@@ -306,6 +328,10 @@ export class CellarWorld3D {
     this.shaftLight.target.position.set(0, 0.2, 1.2);
     this.scene.add(this.shaftLight, this.shaftLight.target);
 
+    // Holzschilder über den Gewölbe-Durchgängen (sofortige Orientierung ohne Menü!)
+    this.addRoomSign(archGroup, 0, 2.72, -3.05, 0, 'HAUPTGEWÖLBE', 'Reifekeller');
+    this.addRoomSign(archGroup, 0, 2.72, -3.55, Math.PI, 'VORKELLER', 'Treppe & Schacht');
+
     // ============================================================
     // 2. HAUPTGEWÖLBE (x: -4.3..4.3, z: -12.7..-3.3)
     // ============================================================
@@ -316,15 +342,41 @@ export class CellarWorld3D {
     this.addPortalWall(archGroup, 4.3, -8.0, 9.4, 2.35, 4.3, 2.2, 2.5, 'x');
     this.addPortalWall(archGroup, 0, -12.7, 8.6, 2.35, 4.3, 2.2, 2.5, 'z');
 
+    this.addRoomSign(archGroup, -4.05, 2.72, -8.0, Math.PI / 2, 'EIS-KÜHLDOM', 'Kälteschacht');
+    this.addRoomSign(archGroup, 4.05, 2.72, -8.0, -Math.PI / 2, 'SICKERSTOLLEN', 'Quelle & Klüfte');
+    this.addRoomSign(archGroup, 0, 2.72, -12.45, 0, 'SOHLE II', 'ANNO 1894');
+
+    // Zentrale steinerne Entwässerungsrinne + getrocknete Hopfen- & Kräuterbündel am Gewölbe-Querbalken
     const drainStrip = new THREE.Mesh(
       new THREE.BoxGeometry(0.45, 0.02, 8.8),
-      new THREE.MeshStandardMaterial({ color: 0x222528, roughness: 0.45, metalness: 0.15 })
+      new THREE.MeshPhongMaterial({ color: 0x22262b, specular: new THREE.Color(0x6d8796), shininess: 44 })
     );
     drainStrip.position.set(0, 0.01, -8.0);
     archGroup.add(drainStrip);
 
-    // Warme Wand-Öllampen als sichtbare Raumanker (mit weichem Lichthof-Sprite, ohne zusätzliche Shader-Lichter)
-    this.buildWallSconce(archGroup, 0, 2.55, -12.42, 0xf4b05a);
+    const tieBeam = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.16, 0.18), this.oakDarkMat);
+    tieBeam.position.set(0, 2.75, -6.4);
+    archGroup.add(tieBeam);
+    const herbMat = new THREE.MeshPhongMaterial({ color: 0x52633c, shininess: 8 });
+    for (const hx of [-1.7, -0.85, 0.9, 1.75]) {
+      const bundle = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 7), herbMat);
+      bundle.position.set(hx, 2.48, -6.4);
+      archGroup.add(bundle);
+    }
+
+    // Dauerhafte Eichen-Abstützung nach repariertem Sandstein-Riss (sichtbare Historie deiner Pflege!)
+    this.repairedBraceGroup = new THREE.Group();
+    this.repairedBraceGroup.position.set(-3.9, 0, -10.2);
+    const braceBeam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.25, 0.18), this.oakLightMat);
+    braceBeam.position.set(0.28, 1.08, 0);
+    braceBeam.rotation.z = 0.24;
+    const braceFoot = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 0.38), this.oakDarkMat);
+    braceFoot.position.set(0.52, 0.06, 0);
+    this.repairedBraceGroup.add(braceBeam, braceFoot);
+    this.repairedBraceGroup.visible = false;
+    archGroup.add(this.repairedBraceGroup);
+
+    this.buildWallSconce(archGroup, -1.65, 2.18, -12.42, 0xf4b05a);
     this.buildWallSconce(archGroup, -3.28, 2.15, 0.9, 0xeba14e);
     this.buildWallSconce(archGroup, 3.85, 2.2, -10.5, 0xeba14e);
 
@@ -336,11 +388,24 @@ export class CellarWorld3D {
     this.addWall(archGroup, -7.1, 2.0, -10.95, 5.8, 4.0, 0.35);
     this.addWall(archGroup, -7.1, 2.0, -5.05, 5.8, 4.0, 0.35);
 
+    // Decken-Eisschacht (Kühldom-Schlot über dem Eislager!)
+    const iceChute = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.85, 0.9, 14, 1, true),
+      this.vaultRibMat
+    );
+    iceChute.position.set(-7.1, 3.65, -9.7);
+    const chuteGlow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.72, 14),
+      new THREE.MeshBasicMaterial({ color: 0x6eaad1 })
+    );
+    chuteGlow.rotation.x = Math.PI / 2;
+    chuteGlow.position.set(-7.1, 3.85, -9.7);
+    archGroup.add(iceChute, chuteGlow);
+
     const icePit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 2.4), this.vaultRibMat);
     icePit.position.set(-7.1, 0.175, -9.9);
     archGroup.add(icePit);
 
-    // 12 einzelne Eisblöcke, deren Sichtbarkeit live state.iceBlocks folgt!
     this.iceBlockMeshes = [];
     for (let i = 0; i < 12; i++) {
       const col = i % 3;
@@ -367,10 +432,10 @@ export class CellarWorld3D {
 
     this.waterMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(4.7, 0.92),
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhongMaterial({
         color: 0x3b6e7c,
-        roughness: 0.14,
-        metalness: 0.28,
+        specular: new THREE.Color(0x9bd2e0),
+        shininess: 90,
         transparent: true,
         opacity: 0.86,
       })
@@ -379,13 +444,42 @@ export class CellarWorld3D {
     this.waterMesh.position.set(7.4, 0.22, -10.32);
     archGroup.add(this.waterMesh);
 
+    // Authentische eingetiefte Sandstein-Felsklüfte (Fleurines) mit Naturstein-Einfassung + feinem Luftzug-Hauch
     for (let k = 0; k < 2; k++) {
-      const slit = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 1.25, 0.22),
-        new THREE.MeshBasicMaterial({ color: 0x2a4959 })
+      const fz = -7.2 - k * 1.8;
+      const darkCrack = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 1.25, 0.14),
+        new THREE.MeshBasicMaterial({ color: 0x090e13 })
       );
-      slit.position.set(10.16, 1.7, -7.2 - k * 1.8);
-      archGroup.add(slit);
+      darkCrack.position.set(10.17, 1.72, fz);
+      const ledgeL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.32, 0.14), this.vaultRibMat);
+      ledgeL.position.set(10.12, 1.72, fz - 0.13);
+      const ledgeR = ledgeL.clone();
+      ledgeR.position.set(10.12, 1.72, fz + 0.13);
+      const draftWisp = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.softParticleTex,
+          color: 0xa9ccd6,
+          transparent: true,
+          opacity: 0.18,
+          depthWrite: false,
+        })
+      );
+      draftWisp.position.set(9.85, 1.72, fz);
+      draftWisp.scale.set(0.65, 0.95, 1);
+      archGroup.add(darkCrack, ledgeL, ledgeR, draftWisp);
+    }
+
+    // Fallende Sickerwasser-Tropfen in die Quellrinne
+    this.waterDrops = [];
+    const dropMat = new THREE.MeshBasicMaterial({ color: 0xaad8e6, transparent: true, opacity: 0.72 });
+    for (let d = 0; d < 3; d++) {
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), dropMat);
+      drop.scale.set(0.7, 1.6, 0.7);
+      const dx = 6.2 + d * 1.35;
+      drop.position.set(dx, 2.5 - d * 0.7, -10.25);
+      archGroup.add(drop);
+      this.waterDrops.push({ mesh: drop, x: dx, phase: d * 0.33 });
     }
 
     // ============================================================
@@ -396,9 +490,55 @@ export class CellarWorld3D {
     this.addWall(archGroup, 3.75, 2.0, -16.5, 0.35, 4.0, 7.8);
     this.addWall(archGroup, 0, 2.0, -20.35, 7.6, 4.0, 0.35);
 
+    // Historische ANNO-1894-Archivnische an der Nordwand von Sohle II
+    const nicheBack = new THREE.Mesh(
+      new THREE.BoxGeometry(1.75, 1.65, 0.16),
+      new THREE.MeshPhongMaterial({ color: 0x2a2723, shininess: 14 })
+    );
+    nicheBack.position.set(0, 1.45, -20.12);
+    const nicheArch = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.14, 8, 18, Math.PI), this.vaultRibMat);
+    nicheArch.position.set(0, 2.1, -20.08);
+    const nicheShelf = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.36), this.oakLightMat);
+    nicheShelf.position.set(0, 1.25, -19.98);
+    archGroup.add(nicheBack, nicheArch, nicheShelf);
+    this.addRoomSign(archGroup, 0, 2.65, -20.05, 0, 'ARCHIV 1894', 'Tiefes Quellgewölbe');
+
+    // Alte ruhende Archivflaschen in der Nische mit rotem Wachssiegel & kleinem Votivlicht
+    const oldGlassMat = new THREE.MeshPhongMaterial({
+      color: 0x2d6844,
+      emissive: new THREE.Color(0x0c2418),
+      specular: new THREE.Color(0x9bd6b2),
+      shininess: 72,
+    });
+    const waxSealMat = new THREE.MeshPhongMaterial({ color: 0x9c3224, emissive: new THREE.Color(0x280c08), shininess: 22 });
+    for (let fb = -2; fb <= 2; fb++) {
+      const btl = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.28, 10), oldGlassMat);
+      btl.position.set(fb * 0.24, 1.43, -19.96);
+      const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.07, 8), waxSealMat);
+      seal.position.set(fb * 0.24, 1.60, -19.96);
+      archGroup.add(btl, seal);
+    }
+    const nicheHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.softParticleTex,
+        color: 0xf2c374,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    nicheHalo.position.set(0, 1.68, -19.86);
+    nicheHalo.scale.set(1.5, 1.1, 1);
+    archGroup.add(nicheHalo);
+
     const deepPool = new THREE.Mesh(
       new THREE.CircleGeometry(1.15, 24),
-      new THREE.MeshStandardMaterial({ color: 0x1e4047, roughness: 0.12, metalness: 0.35 })
+      new THREE.MeshPhongMaterial({
+        color: 0x1e474f,
+        specular: new THREE.Color(0x6fd9be),
+        shininess: 85,
+      })
     );
     deepPool.rotation.x = -Math.PI / 2;
     deepPool.position.set(0, 0.02, -16.5);
@@ -409,18 +549,18 @@ export class CellarWorld3D {
     rim.position.set(0, 0.08, -16.5);
     archGroup.add(rim);
 
-    // Natürliches smaragdgrünes Leuchtmyzel in den Ecken von Sohle II (leuchtet stärker bei gedimmter Laterne!)
+    // Natürliches smaragdgrünes Leuchtmyzel in den Ecken von Sohle II
     const glowSpots = [
       [-3.1, 1.1, -15.2],
       [3.1, 1.25, -15.8],
       [-2.7, 0.85, -19.5],
       [2.6, 0.95, -19.4],
     ];
-    const glowMat = new THREE.MeshStandardMaterial({
+    const glowMat = new THREE.MeshPhongMaterial({
       color: 0x62d9b8,
       emissive: new THREE.Color(0x2fb895),
       emissiveIntensity: 0.85,
-      roughness: 0.5,
+      shininess: 22,
     });
     this.myceliumGlowMat = glowMat;
     this.myceliumHalos = [];
@@ -690,7 +830,7 @@ export class CellarWorld3D {
     boardGroup.rotation.y = -Math.PI / 2;
     const boardPlane = new THREE.Mesh(
       new THREE.BoxGeometry(1.55, 1.05, 0.08),
-      new THREE.MeshStandardMaterial({ map: this.chalkboard.texture, roughness: 0.85 })
+      new THREE.MeshPhongMaterial({ map: this.chalkboard.texture, shininess: 8 })
     );
     boardGroup.add(boardPlane);
     this.scene.add(boardGroup);
@@ -711,7 +851,7 @@ export class CellarWorld3D {
     dialCase.rotation.x = Math.PI / 2;
     const dialFace = new THREE.Mesh(
       new THREE.CircleGeometry(0.26, 24),
-      new THREE.MeshStandardMaterial({ map: hygroTex, roughness: 0.6 })
+      new THREE.MeshPhongMaterial({ map: hygroTex, shininess: 18 })
     );
     dialFace.position.z = 0.045;
     const needle = new THREE.Mesh(
@@ -781,7 +921,7 @@ export class CellarWorld3D {
         this.buildRackFrame(slot);
       }
 
-      // Einzelner Regalplatz-Anker + interaktive Hitbox + dezenter Messing-Positionsring
+      // Einzelner Regalplatz-Anker + interaktive Hitbox + dezenter Messing-Positionsring (nur wenn leer)
       const slotGroup = new THREE.Group();
       slotGroup.position.set(slot.pos.x, slot.pos.y, slot.pos.z);
       slotGroup.rotation.y = slot.rotY;
@@ -794,36 +934,35 @@ export class CellarWorld3D {
       slotGroup.add(hitBox);
 
       const marker = new THREE.Mesh(
-        new THREE.RingGeometry(0.22, 0.27, 20),
+        new THREE.RingGeometry(0.20, 0.25, 20),
         new THREE.MeshBasicMaterial({
           color: 0xdab062,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.42,
+          opacity: 0.48,
         })
       );
       marker.rotation.x = -Math.PI / 2;
-      marker.position.set(0, 0.02, 0);
+      marker.position.set(0, 0.015, 0);
       slotGroup.add(marker);
 
-      const statusRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.34, 0.40, 22),
+      // Saubere Status-Messingleiste an der Vorderkante der Eichenbohle (schneidet niemals in Käselaibe/Kisten!)
+      const statusBar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.92, 0.045, 0.04),
         new THREE.MeshBasicMaterial({
           color: 0x7bc98f,
-          side: THREE.DoubleSide,
           transparent: true,
           opacity: 0.0,
         })
       );
-      statusRing.rotation.x = -Math.PI / 2;
-      statusRing.position.set(0, 0.03, 0);
-      slotGroup.add(statusRing);
+      statusBar.position.set(0, -0.025, 0.43);
+      slotGroup.add(statusBar);
 
       this.scene.add(slotGroup);
       this.slotVisuals.set(slot.id, {
         group: slotGroup,
         marker,
-        statusRing,
+        statusBar,
         batchMesh: null,
         lastKey: '',
       });
@@ -893,44 +1032,45 @@ export class CellarWorld3D {
         g.add(chock);
       }
     } else if (model === 'cheese_wheel' || model === 'blue_cheese') {
-      // Fichtenbrett + Käselaib, dessen Farbe von blass nach sattem Alpengold / Blauschimmel reift!
+      // Fichtenbrett + fein texturierter Käselaib (Naturrinde / echte Blauschimmel-Marmorierung)
       const board = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.045, 0.62), this.oakLightMat);
       board.position.set(0, 0.025, 0);
       g.add(board);
 
-      const rindColor =
+      const rindTint =
         model === 'blue_cheese'
-          ? new THREE.Color(0xcfd3c8).lerp(new THREE.Color(0x6c8899), progress * 0.65)
-          : new THREE.Color(0xe6d69e).lerp(new THREE.Color(0xc48b33), progress);
-      const wheelMat = new THREE.MeshStandardMaterial({
-        color: rindColor,
-        roughness: 0.72,
+          ? new THREE.Color(0xf2f4f0).lerp(new THREE.Color(0xc4d8e2), progress * 0.75)
+          : new THREE.Color(0xfff5db).lerp(new THREE.Color(0xe6b45c), progress * 0.85);
+      const wheelMat = new THREE.MeshPhongMaterial({
+        map: model === 'blue_cheese' ? this.blueCheeseTex : this.cheeseTex,
+        color: rindTint,
+        specular: new THREE.Color(0x3a3224),
+        shininess: 14,
       });
-      const wheel = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.28, 0.29, model === 'blue_cheese' ? 0.28 : 0.21, 20),
-        wheelMat
-      );
-      wheel.position.set(0, model === 'blue_cheese' ? 0.19 : 0.15, 0);
+      const h = model === 'blue_cheese' ? 0.27 : 0.21;
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.29, h, 20), wheelMat);
+      wheel.position.set(0, 0.048 + h / 2, 0);
       g.add(wheel);
 
-      if (model === 'blue_cheese') {
-        // Blauschimmel-Adern als feine Punkte an der Rinde
-        const veinMat = new THREE.MeshStandardMaterial({ color: 0x3b647d, roughness: 0.9 });
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), veinMat);
-          dot.position.set(Math.cos(a) * 0.27, 0.14 + (i % 3) * 0.05, Math.sin(a) * 0.27);
-          g.add(dot);
-        }
-      }
+      // Feine Leinen-Banderole um den Laib + kleiner Messing-Käsestecher bei reifen Laiben
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.292, 0.294, 0.055, 20, 1, true),
+        new THREE.MeshPhongMaterial({ color: model === 'blue_cheese' ? 0x3b5869 : 0x8f4328, shininess: 6 })
+      );
+      band.position.set(0, 0.048 + h / 2, 0);
+      g.add(band);
     } else if (model === 'crock') {
       // Steingut-Topf mit Leinentuch & Kordel
-      const potMat = new THREE.MeshStandardMaterial({ color: 0x7b5e4c, roughness: 0.42, metalness: 0.08 });
+      const potMat = new THREE.MeshPhongMaterial({
+        color: 0x7b5e4c,
+        specular: new THREE.Color(0xa68e7a),
+        shininess: 42,
+      });
       const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.42, 16), potMat);
       pot.position.set(0, 0.21, 0);
       const cloth = new THREE.Mesh(
         new THREE.CylinderGeometry(0.20, 0.20, 0.08, 16),
-        new THREE.MeshStandardMaterial({ color: 0xdccdb3, roughness: 0.92 })
+        new THREE.MeshPhongMaterial({ color: 0xdccdb3, shininess: 6 })
       );
       cloth.position.set(0, 0.43, 0);
       const cord = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.015, 6, 16), this.oakDarkMat);
@@ -942,8 +1082,8 @@ export class CellarWorld3D {
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.26, 0.52), this.oakLightMat);
       box.position.set(0, 0.13, 0);
       g.add(box);
-      const redMat = new THREE.MeshStandardMaterial({ color: 0xa83226, roughness: 0.42 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: 0xc99c3c, roughness: 0.45 });
+      const redMat = new THREE.MeshPhongMaterial({ color: 0xa83226, specular: new THREE.Color(0x664038), shininess: 32 });
+      const goldMat = new THREE.MeshPhongMaterial({ color: 0xc99c3c, specular: new THREE.Color(0x705d36), shininess: 30 });
       for (let i = 0; i < 9; i++) {
         const ax = -0.20 + (i % 3) * 0.20;
         const az = -0.14 + Math.floor(i / 3) * 0.14;
@@ -956,11 +1096,11 @@ export class CellarWorld3D {
       const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.14, 16), this.oakDarkMat);
       bowl.position.set(0, 0.07, 0);
       g.add(bowl);
-      const glow = new THREE.MeshStandardMaterial({
+      const glow = new THREE.MeshPhongMaterial({
         color: 0x76e8c8,
         emissive: new THREE.Color(0x2ec79d),
         emissiveIntensity: 0.45 + progress * 0.9,
-        roughness: 0.4,
+        shininess: 26,
       });
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
@@ -975,10 +1115,10 @@ export class CellarWorld3D {
       // Liegende Archiv-Flasche von 1894 in Holzwiege mit Wachssiegel
       const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.1, 0.28), this.oakDarkMat);
       cradle.position.set(0, 0.05, 0);
-      const glassMat = new THREE.MeshStandardMaterial({
+      const glassMat = new THREE.MeshPhongMaterial({
         color: 0x1e432c,
-        roughness: 0.22,
-        metalness: 0.15,
+        specular: new THREE.Color(0x88b896),
+        shininess: 78,
       });
       const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.36, 14), glassMat);
       bottle.rotation.z = Math.PI / 2;
@@ -988,7 +1128,7 @@ export class CellarWorld3D {
       neck.position.set(0.22, 0.17, 0);
       const wax = new THREE.Mesh(
         new THREE.CylinderGeometry(0.038, 0.038, 0.06, 10),
-        new THREE.MeshStandardMaterial({ color: 0x9b2d22, roughness: 0.5 })
+        new THREE.MeshPhongMaterial({ color: 0x9b2d22, shininess: 24 })
       );
       wax.rotation.z = Math.PI / 2;
       wax.position.set(0.31, 0.17, 0);
@@ -1017,13 +1157,13 @@ export class CellarWorld3D {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.08, 0.045, 12), this.brassMat);
     const glass = new THREE.Mesh(
       new THREE.CylinderGeometry(0.055, 0.055, 0.14, 12),
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhongMaterial({
         color: 0xffd78c,
         emissive: new THREE.Color(0xf2a84b),
         emissiveIntensity: 0.75,
         transparent: true,
         opacity: 0.55,
-        roughness: 0.18,
+        shininess: 65,
       })
     );
     glass.position.y = 0.095;
@@ -1177,6 +1317,31 @@ export class CellarWorld3D {
     group.visible = false;
     this.scene.add(group);
     this.tutorialBeacon = group;
+
+    // Dezenter 3D-Fokus-Lichtpunkt am gerade anvisierten interaktiven Objekt
+    this.focusHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.softParticleTex,
+        color: 0xf4ca78,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    this.focusHalo.scale.set(0.62, 0.62, 1);
+    this.focusHalo.visible = false;
+    this.scene.add(this.focusHalo);
+  }
+
+  setHighlightedTarget(target) {
+    if (!this.focusHalo) return;
+    if (target && target.worldPos) {
+      this.focusHalo.visible = true;
+      this.focusHalo.position.copy(target.worldPos);
+    } else {
+      this.focusHalo.visible = false;
+    }
   }
 
   registerInteractable(rootObj, type, id, label, room, worldPos) {
@@ -1229,9 +1394,12 @@ export class CellarWorld3D {
         visibleIce > 0 && state.mechanisms.kuehldom_luke !== 'closed' ? 0.6 : visibleIce > 0 ? 0.26 : 0;
     }
 
-    // 5. Sandstein-Riss im Hauptgewölbe
+    // 5. Sandstein-Riss & dauerhafte Eichen-Abstützung im Hauptgewölbe
     if (this.crackGroup) {
       this.crackGroup.visible = !!state.wallCrackActive;
+    }
+    if (this.repairedBraceGroup) {
+      this.repairedBraceGroup.visible = !state.wallCrackActive && (state.stats?.cracksRepaired || 0) > 0;
     }
 
     // 6. Tages-/Nacht- & Jahreszeiten-Licht durch den Lichtschacht + Wetterschacht
@@ -1300,7 +1468,7 @@ export class CellarWorld3D {
           vis.lastKey = '';
         }
         vis.marker.visible = state.inventory.length > 0;
-        vis.statusRing.material.opacity = 0;
+        vis.statusBar.material.opacity = 0;
       } else {
         vis.marker.visible = false;
         const progress = Math.min(1, batch.phasesDone / Math.max(1, batch.phasesNeeded));
@@ -1316,19 +1484,19 @@ export class CellarWorld3D {
           vis.group.add(vis.batchMesh);
           vis.lastKey = key;
         }
-        // Status-Ring unter dem Gut (Gold = Reif!, Bernstein = Pflege nötig!, Grün = Gut, Rot = Klima-Warnung)
+        // Status-Leiste an der Bohlen-Vorderkante (Gold = Reif!, Türkis = Pflege nötig!, Koralle = Klima-Warnung, Moos = Stabil)
         if (batch.ready) {
-          vis.statusRing.material.color.setHex(0xf4c45d);
-          vis.statusRing.material.opacity = 0.78;
+          vis.statusBar.material.color.setHex(0xf4c45d);
+          vis.statusBar.material.opacity = 0.92;
         } else if (batch.careNeeded) {
-          vis.statusRing.material.color.setHex(0x69c7d9);
-          vis.statusRing.material.opacity = 0.72;
+          vis.statusBar.material.color.setHex(0x69c7d9);
+          vis.statusBar.material.opacity = 0.88;
         } else if (batch.currentQuality < 62) {
-          vis.statusRing.material.color.setHex(0xd96b52);
-          vis.statusRing.material.opacity = 0.65;
+          vis.statusBar.material.color.setHex(0xd96b52);
+          vis.statusBar.material.opacity = 0.82;
         } else {
-          vis.statusRing.material.color.setHex(0x7ac28c);
-          vis.statusRing.material.opacity = 0.32;
+          vis.statusBar.material.color.setHex(0x7ac28c);
+          vis.statusBar.material.opacity = 0.48;
         }
       }
     }
@@ -1580,7 +1748,7 @@ export class CellarWorld3D {
       mv.sicker_schleuse.wheel.rotation.z += (mv.sicker_schleuse.targetAngle - mv.sicker_schleuse.wheel.rotation.z) * lerp;
     }
 
-    // 5. Nebel-, Staub- & Wegweiser-Animation
+    // 5. Nebel-, Staub-, Tropfen-, Fokus- & Wegweiser-Animation
     if (this.mistMat && typeof this.targetMistOpacity === 'number') {
       this.mistMat.opacity += (this.targetMistOpacity - this.mistMat.opacity) * Math.min(1, safeDt * 2.5);
       if (this.mistMat.opacity > 0.01) {
@@ -1594,6 +1762,17 @@ export class CellarWorld3D {
     if (this.tutorialBeacon && this.tutorialBeacon.visible) {
       const pulse = 0.92 + Math.sin(this.elapsed * 3.8) * 0.1;
       this.tutorialBeacon.scale.set(pulse, 1, pulse);
+    }
+    if (this.focusHalo && this.focusHalo.visible) {
+      const s = 0.56 + Math.sin(this.elapsed * 4.5) * 0.08;
+      this.focusHalo.scale.set(s, s, 1);
+    }
+    if (this.waterDrops && state.unlockedRooms.sickerstollen) {
+      for (const wd of this.waterDrops) {
+        wd.phase = (wd.phase + safeDt * 0.42) % 1;
+        const dropY = 2.6 - wd.phase * wd.phase * 2.35;
+        wd.mesh.position.y = Math.max(0.24, dropY);
+      }
     }
 
     // Sanftes Drehen der Meisterstück-Krone über reifen Gütern

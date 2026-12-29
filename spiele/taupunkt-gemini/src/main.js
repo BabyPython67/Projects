@@ -111,13 +111,23 @@ class TaupunktApp {
       onAdvancePhase: () => this.handleAdvancePhase(),
       onRestoreBackupCode: (code) => this.handleRestoreBackupCode(code),
       onUpdateSettings: (patch) => this.applySettings(patch),
+      onDismissPwaTip: () => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.pwaDismissed, '1');
+        } catch {
+          // ignore
+        }
+      },
     });
 
     this.controls = new PlayerControls(this.canvas, {
       onTapWorld: (clientX, clientY) => this.handleTapWorld(clientX, clientY),
       onInteractKey: () => this.handleQuickInteract(),
       onLanternToggle: () => this.handleToggleLantern(),
-      onAnyGesture: () => this.audio.unlock(),
+      onAnyGesture: () => {
+        this.audio.unlock();
+        this.ui.hideTouchZoneHint();
+      },
     });
     this.controls.setEnabled(false);
 
@@ -223,6 +233,26 @@ class TaupunktApp {
     this.controls.setEnabled(true);
     this.refreshWorldAndHud();
     this.audio.play('wood_hatch', { volume: 0.4 });
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+      this.ui.showTouchZoneHint();
+    }
+    this.maybeShowPwaTip();
+  }
+
+  maybeShowPwaTip() {
+    if (this.state.tutorial && this.state.tutorial.active) return;
+    const isStandalone =
+      window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) return;
+    let dismissed = false;
+    try {
+      dismissed = localStorage.getItem(STORAGE_KEYS.pwaDismissed) === '1';
+    } catch {
+      dismissed = false;
+    }
+    if (!dismissed) {
+      this.ui.showPwaTip();
+    }
   }
 
   persist() {
@@ -241,7 +271,7 @@ class TaupunktApp {
     this.climates = computeRoomClimates(this.state);
     this.world.syncState(this.state, this.outside, this.climates);
     const roomId = detectRoomAt(this.world.playerPos.x, this.world.playerPos.z);
-    this.ui.updateHud(this.state, roomId, this.outside, this.climates);
+    this.ui.updateHud(this.state, roomId, this.outside, this.climates, this.world.yaw);
 
     const nowCond = this.climates.vorkeller.condensation || this.climates.hauptgewoelbe.condensation;
     if (nowCond && !this.prevCondensation && this.started) {
@@ -374,6 +404,7 @@ class TaupunktApp {
     this.refreshWorldAndHud();
     this.persist();
     this.ui.openHarvestResultModal(res);
+    this.maybeShowPwaTip();
   }
 
   handleUnlockRoom(roomId) {
@@ -441,6 +472,10 @@ class TaupunktApp {
     if (this.climates.vorkeller.condensation || this.climates.hauptgewoelbe.condensation) {
       this.audio.play('dew_warning', { volume: 0.58 });
     }
+    if (res.yearReport) {
+      this.audio.play('glass_reward', { volume: 0.72 });
+      this.ui.openYearReportModal(res.yearReport);
+    }
     this.advancing = false;
     if (!this.ui.modalOpen) this.controls.setEnabled(true);
   }
@@ -488,6 +523,7 @@ class TaupunktApp {
       this.world.yaw,
       this.world.pitch
     );
+    this.ui.updateCompass(this.world.yaw);
 
     const roomId = detectRoomAt(this.world.playerPos.x, this.world.playerPos.z);
     if (roomId !== this.lastRoomId || this.state.tutorial?.step !== prevTutStep) {
@@ -497,6 +533,7 @@ class TaupunktApp {
     }
 
     this.focusedTarget = this.ui.modalOpen ? null : this.world.findFocusTarget();
+    this.world.setHighlightedTarget(this.focusedTarget);
     this.ui.updateFocusContext(this.focusedTarget, this.state, this.climates);
 
     requestAnimationFrame(this.loop);

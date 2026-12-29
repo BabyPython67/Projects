@@ -524,6 +524,7 @@ export function createInitialState(seed = 189407) {
     nextOrderUid: 10,
     nextBatchUid: 10,
     chronicle: [],
+    yearlySeals: [],
     recentNotices: [
       'Willkommen im Felsenkeller. Draußen ist es schwülwarm — der offene Wetterschacht lässt feuchte Luft herein.',
     ],
@@ -836,6 +837,44 @@ export function careForBatch(state, slotId) {
   };
 }
 
+// Sinnliche, aus der realen Reifegeschichte abgeleitete Verkostungsnotiz
+export function buildTastingNote(goodId, score, log) {
+  const joined = (log || []).join(' ');
+  const hadDew = joined.includes('Taupunkt');
+  const hadWarm = joined.includes('Zu warm');
+  const hadDry = joined.includes('Zu trocken');
+  const hadShock = joined.includes('Temperaturschock');
+
+  if (score >= 92) {
+    const notes = {
+      rotbier: 'Tiefes Rubinrot, feinporiger Schaum, röstmalzig und glasklar — kein Hauch von Wärmestich.',
+      bergkaese: 'Geschmeidige, bernsteingoldene Naturrinde, nussig-würziger Teig mit feinen Reifekristallen.',
+      essigmutter: 'Kräftige, samtige Säure und lebendiger Hefeduft — perfekt in milder Vorkellerluft gereift.',
+      winteraepfel: 'Prall, knackig und frisch wie am ersten Frostmorgen aus dem kalten Eisschacht.',
+      blauschimmel: 'Saftiger Teig mit fein verzweigten blauen Adern aus dem steten Bergwind der Felskluft.',
+      schimmermyzel: 'Zartes smaragdgrünes Glimmen auf feuchtem Eichenholz — nur in tiefer Stille gewachsen.',
+      fundjahrgang: 'Ungetrübter 1894er-Schatz mit festem Wachssiegel und vollkommen ruhigem Bodensatz.',
+    };
+    return notes[goodId] || 'Makellos gereift — ein echtes Zeugnis kluger Kellerführung.';
+  }
+  if (score >= 78) {
+    return 'Ausgewogen und sauber gereift mit deutlich erkennbarer Handschrift des Gewölbes.';
+  }
+  if (hadDew) {
+    return 'Kondensfeuchte am Stein hat die Oberfläche belastet — beim nächsten Mal bei Schwüle die Klappe rechtzeitig schließen.';
+  }
+  if (hadShock) {
+    return 'Ein plötzlicher Temperatursprung hat den alten Jahrgang getrübt — tiefe, ruhige Kammern schützen ihn besser.';
+  }
+  if (hadWarm) {
+    return 'Zu hohe Wärme hat die Reifung übereilt — ein tieferer Platz oder der Kühldom hält den Takt ruhig.';
+  }
+  if (hadDry) {
+    return 'Trockene Luft hat Rinde und Aroma ausgedörrt — ein unteres Regal oder gestautes Sickerwasser bewahrt die Feuchte.';
+  }
+  return 'Solide Hausware mit Luft nach oben — prüfe das Kellerprotokoll für die nächste Charge.';
+}
+
 // Gereiftes Gut verkosten, bewerten, Aufträge prüfen & Chronik fortschreiben
 export function harvestBatch(state, slotId) {
   const batch = state.shelves[slotId];
@@ -849,7 +888,6 @@ export function harvestBatch(state, slotId) {
     batch.log.push('Zwischenpflege ausgelassen (-14 Punkte).');
   }
   if (batch.isTutorialBatch) {
-    // Wenn der Spieler im Einstieg sauber gelüftet hat, wird es ein verdientes Meisterstück!
     finalScore = Math.max(finalScore, state.mechanisms.wetterschacht === 'closed' ? 86 : 68);
   }
 
@@ -862,7 +900,6 @@ export function harvestBatch(state, slotId) {
 
   let repGain = grade.id === 'raritaet' ? 2 : grade.id === 'meisterstueck' ? 1 : 0;
 
-  // Prüfen, ob ein aktiver Stadt-Auftrag erfüllt wird!
   let matchedOrder = null;
   if (!grade.useSalvage) {
     const idx = state.orders.findIndex(
@@ -883,6 +920,7 @@ export function harvestBatch(state, slotId) {
   state.stats.harvested += 1;
 
   const outside = getOutsideConditions(state);
+  const tastingNote = buildTastingNote(batch.goodId, finalScore, batch.log);
   const chronicleEntry = {
     id: `chr_${state.chronicle.length + 1}`,
     year: outside.year,
@@ -895,6 +933,7 @@ export function harvestBatch(state, slotId) {
     score: finalScore,
     payout,
     client: matchedOrder ? matchedOrder.client : 'Direktverkauf',
+    tastingNote,
     summary: batch.log.slice(-3),
   };
   state.chronicle.unshift(chronicleEntry);
@@ -902,7 +941,6 @@ export function harvestBatch(state, slotId) {
 
   delete state.shelves[slotId];
 
-  // Neue Aufträge nachfüllen
   const addedOrders = generateOrders(state, 3);
   state.orders.push(...addedOrders);
 
@@ -911,6 +949,7 @@ export function harvestBatch(state, slotId) {
   return {
     ok: true,
     chronicleEntry,
+    tastingNote,
     grade,
     payout,
     repGain,
@@ -1064,6 +1103,7 @@ export function advancePhase(state) {
   for (const [slotId, batch] of Object.entries(state.shelves)) {
     if (!batch || batch.ready) continue;
     const good = GOODS[batch.goodId];
+    if (!good) continue;
     const sc = getSlotClimate(state, slotId, climates);
     const fit = evaluateFit(batch.goodId, sc, state.lanternDimmed);
 
@@ -1127,7 +1167,33 @@ export function advancePhase(state) {
   }
 
   const afterOutside = getOutsideConditions(state);
-  if (afterOutside.seasonIndex !== beforeOutside.seasonIndex) {
+  let yearReport = null;
+  if (afterOutside.year > beforeOutside.year) {
+    const finishedYear = beforeOutside.year;
+    const entries = state.chronicle.filter((c) => c.year === finishedYear);
+    const masters = entries.filter((c) => c.gradeId === 'meisterstueck' || c.gradeId === 'raritaet').length;
+    const rarities = entries.filter((c) => c.gradeId === 'raritaet').length;
+    const sealTitle =
+      rarities >= 3 || masters >= 8
+        ? 'Goldene Kellermeister-Krone'
+        : masters >= 4
+          ? 'Silberner Taupunkt'
+          : entries.length >= 2
+            ? 'Büttner-Siegel'
+            : 'Keller-Chronist';
+    yearReport = {
+      year: finishedYear,
+      harvested: entries.length,
+      masters,
+      rarities,
+      sealTitle,
+      taler: state.taler,
+      reputation: state.reputation,
+    };
+    if (!Array.isArray(state.yearlySeals)) state.yearlySeals = [];
+    state.yearlySeals.unshift(yearReport);
+    notices.unshift(`Jahres-Kellerprobe (Jahr ${finishedYear}): Auszeichnung „${sealTitle}“!`);
+  } else if (afterOutside.seasonIndex !== beforeOutside.seasonIndex) {
     notices.unshift(`Jahreszeitenwechsel: Der ${afterOutside.seasonName} zieht ins Land!`);
   }
   if (afterOutside.weatherId === 'frost' && state.unlockedRooms.kuehldom) {
@@ -1145,6 +1211,23 @@ export function advancePhase(state) {
     climates: computeRoomClimates(state),
     notices: state.recentNotices,
     readyNow,
+    yearReport,
+  };
+}
+
+export function getAttentionCounts(state) {
+  let readyCount = 0;
+  let careCount = 0;
+  for (const b of Object.values(state.shelves || {})) {
+    if (!b) continue;
+    if (b.ready) readyCount += 1;
+    else if (b.careNeeded && !b.careDone) careCount += 1;
+  }
+  return {
+    readyCount,
+    careCount,
+    crackActive: !!state.wallCrackActive,
+    total: readyCount + careCount + (state.wallCrackActive ? 1 : 0),
   };
 }
 
@@ -1180,7 +1263,6 @@ export function migrateSave(raw) {
   };
 
   if (version < 2) {
-    // v1 hatte z.B. noch kein lanternDimmed, kein wallCrackActive und ggf. keine log-Arrays auf Batches
     merged.lanternDimmed = !!raw.lanternDimmed;
     merged.wallCrackActive = !!raw.wallCrackActive;
     merged.stoneDampness = Number(raw.stoneDampness || 0);
@@ -1192,10 +1274,10 @@ export function migrateSave(raw) {
     }
   }
 
-  // Sicherstellen, dass Arrays gültig sind
   if (!Array.isArray(merged.inventory)) merged.inventory = [];
   if (!Array.isArray(merged.orders)) merged.orders = generateOrders(merged, 2);
   if (!Array.isArray(merged.chronicle)) merged.chronicle = [];
+  if (!Array.isArray(merged.yearlySeals)) merged.yearlySeals = [];
   if (!Array.isArray(merged.recentNotices)) merged.recentNotices = [];
   if (!merged.shelves || typeof merged.shelves !== 'object') merged.shelves = {};
 
@@ -1253,6 +1335,7 @@ export function encodeBackupCode(state) {
     no: state.nextOrderUid,
     nb: state.nextBatchUid,
     ch: state.chronicle.slice(0, 20),
+    ys: (state.yearlySeals || []).slice(0, 10),
     tut: state.tutorial,
     pl: state.player,
     st: state.stats,
@@ -1298,6 +1381,7 @@ export function decodeBackupCode(codeStr) {
       nextOrderUid: c.no,
       nextBatchUid: c.nb,
       chronicle: c.ch,
+      yearlySeals: c.ys || [],
       tutorial: c.tut,
       player: c.pl,
       stats: c.st,
