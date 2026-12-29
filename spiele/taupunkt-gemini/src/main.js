@@ -220,14 +220,14 @@ class TaupunktApp {
     this.audio.unlock();
     if (fresh) {
       this.state = createInitialState();
-      this.world.setPlayerPose(
-        this.state.player.x,
-        this.state.player.z,
-        this.state.player.yaw,
-        this.state.player.pitch
-      );
       this.persist();
     }
+    this.world.setPlayerPose(
+      this.state.player.x,
+      this.state.player.z,
+      this.state.player.yaw,
+      this.state.player.pitch
+    );
     this.started = true;
     this.ui.hideTitleScreen();
     this.controls.setEnabled(true);
@@ -294,8 +294,9 @@ class TaupunktApp {
 
   handleQuickInteract() {
     if (!this.started || this.ui.modalOpen) return;
-    if (this.focusedTarget) {
-      this.executeDefaultAction(this.focusedTarget);
+    const target = this.world.findFocusTarget() || this.focusedTarget;
+    if (target) {
+      this.executeDefaultAction(target);
     }
   }
 
@@ -532,7 +533,12 @@ class TaupunktApp {
       this.persist();
     }
 
-    this.focusedTarget = this.ui.modalOpen ? null : this.world.findFocusTarget();
+    if (this.ui.modalOpen) {
+      this.focusedTarget = null;
+    } else if (!this.lastFocusCheck || now - this.lastFocusCheck >= 80) {
+      this.lastFocusCheck = now;
+      this.focusedTarget = this.world.findFocusTarget();
+    }
     this.world.setHighlightedTarget(this.focusedTarget);
     this.ui.updateFocusContext(this.focusedTarget, this.state, this.climates);
 

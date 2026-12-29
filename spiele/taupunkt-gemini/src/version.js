@@ -1,7 +1,7 @@
 // Zentrale Versions- und Speicher-Konstanten für TAUPUNKT
 export const GAME_ID = 'taupunkt-gemini';
 export const GAME_TITLE = 'TAUPUNKT';
-export const GAME_VERSION = '0.7.0';
+export const GAME_VERSION = '0.8.0';
 export const SAVE_SCHEMA_VERSION = 2;
 
 export const STORAGE_KEYS = {

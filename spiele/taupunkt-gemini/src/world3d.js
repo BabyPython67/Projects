@@ -14,7 +14,7 @@ import {
   createCheeseRindTexture,
   createWoodSignTexture,
 } from './textures.js';
-import { detectRoomAt, getTutorialHint } from './simulation.js';
+import { detectRoomAt, getTutorialHint, canStandAt as simCanStandAt } from './simulation.js';
 
 export class CellarWorld3D {
   constructor(canvas) {
@@ -28,7 +28,7 @@ export class CellarWorld3D {
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: false,
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -37,7 +37,7 @@ export class CellarWorld3D {
 
     this.qualityTier = 'high'; // 'high' | 'medium' | 'low'
     this.autoQuality = true;
-    this.fpsHistory = [];
+    this.smoothFps = 60;
     this.currentFps = 60;
     this.lowFpsTimer = 0;
 
@@ -1513,76 +1513,9 @@ export class CellarWorld3D {
     }
   }
 
-  // Kollisionsprüfung gegen Wände, verschlossene Türen und Regale mit weichem Gleiten!
+  // Kollisionsprüfung gegen Wände, verschlossene Türen und Regale (gemeinsame Logik aus simulation.js)
   canStandAt(x, z, state) {
-    const r = 0.42;
-    const insideRect = (b) => x >= b.minX + r && x <= b.maxX - r && z >= b.minZ + r && z <= b.maxZ - r;
-
-    // 1. Vorkeller
-    const inVK = insideRect({ minX: -3.4, maxX: 3.4, minZ: -3.15, maxZ: 2.35 });
-    // 2. Hauptgewölbe
-    const inHG = insideRect({ minX: -4.15, maxX: 4.15, minZ: -12.55, maxZ: -3.45 });
-    // Durchgang Vorkeller <-> Hauptgewölbe (nur begehbar wenn Eichentür offen!)
-    const inPortalMain =
-      state.mechanisms.eichentuer === 'open' &&
-      Math.abs(x) <= 0.75 &&
-      z >= -3.65 &&
-      z <= -2.95;
-
-    // 3. Kühldom & Durchgang
-    const inKD =
-      state.unlockedRooms.kuehldom &&
-      insideRect({ minX: -9.75, maxX: -4.45, minZ: -10.75, maxZ: -5.25 });
-    const inPortalKD =
-      state.unlockedRooms.kuehldom &&
-      x >= -4.7 &&
-      x <= -3.9 &&
-      Math.abs(z - -8.0) <= 0.78;
-
-    // 4. Sickerstollen & Durchgang
-    const inSS =
-      state.unlockedRooms.sickerstollen &&
-      insideRect({ minX: 4.45, maxX: 10.15, minZ: -10.75, maxZ: -5.25 });
-    const inPortalSS =
-      state.unlockedRooms.sickerstollen &&
-      x >= 3.9 &&
-      x <= 4.7 &&
-      Math.abs(z - -8.0) <= 0.78;
-
-    // 5. Sohle II · Quellgewölbe & Durchgang
-    const inQG =
-      state.unlockedRooms.quellgewoelbe &&
-      insideRect({ minX: -3.55, maxX: 3.55, minZ: -20.15, maxZ: -12.85 });
-    const inPortalQG =
-      state.unlockedRooms.quellgewoelbe &&
-      Math.abs(x) <= 0.78 &&
-      z >= -13.1 &&
-      z <= -12.3;
-
-    if (!(inVK || inHG || inPortalMain || inKD || inPortalKD || inSS || inPortalSS || inQG || inPortalQG)) {
-      return false;
-    }
-
-    // Regale nicht durchlaufen (kompakte Kollisionskästen)
-    const rackObstacles = [
-      { x: -2.65, z: -0.6, hw: 0.55, hd: 0.75 },
-      { x: -3.35, z: -5.4, hw: 0.55, hd: 0.75 },
-      { x: 3.35, z: -5.4, hw: 0.55, hd: 0.75 },
-      { x: -2.4, z: -11.4, hw: 0.75, hd: 0.55 },
-      { x: 2.4, z: -11.4, hw: 0.75, hd: 0.55 },
-      { x: -8.6, z: -6.5, hw: 0.55, hd: 0.75 },
-      { x: -8.6, z: -9.3, hw: 0.55, hd: 0.75 },
-      { x: 9.0, z: -6.5, hw: 0.55, hd: 0.75 },
-      { x: 9.0, z: -9.3, hw: 0.55, hd: 0.75 },
-      { x: -2.4, z: -17.6, hw: 0.55, hd: 0.75 },
-      { x: 2.4, z: -17.6, hw: 0.55, hd: 0.75 },
-    ];
-    for (const o of rackObstacles) {
-      if (Math.abs(x - o.x) < o.hw + 0.34 && Math.abs(z - o.z) < o.hd + 0.34) {
-        return false;
-      }
-    }
-    return true;
+    return simCanStandAt(x, z, state);
   }
 
   setPlayerPose(x, z, yaw, pitch) {
@@ -1591,10 +1524,12 @@ export class CellarWorld3D {
     this.pitch = Math.max(-0.58, Math.min(0.62, pitch));
     this.camera.position.copy(this.playerPos);
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    this.camera.updateMatrixWorld();
   }
 
   // Prüft, welches interaktive 3D-Objekt im Blickzentrum oder am angetippten Bildschirm-Punkt liegt
   pickInteractable(ndcX = 0, ndcY = 0, maxDist = 4.6) {
+    this.camera.updateMatrixWorld();
     this.raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), this.camera);
     const roots = this.interactables.map((it) => it.rootObj).filter((r) => r.visible);
     const hits = this.raycaster.intersectObjects(roots, true);
@@ -1633,34 +1568,39 @@ export class CellarWorld3D {
   }
 
   update(dt, input, state, climates) {
-    const safeDt = Math.min(0.05, Math.max(0.001, dt));
+    const moveDt = Math.min(0.18, Math.max(0.001, dt));
+    const safeDt = Math.min(0.05, moveDt);
     this.elapsed += safeDt;
 
     // 1. Kamera-Drehung
     this.yaw += input.dYaw;
     this.pitch = Math.max(-0.58, Math.min(0.62, this.pitch + input.dPitch));
 
-    // 2. Bewegung mit weichem Wandgleiten
+    // 2. Bewegung mit weichem Wandgleiten in feinen Teilschritten (echte Geschwindigkeit ohne Durchtunneln!)
     const speed = 3.15;
     const sinY = Math.sin(this.yaw);
     const cosY = Math.cos(this.yaw);
-    const vx = (-sinY * input.forward + cosY * input.strafe) * speed * safeDt;
-    const vz = (-cosY * input.forward - sinY * input.strafe) * speed * safeDt;
+    const subSteps = Math.max(1, Math.ceil(moveDt / 0.045));
+    const stepDt = moveDt / subSteps;
+    const stepVx = (-sinY * input.forward + cosY * input.strafe) * speed * stepDt;
+    const stepVz = (-cosY * input.forward - sinY * input.strafe) * speed * stepDt;
 
     let movedDist = 0;
-    if (Math.abs(vx) > 0.0001 || Math.abs(vz) > 0.0001) {
-      const nx = this.playerPos.x + vx;
-      const nz = this.playerPos.z + vz;
-      if (this.canStandAt(nx, nz, state)) {
-        movedDist = Math.hypot(vx, vz);
-        this.playerPos.x = nx;
-        this.playerPos.z = nz;
-      } else if (this.canStandAt(nx, this.playerPos.z, state)) {
-        movedDist = Math.abs(vx);
-        this.playerPos.x = nx;
-      } else if (this.canStandAt(this.playerPos.x, nz, state)) {
-        movedDist = Math.abs(vz);
-        this.playerPos.z = nz;
+    if (Math.abs(stepVx) > 0.0001 || Math.abs(stepVz) > 0.0001) {
+      for (let s = 0; s < subSteps; s++) {
+        const nx = this.playerPos.x + stepVx;
+        const nz = this.playerPos.z + stepVz;
+        if (this.canStandAt(nx, nz, state)) {
+          movedDist += Math.hypot(stepVx, stepVz);
+          this.playerPos.x = nx;
+          this.playerPos.z = nz;
+        } else if (this.canStandAt(nx, this.playerPos.z, state)) {
+          movedDist += Math.abs(stepVx);
+          this.playerPos.x = nx;
+        } else if (this.canStandAt(this.playerPos.x, nz, state)) {
+          movedDist += Math.abs(stepVz);
+          this.playerPos.z = nz;
+        }
       }
     }
 
@@ -1794,20 +1734,18 @@ export class CellarWorld3D {
   }
 
   updatePerformanceGovernor(dt) {
-    if (dt <= 0 || dt > 1) return;
-    const fps = 1 / dt;
-    this.fpsHistory.push(fps);
-    if (this.fpsHistory.length > 30) this.fpsHistory.shift();
-    const avg = this.fpsHistory.reduce((a, b) => a + b, 0) / this.fpsHistory.length;
-    this.currentFps = Math.round(avg);
+    if (dt <= 0.001 || dt > 2.5) return;
+    const fps = Math.min(120, 1 / dt);
+    this.smoothFps = this.smoothFps * 0.78 + fps * 0.22;
+    this.currentFps = Math.round(this.smoothFps);
 
     if (!this.autoQuality) return;
-    if (avg < 24) {
+    if (this.smoothFps < 24) {
       this.lowFpsTimer += dt;
-      if (this.lowFpsTimer > 2.0 && this.qualityTier === 'high') {
+      if (this.lowFpsTimer > 1.4 && this.qualityTier === 'high') {
         this.setQualityTier('medium');
         this.lowFpsTimer = 0;
-      } else if (this.lowFpsTimer > 2.5 && this.qualityTier === 'medium') {
+      } else if (this.lowFpsTimer > 1.8 && this.qualityTier === 'medium') {
         this.setQualityTier('low');
         this.lowFpsTimer = 0;
       }
