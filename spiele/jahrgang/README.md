@@ -113,7 +113,18 @@ KRITIK_HIER
 
 ## Messung
 
-MESSUNG_HIER
+Gemessen am 29.12.2026 mit `node werkzeug/messen.mjs` auf diesem PC (Laptop, RTX 3050, Chrome). Bildrate: Je Ort werden fünf Sekunden lang alle gezeichneten Bilder gezählt, mit dem größten Spielstand. Der Bildschirmtakt begrenzt die Messung nach oben.
+
+| Gerät | Vorkeller | Treppe, gehend | Weinkeller | ganz unten |
+|---|---|---|---|---|
+| Computer, 1920 × 1080 | 125 | 118 | 127 | 126 |
+| Annäherung ans Handy: 390 × 844, dreifache Pixeldichte, Rechenleistung auf ein Viertel gedrosselt | 120 | 121 | 120 | 126 |
+
+95 % der Bilder waren in beiden Fällen nach höchstens 11 ms fertig. Die Drosselung bremst nur den Prozessor, nicht die Grafikkarte: Ein altes Handy kann deshalb langsamer sein. Dafür schaltet das Spiel in drei Stufen selbst zurück, wenn ein Bild im Schnitt länger als 23 ms braucht.
+
+Der Safari-Kern (WebKit für Windows) schafft hier nur 10 bis 17 Bilder je Sekunde. Die Ursache ist die Bildausgabe dieser Windows-Fassung: Mit völlig leerer Szene sind es auch nur 15, ganz ohne Zeichnen 64. Über das iPad sagt die Zahl nichts, dort muss es sich zeigen.
+
+**Ladegröße bis zum Spielbeginn** (veröffentlichte Seite, leerer Zwischenspeicher, Summe der übertragenen Bytes bis zum Startknopf): 3,0 MB in 58 Dateien. Das dauerte ungedrosselt 1,5 s, mit nachgestelltem 4G (9 Mbit/s, 170 ms Verzögerung) 4,4 s. Klänge (etwa 1 MB) laden erst nach „Mit Ton spielen“.
 
 ## Prüfen auf dem iPad
 
@@ -127,7 +138,11 @@ Hier nicht prüfbar waren ein echtes iPad und wie es klingt. Der Safari-Kern (We
 
 ## Ehrliche Einschätzung
 
-EHRLICH_HIER
+**Was trägt:** Die eine Regel (tiefer = schneller) ist nach einer Minute verstanden und macht lange Neues möglich. Dem Ding beim Altwerden zuzusehen, fühlt sich gut an, und der Fall durch den Schacht ist der beste Moment.
+
+**Was schwach ist:** Die Wege wiederholen sich, denn es gibt nur eine Treppe. Seilzug und später schnellere Schritte mildern das, heben es aber nicht auf. Einige Modelle sind einfacher als andere (Torf, Marmor, Kopal). Die Hausbewohner kennt man nur aus ihren Zetteln.
+
+**Was fehlt:** Niemand hat das Spiel bisher auf einem echten iPad gespielt oder die Klänge gehört. Es gibt keine Musik, nur Geräusche und einen tiefen Raumton. Ob es wirklich über Wochen trägt, ist eine Schätzung aus der Menge des Inhalts, nicht erlebt.
 
 ## Starten, bauen, testen
 

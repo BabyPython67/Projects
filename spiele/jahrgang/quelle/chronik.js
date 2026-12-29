@@ -99,6 +99,23 @@ export const ZEITALTER = {
   blumenmeer: ['garten', 'Das Zeitalter ohne Ende', 'Keiner hat es aufgeschrieben. Alle waren draußen.'],
   staub: ['zelt', 'Das Zeitalter des Regenschirms', 'Es rieselte von oben. Man erfand den Schirm, lange vor dem Regen.'],
 };
+// Staub ist nicht gleich Staub: Es kommt darauf an, was er einmal war
+export const STAUBZEIT = {
+  milch: ['kaese', 'Das Zeitalter des feinen Pulvers', 'Man rührte es in Wasser. Es schmeckte nach etwas, an das sich niemand erinnern konnte.'],
+  kartoffel: ['huette', 'Das mehlige Zeitalter', 'Man buk daraus das erste Brot. Es war rund und hatte Augen.'],
+  ei: ['kuppel', 'Das Zeitalter der Schale', 'Unter dem Staub lagen weiße Splitter. Man setzte sie zusammen und bekam eine Kuppel.'],
+  rhabarber_roh: ['garten', 'Das Zeitalter der verzogenen Gesichter', 'Jemand probierte den Staub. Danach probierten alle, um das Gesicht zu verstehen.'],
+  kohl: ['zelt', 'Das Zeitalter des Windes', 'Man sprach nicht darüber. Alle wussten es.'],
+  raupe: ['laterne', 'Das schillernde Zeitalter', 'Der Staub glänzte wie Flügel. Man schminkte sich damit und tanzte bis zum nächsten Zeitalter.'],
+  eichel: ['garten', 'Das Zeitalter des großen Versprechens', 'In einer alten Schrift stand: Daraus wird ein Baum. Man goss den Staub vierhundert Jahre lang.'],
+  hut: ['zelt', 'Das Zeitalter des Filzes', 'Er legte sich auf jeden Kopf. Seitdem grüßt man sich mit der Hand am Scheitel.'],
+  brief: ['turm', 'Das Zeitalter der Buchstaben', 'Zwischen den Flocken lag ein einzelnes L. Man baute eine Sprache darum.'],
+  geige: ['laterne', 'Das summende Zeitalter', 'Wenn man den Staub aufwirbelte, klang er noch. Sehr leise, in D.'],
+  honig: ['kaese', 'Das klebrig schöne Zeitalter', 'Der Regen schmeckte süß. Man nannte das Wetter gut und meinte es ernst.'],
+  farn: ['garten', 'Das Zeitalter der grünen Träume', 'Alle träumten von demselben Wald. Man zeichnete eine Karte davon und verlief sich.'],
+  zwiebel: ['garten', 'Das Zeitalter des Beinahe', 'Hier wäre fast etwas gewachsen. Man feiert es trotzdem, jedes Jahr, mit leeren Töpfen.'],
+};
+export const zeitVon = z => (z.s === 'staub' && STAUBZEIT[z.r]) || ZEITALTER[z.s];
 // Zeitalter, in denen nichts von oben kam (nach einer Pause von mir)
 export const WARTEZEIT = [
   ['Das Zeitalter des Wartens', 'Es fiel nichts. Man baute eine Uhr ohne Zeiger, um niemanden zu kränken.'],
@@ -203,12 +220,12 @@ function rat(stand, m, da) { const gut = da.filter(s => m.every(x => STUFEN[s].m
 // Eine Gabe kommt am Grund an.
 export function gib(stand, ding) {
   const v = stand.volk, er = [], w = v.wunsch; const letzte = v.zeitalter.filter(z => z.s).slice(-1)[0]; const bitte = !!w && passt(w, ding), erste = !letzte, neu = !v.gaben[ding.s];
-  v.gaben[ding.s] = (v.gaben[ding.s] || 0) + 1; v.zahl++; const e = { s: ding.s, j: v.jahre, f: letzte ? folge(letzte.s, ding.s) : -1 }; if (bitte) e.w = 1; v.zeitalter.push(e); if (v.zeitalter.length > 120) v.zeitalter.shift(); v.stil = ZEITALTER[ding.s][0];
+  v.gaben[ding.s] = (v.gaben[ding.s] || 0) + 1; v.zahl++; const e = { s: ding.s, j: v.jahre, f: letzte ? folge(letzte.s, ding.s) : -1 }; if (bitte) e.w = 1; if (ding.s === 'staub') e.r = ding.roh; v.zeitalter.push(e); if (v.zeitalter.length > 120) v.zeitalter.shift(); v.stil = zeitVon(e)[0];
   if (bitte) { stand.aktiv = stand.aktiv.filter(x => x !== w.id); stand.neu = stand.neu.filter(x => x !== w.id); v.wunsch = null; v.erfuellt = (v.erfuellt || 0) + 1; }
   let fest = null; for (const id of [...stand.aktiv]) { const f = WUENSCHE.find(w => w.unten && w.id === id); if (f && passt(f, ding)) { stand.aktiv = stand.aktiv.filter(x => x !== id); stand.neu = stand.neu.filter(x => x !== id); stand.erledigt.push(id); belohne(stand, f.lohn, er); if (f.lohn?.ende) stand.ende = true; neueWuensche(stand, er); fest = f; } }
   if (bitte || erste || fest) { if (v.stufe < 7) { v.stufe++; const a = ANDENKEN[v.stufe]; if (a && !v.andenken.includes(a.id)) { v.andenken.push(a.id); er.push({ art: 'lohn', was: 'andenken', id: a.id }); } } }
   bitteNach(stand);
-  return { eintrag: e, zeit: ZEITALTER[ding.s], folge: folgeSatz(e.f), bitte: bitte ? w : null, neu, erste, fest, er };
+  return { eintrag: e, zeit: zeitVon(e), folge: folgeSatz(e.f), bitte: bitte ? w : null, neu, erste, fest, er };
 }
 
 export function bitteNach(stand) { const v = stand.volk; if (v.wunsch || !v.zahl) return; const b = neueBitte(stand); if (b) { v.wunsch = b; stand.aktiv.push(b.id); stand.neu.push(b.id); } }
