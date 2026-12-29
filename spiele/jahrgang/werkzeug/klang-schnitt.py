@@ -235,7 +235,7 @@ klang('kratzen', .4, 'kreide', {
 })
 
 # --- Aufzug, Gitter, Stein
-ROLLE, GEFAENGNIS, SCHLUESSEL = 'ia/usc_G27_04_Wood_Pulley_Creak.wav', 'ia/usc_DOORPrisn_Jail_door_squeak_could_be_other_large_door_CS_USC.wav', 'ia/usc_R09_42_Unlocking_a_Door_with_Key_Jingle.wav'
+ROLLE, GEFAENGNIS, BUNDKLIMPERN = 'ia/usc_G27_04_Wood_Pulley_Creak.wav', 'ia/usc_DOORPrisn_Jail_door_squeak_could_be_other_large_door_CS_USC.wav', 'ia/usc_R09_42_Unlocking_a_Door_with_Key_Jingle.wav'
 LADE = 'ia/usc_R22_37_Wooden_Drawer_Slide_and_Close.wav'
 STEINE = 'ia/usc_Heavy_stone.wav'
 rolle = lambda ab, bis, hoch: pegel(blende(filter_(entrausche(stueck(ROLLE, ab, bis), stueck(ROLLE, 14.5, 16)), 150, hoch), .12, .3), -22)
@@ -253,7 +253,7 @@ def zahm(x, spitze=5., max_db=10.):
 
 
 angel = lambda ab, bis: pegel(blende(filter_(stueck(GEFAENGNIS, ab, bis), 200, 2600), .15, .35), -25)
-schluessel = lambda: zahm(blende(filter_(entrausche(stueck(SCHLUESSEL, 5.8, 7.55), stueck(SCHLUESSEL, 4.6, 5.6)), 200, 4500), .01, .25))
+schluessel = lambda: zahm(blende(filter_(entrausche(stueck(BUNDKLIMPERN, 5.8, 7.55), stueck(BUNDKLIMPERN, 4.6, 5.6)), 200, 4500), .01, .25))
 klang('gitter', .4, 'schluessel', {
     'schluessel': lambda: pegel(mische((schluessel(), 0, 1.), (angel(9.7, 10.9), .85, .8)), -21, max_db=4),
     'angel': lambda: pegel(blende(filter_(stueck(GEFAENGNIS, 5.0, 6.4), 200, 2600), .1, .4), -22),
