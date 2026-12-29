@@ -12,6 +12,122 @@ Ein Kellerspiel in 3D für iPad, Handy und Computer. Unter einem alten Haus füh
 | Umsehen | rechter Daumen, ziehen | Maus |
 | Nehmen, abstellen, öffnen | kurz tippen | Klick oder E |
 | Plätze auf dem Tablett tauschen | beide nacheinander antippen | 1, 2, 3 |
+| In den Schacht werfen (auf der Treppe) | Ding antippen, dann der Knopf | 1 oder 2, dann F |
+
+## Leitidee
+
+Jede Stufe ist eine Entscheidung über Zeit. Ein einziges Gesetz (tiefer = schneller) trägt alles: Wege, Rätsel, Belohnungen und das, was ganz unten wartet.
+
+## Handschrift
+
+- **Papier statt Oberfläche.** Alles Geschriebene liegt auf Dingen, die es im Keller gibt: Einmachetiketten mit blauer Doppellinie, Zettel in fünf verschiedenen Handschriften, ein Kellerbuch, Wachssiegel. Keine Karten, keine Symbolleisten.
+- **Farben aus dem Keller:** Schiefer, kaltes Papier, Königsblau vom Etikett, Siegelrot, Kerzenlicht. Je tiefer, desto wärmer.
+- **Schrift:** Grenze Gotisch und Grenze, eine Mischung aus Fraktur und Antiqua, dazu die Handschriften der Hausbewohner.
+- **Ton der Texte:** trocken, freundlich, nie belehrend. Misslingen ist eine Pointe, keine Strafe.
+- **89 eigene Modelle** für die Zustände der Dinge, in Code gebaut, damit man die Alterung wirklich sieht.
+
+## Recherche
+
+Geöffnet und gelesen am 29.12.2026.
+
+1. [Roquefort: Les secrets](https://www.roquefort.fr/le-roquefort-aop/les-secrets/) (kein Spiel): In den Höhlen machen Temperatur, Feuchte und Luftzug aus demselben Laib einen anderen Käse. Übernommen: Bei der Verwandlung entscheidet das Klima des Raums, in dem man steht.
+2. [Quinta da Regaleira](https://en.wikipedia.org/wiki/Quinta_da_Regaleira) (kein Spiel): ein „umgekehrter Turm“, 27 m tief, Wendeltreppe um einen offenen Schacht. Übernommen: die Form des Kellers. Man sieht von oben, wohin man noch nicht darf.
+3. [Teather, Roth, MacKenzie 2017](https://yorku.ca/mack/ec2017.html) (Studie zur Steuerung): Zwei virtuelle Daumenfelder waren am schnellsten, aber Finger rutschen ab und verdecken das Bild. Übernommen: Der linke Daumen hat kein festes Feld, das Feld entsteht unter dem Finger, und auf der Treppe reicht ein Daumen, weil der Blick der Wendel folgt.
+4. [Teather, MacKenzie 2014](https://www.yorku.ca/mack/ie2014.html) (Studie zur Steuerung): Steuern über die Position macht weniger Fehler als Steuern über die Geschwindigkeit (16,6 gegen 23,5 %). Übernommen: Umsehen folgt dem Finger direkt.
+5. [Blue Prince](https://store.steampowered.com/app/1569580/Blue_Prince/) (Spiel): Ein Haus, das man jeden Tag neu betritt und dessen Regeln man selbst herausfindet. Übernommen: Das Kellerbuch zeigt nur, was man selbst erlebt hat.
+6. [The Binding of Isaac](https://en.wikipedia.org/wiki/The_Binding_of_Isaac_(video_game)) (Spiel): der Keller als Monsterverlies über acht Etagen. Übernommen: nur die acht Etagen. Das Verlies ist das, was alle bauen.
+7. [The Basement](https://forcepowerinteractive.itch.io/the-basement) und [Thebasement](https://szokka.itch.io/thebasement) (Spiele): aufwachen, Taschenlampe, entkommen. Übernommen: nichts, sie zeigen das Naheliegende.
+
+Nicht zu öffnen waren unter anderem die Smithsonian-Seite über alten Honig (403), ein Artikel über Leuchtpilze (Roboter-Sperre) und eine Arbeit über Erdställe. Diese Fakten stehen im Spiel deshalb nur als Spielregel, nicht als Behauptung. Ein Spiel mit demselben Kern (Zeit hängt von der Tiefe ab, Dinge reifen beim Tragen) habe ich nicht gefunden.
+
+## Wie die Idee entstand
+
+**Liste 1, was man in einem Keller tun kann:** 1 klopfen, 2 tragen, 3 lauschen, 4 graben, 5 füllen und ablassen, 6 reifen lassen, 7 sortieren, 8 Licht lenken, 9 züchten, 10 stapeln, 11 anketten, 12 abdichten, 13 tauschen, 14 verstecken, 15 stimmen, 16 schmuggeln.
+
+**Liste 2, Stimmungen:** 1 geborgen, 2 feierlich, 3 schelmisch, 4 wehmütig, 5 gierig, 6 andächtig, 7 übermütig, 8 misstrauisch, 9 schlaftrunken, 10 fiebrig, 11 trotzig, 12 ehrfürchtig vor der Zeit, 13 häuslich, 14 verschwörerisch.
+
+**Gewürfelt (Zufallsgenerator des Rechners):** 7 sortieren und 14 verschwörerisch.
+
+| Idee | Urteil |
+|---|---|
+| Dunkler Keller mit Taschenlampe, aus dem man entkommen muss | **gestrichen, das Naheliegendste:** Es ist das, was bei „Keller“ zuerst kommt, und genau das zeigten auch die gefundenen Spiele |
+| Hehlerkeller: Fundstücke so sortieren, dass Schmuggelware nicht auffällt (aus dem Würfelwurf) | gute Stimmung, aber nach einer Stunde bleibt nur Sortieren |
+| Klopfen: Jemand klopft zurück | starker Moment, trägt nicht über Wochen und braucht Ton |
+| Wasserstand: Räume fluten und ablassen | gutes Rätselspiel, aber schon oft gebaut |
+| Leuchtpilze züchten und Licht lenken | hübsch, wenig Entscheidungen |
+| Ein Modell des Kellers im Keller | ein großer Einfall, aber jedes Rätsel wäre Handarbeit und nicht ausbaufähig |
+| Mauerdurchbrüche: alle Keller einer Straße sind verbunden | schöne Geschichte, die Handlung bleibt Laufen |
+| Echo-Keller: Räume über den Klang erkennen | ohne Ton nicht spielbar |
+| **Zeit-Keller: tiefer = schneller, man trägt Dinge zum richtigen Alter** | **gewählt** |
+
+**Warum diese:** Sie steht und fällt mit etwas, das nur ein Keller kann (hinuntergehen, reifen lassen), und eine einzige Regel erzeugt alles Weitere: Wege, Timing, Reihenfolgen, Kombinationen. Neues entsteht durch neue Dinge, nicht durch neue Regeln. Ehrlich dazu: Der Gedanke war schon vor dem Würfeln da. Der Wurf hat eine eigene Idee geliefert und ist mit den Zetteln „ohne Absender“ ein Stück weit im Spiel gelandet, die Wahl hat er nicht entschieden.
+
+## Was das Spiel reizvoll macht
+
+1. **Das gewisse Etwas:** Man sieht dem Ding in der Hand beim Altwerden zu und steuert das Tempo mit den eigenen Füßen. Umkehren heißt nicht, dass es aufhört.
+2. **Fesselt über Wochen:** 17 Wünsche mit einer kleinen Geschichte, 89 Zustände im Kellerbuch, jeden Tag ein Wunsch des Tages, danach Stammgäste mit immer neuen, schwierigeren Bestellungen. Mehr dazu unten im zugeklappten Teil.
+3. **Tiefe:** Tiefe, Raumklima, Nachbarn auf dem Tablett, Kerzenlänge und Gläser greifen ineinander. Die Frage ist selten „was“, sondern „wo, wie lange und neben wem“.
+4. **Andere würden es spielen:** Es erklärt sich in einer Minute (Milch hinunter, Käse herauf), niemand stirbt, nichts geht für immer verloren, und die Verwandlungen sind lustig.
+5. **Ausbaufähig:** Ein neues Ding ist eine Zeile Regeln und ein Modell. Wünsche, Bitten und Chronik holen sich Neues von selbst dazu.
+
+<details><summary>Spoiler: Was später kommt</summary>
+
+- Ganz unten lebt ein winziges Volk. Für die Leute vergehen Zeitalter, während man eine Treppe geht. Wirft man etwas in den Schacht, fällt die Kamera mit, das Ding altert durch alle Ebenen, und unten begründet es ein neues Zeitalter: eigener Baustil, Denkmal, Eintrag in der Chronik.
+- 89 Zeitalter, dazu Sätze für Reihenfolgen und Pausen. Wer Tage später wiederkommt, findet Millionen Jahre Geschichte vor.
+- Das Volk schickt Bitten herauf. Erfüllte lassen die Siedlung in acht Stufen wachsen und bringen sieben Andenken, die etwas können.
+- Der letzte Wunsch dreht die Aufgabe um: Etwas soll unten ankommen, das noch jung ist.
+
+</details>
+
+## Stationen
+
+Die Leitfrage je Station: Würde jemand dafür bezahlen?
+
+| Station | Fertig heißt |
+|---|---|
+| 1 Ankommen | Vom Antippen bis zum ersten eigenen Schritt unter 20 Sekunden, ohne Textwand; jeder Hinweis ergibt sich aus dem, was gerade fehlt |
+| 2 Gehen und Umsehen | Mit einem Daumen vom Vorkeller bis ins zweite Podest, ohne hängen zu bleiben; mit Maus und Tastatur ebenso |
+| 3 Das Reifen (Kernhandlung) | Jede Verwandlung ist am Modell, am Etikett und im Klang zu merken; man weiß, warum etwas zu alt wurde |
+| 4 Liefern und Lohn | Vom Aufzug bis zum Dank unter vier Sekunden; jeder Wunsch bringt etwas, das die nächste Fahrt verändert |
+| 5 Räume und Licht | Jeder der sieben Räume ist auf einem Foto ohne Beschriftung zu unterscheiden, Kerzenlicht wirft bewegte Schatten |
+| 6 Dinge | 89 Zustände, jeder auf dem Tablett ohne Etikett von seinem Nachbarn zu unterscheiden |
+| 7 Alle Formate | Handy und iPad hoch und quer, Computer: nichts überlappt, nichts ist abgeschnitten, Tippflächen ab 44 px |
+| 8 Papier (Zettel, Buch, Einstellungen) | Kein überlaufendes Wort, lesbar auf Armlänge, jeder Rat nur auf Wunsch |
+| 9 Klang | Echte Aufnahmen, jede Handlung hat einen eigenen Klang, ohne Ton fehlt keine Information |
+| 10 Später im Spiel | im zugeklappten Teil |
+
+<details><summary>Spoiler: Station 10 und der beste Moment</summary>
+
+| Station | Fertig heißt |
+|---|---|
+| 10a Der Wurf (bester Moment) | Kamera fällt ohne Schnitt mit, mindestens drei Verwandlungen im Flug, unten sichtbar neue Stadt mit eigenem Baustil |
+| 10b Stadt und Chronik | Neun Baustile und acht Größen sind zu unterscheiden, jedes Zeitalter hat einen eigenen Satz |
+| 10c Bitten und Andenken | Jede Bitte ist mit dem eigenen Regal erfüllbar, jedes Andenken verändert etwas Spürbares |
+| 10d Danach | Nach dem letzten Wunsch sind immer mindestens zwei neue offen |
+
+</details>
+
+## Kritik
+
+KRITIK_HIER
+
+## Messung
+
+MESSUNG_HIER
+
+## Prüfen auf dem iPad
+
+Hier nicht prüfbar waren ein echtes iPad und wie es klingt. Der Safari-Kern (WebKit) läuft auf diesem PC und spielt die Tests mit, hat unter Windows aber keine Tonausgabe. Bitte anschauen:
+
+1. In Safari öffnen, „Mit Ton spielen“, Lautlos-Schalter aus: Sind Schritte, Verwandlungen und Glocke angenehm und nicht zu laut?
+2. Eine Runde bis zum zweiten Podest und zurück: Bleibt das Bild flüssig? Falls nicht, hilft „Einfachere Grafik“ in den Einstellungen.
+3. iPad drehen, während man auf der Treppe steht: Sitzen Tablett und Etiketten richtig?
+4. Teilen, „Zum Home-Bildschirm“, dort öffnen: Startet es ohne Leisten? Die App beginnt mit einem eigenen Stand, der Sicherungscode nimmt den alten mit.
+5. Safari schließen, neu öffnen: Steht man noch an derselben Stelle?
+
+## Ehrliche Einschätzung
+
+EHRLICH_HIER
 
 ## Starten, bauen, testen
 
@@ -19,7 +135,9 @@ Ein Kellerspiel in 3D für iPad, Handy und Computer. Unter einem alten Haus füh
 npm install                      # three, esbuild, playwright (nur zum Bauen und Testen)
 node werkzeug/bauen.mjs          # quelle/ → spiel.js, sw.js, Fassungsnummer
 node --test tests/logik.test.mjs
-node tests/browser.mjs           # Chrome und Safari-Kern (WebKit)
+node tests/browser.mjs           # Anfang auf fünf Geräten, Chrome und Safari-Kern (WebKit)
+node tests/spaeter.mjs           # alte und späte Spielstände
+node werkzeug/messen.mjs         # Bildrate und Ladegröße
 ```
 
 Die Seite ist statisch: `index.html` über einen beliebigen Webserver öffnen.

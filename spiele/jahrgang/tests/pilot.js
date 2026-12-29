@@ -20,6 +20,7 @@
   P.runter = async e => { if (s().ort.art === 'raum') await P.ausRaum(); await P.treppe(true, P.ebene(e)); };
   P.nimm = async roh => { if (Math.hypot(s().ort.x - 8.6, s().ort.z) > .9) await P.zu(8.6, 0, .5); const p = spiel.vk.rohOrt(roh); await P.zu(p.x, p.z - 1.5, .55, 5000); await P.tippeOrt(p.x, p.y + .12, p.z); };
   P.liefere = async () => { await P.zu(8.4, 0, .5); const p = spiel.vk.aufOrt; await P.tippeOrt(p.x, p.y, p.z); for (let i = 0; i < 60 && spiel.ui.offen !== 'dank'; i++) await warte(100); await warte(300); return spiel.ui.offen === 'dank'; };
+  P.wirf = async i => { document.querySelectorAll('#etiketten .et:not(.fern)')[i].click(); await warte(260); document.getElementById('k-wurf').click(); for (let j = 0; j < 150 && spiel.ui.offen !== 'zeitalter'; j++) await warte(100); await warte(300); return spiel.ui.offen === 'zeitalter'; };
   P.stelle = async k => { const p = spiel.welt.plaetze[k]; await P.tippeOrt(p.x, p.y + .15, p.z); };
   P.stand = () => ({ t: spiel.stand.tablett.map(d => d && { s: d.s, a: d.a }), erledigt: [...spiel.stand.erledigt], ort: { ...s().ort }, offen: spiel.ui.offen, kerze: spiel.stand.kerze, hinweis: document.getElementById('hinweis').textContent, etiketten: [...document.querySelectorAll('.et')].filter(e => !e.hidden).map(e => e.innerText.replace(/\n+/g, ' ')) });
 })();

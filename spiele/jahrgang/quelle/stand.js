@@ -1,19 +1,21 @@
 // Speichern, Laden, Sicherungscode. Alte Stände werden ergänzt, nie verworfen.
-import { neuerStand, FASSUNG, KERZEN, GLAESER } from './regeln.js';
+import { neuerStand, FASSUNG, KERZEN, GLAESER, neueWuensche, stammgaeste, wunschVon } from './regeln.js';
 import { STUFEN, ROHDINGE, rohStufe } from './daten.js';
 export const SCHLUESSEL = 'jahrgang.stand';
 
 export function heile(roh) {
   if (!roh || typeof roh !== 'object' || Array.isArray(roh)) return null;
   const n = neuerStand(typeof roh.saat === 'number' ? roh.saat : undefined); const s = { ...n, ...roh };
-  for (const k of ['stets', 'einst', 'lehre', 'volk', 'buch', 'tage', 'plaetze']) s[k] = { ...n[k], ...(roh[k] && typeof roh[k] === 'object' ? roh[k] : {}) };
+  for (const k of ['stets', 'einst', 'lehre', 'volk', 'buch', 'tage', 'plaetze', 'stamm']) s[k] = { ...n[k], ...(roh[k] && typeof roh[k] === 'object' ? roh[k] : {}) };
   const ding = d => d && STUFEN[d.s] ? { ...d, s: d.s, roh: ROHDINGE.includes(d.roh) ? d.roh : 'milch', a: +d.a || 0, st: +d.st || 0 } : null;
   s.tablett = [0, 1, 2].map(i => ding((roh.tablett || [])[i])); for (const k in s.plaetze) { const d = ding(s.plaetze[k]); if (d) s.plaetze[k] = d; else delete s.plaetze[k]; }
-  for (const k of ['roh', 'erledigt', 'aktiv', 'neu']) if (!Array.isArray(s[k])) s[k] = n[k];
+  for (const k of ['zeitalter', 'andenken']) if (!Array.isArray(s.volk[k])) s.volk[k] = []; if (!s.volk.gaben || typeof s.volk.gaben !== 'object') s.volk.gaben = {}; s.volk.zeitalter = s.volk.zeitalter.filter(z => z && (STUFEN[z.s] || z.warte >= 0));
+  for (const k of ['roh', 'erledigt', 'aktiv', 'neu', 'siegel']) if (!Array.isArray(s[k])) s[k] = n[k];
   s.roh = s.roh.filter(r => ROHDINGE.includes(r) && STUFEN[rohStufe(r)]); if (!s.roh.length) s.roh = ['milch'];
   for (const k in s.buch) if (!STUFEN[k]) delete s.buch[k];
   if (!KERZEN[s.kerzenart]) s.kerzenart = 'talg'; if (s.glas && !GLAESER[s.glas]) s.glas = 'honig'; if (!(s.kerze > 0)) s.kerze = 1; s.kerze = Math.min(1, s.kerze);
-  s.offen = Math.max(2, Math.min(8, +s.offen || 2)); s.v = FASSUNG; return s;
+  s.offen = Math.max(2, Math.min(8, +s.offen || 2)); s.v = FASSUNG;
+  neueWuensche(s); stammgaeste(s); s.aktiv = [...new Set(s.aktiv)].filter(id => wunschVon(s, id)); s.neu = s.neu.filter(id => s.aktiv.includes(id)); return s;
 }
 export function lade(speicher) {
   for (const k of [SCHLUESSEL, SCHLUESSEL + '.vorher']) { try { const t = speicher.getItem(k); if (t) { const s = heile(JSON.parse(t)); if (s) return s; } } catch { /* nächster Versuch */ } }
