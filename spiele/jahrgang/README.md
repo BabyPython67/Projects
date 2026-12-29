@@ -190,7 +190,7 @@ Hier nicht prüfbar waren ein echtes iPad und wie es klingt. Der Safari-Kern (We
 
 **Was schwach ist:** Die Wege wiederholen sich, denn es gibt nur eine Treppe. Seilzug und später schnellere Schritte mildern das, heben es aber nicht auf. Einige Modelle sind einfacher als andere (Torf, Marmor, Kopal). Die Hausbewohner kennt man nur aus ihren Zetteln.
 
-**Was fehlt:** Niemand hat das Spiel bisher auf einem echten iPad gespielt oder die Klänge gehört. Es gibt keine Musik, nur Geräusche und einen tiefen Raumton. Ob es wirklich über Wochen trägt, ist eine Schätzung aus der Menge des Inhalts, nicht erlebt.
+**Was fehlt:** Niemand hat das Spiel bisher auf einem echten iPad gespielt. Die Klänge hat Mirko am 29.12.2026 in der Hörprobe ausgewählt und alle so gelassen, wie sie eingebaut sind; wie sie zusammen im Spiel wirken, ist noch offen. Es gibt keine Musik, nur Geräusche und einen tiefen Raumton. Ob es wirklich über Wochen trägt, ist eine Schätzung aus der Menge des Inhalts, nicht erlebt.
 
 ## Starten, bauen, testen
 
@@ -208,6 +208,6 @@ Die Seite ist statisch: `index.html` über einen beliebigen Webserver öffnen.
 ## Quellen und Lizenzen
 
 - **Modelle und Texturen:** Poly Haven, CC0, einzeln in [modelle/QUELLEN.md](modelle/QUELLEN.md).
-- **Klänge:** echte Aufnahmen, CC0 oder gemeinfrei, einzeln in [klang/QUELLEN.md](klang/QUELLEN.md). [Hörprobe mit Alternativen](https://babypython67.github.io/Projects/spiele/jahrgang/hoerprobe/).
+- **Klänge:** echte Aufnahmen, CC0 oder gemeinfrei, einzeln in [klang/QUELLEN.md](klang/QUELLEN.md). [Hörprobe mit Alternativen](https://babypython67.github.io/Projects/spiele/jahrgang/hoerprobe/), Mirkos Wahl vom 29.12.2026: überall die eingebaute Fassung.
 - **Schriften** (SIL Open Font License 1.1, über Fontsource): Grenze und Grenze Gotisch (Omnibus-Type), La Belle Aurore (Kimberly Geswein), Kalam (Indian Type Foundry), Mansalva (Carolina Short), Courier Prime (Alan Dague-Greene).
 - **Bibliothek:** three.js 0.188, MIT-Lizenz, in `spiel.js` eingebunden.
