@@ -66,10 +66,13 @@ function stoffe(welt) {
   M.holz = wandstoff({ f: x.holz_f, n: x.holz_n, rau: .82 }); M.holz.userData.hell = 2.3;
   M.tuch = mit(wandstoff({ n: x.erde_n, nk: .35, rau: 1 }), 'tuch', { doppel: true, flaeche: 'diffuseColor.rgb*=.72+.36*wn(vW*9.)+.2*wn(vW*70.);' });
   M.matt = mit(wandstoff({ n: x.erde_n, nk: .5, rau: .74 }), 'matt', { flaeche: 'diffuseColor.rgb*=.62+.5*wn(vW*24.)+.3*wn(vW*7.);' });
+  // Geräuchertes: dunkle Schwarte, Fettadern, Netz aus Garn
+  M.rauch = mit(wandstoff({ n: x.erde_n, nk: .8, rau: .55 }), 'rauch', { flaeche: 'float fa=wn(vW*vec3(13.,5.,13.))*.6+wn(vW*41.)*.4; diffuseColor.rgb*=.16+.85*fa*fa*1.6; float ne=min(abs(fract((vW.x+vW.z)*13.+vW.y*13.)-.5),abs(fract((vW.x+vW.z)*13.-vW.y*13.)-.5)); diffuseColor.rgb=mix(vec3(.30,.20,.11),diffuseColor.rgb,smoothstep(.02,.07,ne)*.45+.55); roughnessFactor=.38+.5*fa;' });
   M.glanz = mit(wandstoff({ rau: .16 }), 'glanz', { flaeche: 'diffuseColor.rgb*=.7+.55*wn(vW*34.);', leucht: 'totalEmissiveRadiance+=(diffuseColor.rgb*.12+vec3(.015))*rd;' });
   // Eingemachtes: dunkle Füllung mit Stücken, Glasrand hell
   M.einmach = mit(wandstoff({ rau: .1 }), 'einmach', { flaeche: 'float st=wn(vW*52.); diffuseColor.rgb*=mix(.28,1.15,smoothstep(.3,.75,st)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.03,.02),.25);', leucht: 'totalEmissiveRadiance+=vec3(.16,.13,.08)*rd+diffuseColor.rgb*.10;' });
   M.blatt = mit(wandstoff({ rau: .85 }), 'blatt', { doppel: true, flaeche: 'diffuseColor.rgb*=.7+.6*wn(vW*40.);' });
+  for (const k of ['blatt', 'einmach']) M[k].userData.ohneWurf = true; // Kleinkram wirft keinen Schatten: spart sechs Zeichengänge je Netz
   return M;
 }
 // ---------- Dinge, die öfter vorkommen ----------
@@ -82,9 +85,9 @@ function sack(r, M, u, v, h, ra, farbe, d = 0, offen = null) {
   if (offen) for (let i = 0; i < 16; i++) { const a = i * 2.4, q = Math.sqrt(i / 16) * ra * .74; r.t(beule(kugel(offen.r, 6, 5), offen.r * .14, 30, i), M.matt, F(offen.f, zw(r.w, .8, 1.25)), u + Math.cos(a) * q, v + Math.sin(a) * q, h * .84 + (1 - q / ra) * .1, i, [1.15, .85, 1]); }
 }
 function schinken(r, M, u, v, y0, h, farbe = 0x5a2c1c) { const oben = y0 - .2; r.strick(M, [u, y0, v], [u, oben - .02, v], .008);
-  const g = dreh(glatt([[0, 0], [h * .16, h * .03], [h * .25, h * .18], [h * .26, h * .36], [h * .19, h * .6], [h * .10, h * .8], [h * .07, h * .93], [h * .085, h], [0, h * 1.02]], 12), 12); g.scale(1, 1, .72); r.t(beule(g, .014, 12, u * 5), M.matt, farbe, u, v, oben - h, u * 3 + v); r.t(kugel(h * .1, 8, 4), M.matt, 0xc9a77a, u, v, oben - .02, 0, [1, .5, .8]); }
+  const g = dreh(glatt([[0, 0], [h * .16, h * .03], [h * .25, h * .18], [h * .26, h * .36], [h * .19, h * .6], [h * .10, h * .8], [h * .07, h * .93], [h * .085, h], [0, h * 1.02]], 12), 12); g.scale(1, 1, .72); r.t(beule(g, .016, 12, u * 5), M.rauch, farbe, u, v, oben - h, u * 3 + v); r.t(kugel(h * .1, 8, 4), M.matt, 0xc9a77a, u, v, oben - .02, 0, [1, .5, .8]); }
 function wuerste(r, M, u, v, y0, n, farbe = 0x5c2a1c) { for (let i = 0; i < n; i++) { const a = u + (i - n / 2) * .055, y = y0 - .06, l = zw(r.w, .22, .34); r.t(rohr([[a, y, v], [a + .025, y - l * .5, v + .02], [a, y - l, v]], .02, .017, 5, 6), M.glanz, F(farbe, zw(r.w, .7, 1.2))); r.strick(M, [a, y0, v], [a, y, v], .004); } }
-function zwiebelzopf(r, M, u, v, y0, n, farbe) { for (let i = 0; i < n; i++) { const a = i * 2.35, q = .045 + .02 * r.w(), y = y0 - .12 - i * .042; r.t(dreh([[0, 0], [.036, .012], [.042, .04], [.014, .074], [.004, .1]], 7), M.glanz, F(farbe, zw(r.w, .75, 1.25)), u + Math.cos(a) * q, v + Math.sin(a) * q, y, a, zw(r.w, .85, 1.2), { kipp: Math.sin(a) * .7, kippz: -Math.cos(a) * .7 }); } r.strick(M, [u, y0, v], [u, y0 - .12 - n * .042, v], .012, 0xb79a5c); }
+function zwiebelzopf(r, M, u, v, y0, n, farbe) { for (let i = 0; i < n; i++) { const a = i * 2.35, q = .045 + .02 * r.w(), y = y0 - .12 - i * .042; r.t(dreh([[0, 0], [.036, .012], [.042, .04], [.014, .074], [.004, .1]], 6), M.glanz, F(farbe, zw(r.w, .75, 1.25)), u + Math.cos(a) * q, v + Math.sin(a) * q, y, a, zw(r.w, .85, 1.2), { kipp: Math.sin(a) * .7, kippz: -Math.cos(a) * .7 }); } r.strick(M, [u, y0, v], [u, y0 - .12 - n * .042, v], .012, 0xb79a5c); }
 function strauss(r, M, u, v, y0, l, farbe, bluete, n = 46) { const w = r.w, p = V(u, y0 - .06, v); r.t(halme(n, w, i => { const a = w() * 2 * PI, q = Math.sqrt(w()) * l * .34, e = p.clone().add(new THREE.Vector3(Math.cos(a) * q, -l * zw(w, .7, 1), Math.sin(a) * q)); return [p.clone().lerp(e, i % 3 ? .25 * w() + .3 : 0), e, i % 3 ? .013 : .004]; }), M.blatt, farbe);
   if (bluete) r.t(halme(Math.round(n * 1.6), w, () => { const a = w() * 2 * PI, q = Math.sqrt(w()) * l * .36, e = p.clone().add(new THREE.Vector3(Math.cos(a) * q, -l * zw(w, .74, 1.02), Math.sin(a) * q)); return [e, e.clone().add(new THREE.Vector3((w() - .5) * .03, -.026, (w() - .5) * .03)), .007]; }), M.blatt, bluete); r.t(rohr([[u, y0, v], [u, y0 - .05, v], [u, y0 - .09, v]], .016, .02, 2, 6), M.tuch, 0x9b8150); }
 function gestell(r, M, u, v, br, tief, hoehen, farbe = 0x9a7a56, seite = 1) { // Wandregal: br entlang v, tief entlang u
@@ -104,7 +107,7 @@ function vorrat(r, M) {
   r.stelle('kiste', -1.78, 5.12, { dreh: 1.5, g: 1.05 }); r.stelle('kiste', -1.8, 5.1, { y: .37, dreh: 1.62 }); r.stelle('korb', -1.78, 5.05, { y: .73, dreh: 1.2, g: 1.35 }); r.sperr(-1.8, 5.1, .42);
   for (let i = 0; i < 11; i++) { const a = i * 2.4, q = Math.sqrt(i / 11) * .15; r.t(beule(kugel(.043, 7, 5), .004, 30, i), M.glanz, F([0x8e3020, 0xa87c34, 0x7c7c38][i % 3], zw(w, .8, 1.2)), -1.78 + Math.cos(a) * q, 5.05 + Math.sin(a) * q * 1.3, .8 + (.15 - q) * .3, i); }
   // Vorn, beim Umdrehen: Fass, Leiter, Kisten, Kürbisse
-  r.stelle('fass', -1.68, 1.62, { hindernis: .44, dreh: .4 }); r.stelle('topf', -1.62, 1.66, { y: .87, g: .9 }); r.stelle('leiter', 1.92, 2.1, { dreh: -PI / 2, g: 1.25, kipp: -.12 }); r.stelle('kiste', 1.62, 1.5, { dreh: -1.3, hindernis: .4 }); r.stelle('eimer', -1.86, 2.36, { g: .85, hindernis: .2 });
+  r.stelle('fass', -1.68, 1.62, { hindernis: .44, dreh: .4 }); r.stelle('topf', -1.62, 1.66, { y: .87, g: .9 }); r.stelle('leiter', 1.92, 2.1, { dreh: -PI / 2, g: 1.25, kipp: -.12 }); r.stelle('kiste', 1.62, 1.5, { dreh: -1.3, hindernis: .4 });
   const kuerbis = (u, v, y, g, f) => { const k = kugel(.17, 16, 8), p = k.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), q = 1 - .1 * Math.abs(Math.cos(a * 4)); p.setXYZ(i, p.getX(i) * q, p.getY(i) * .72 + .115, p.getZ(i) * q); } k.computeVertexNormals(); r.t(k, M.glanz, f, u, v, y, u, g); r.t(rohr([[0, .2, 0], [.01, .25, 0], [.04, .29, .01]], .022, .014, 3, 5), M.matt, 0x6d6a38, u, v, y, u, g); };
   kuerbis(1.55, 1.46, .35, 1, 0xa85c24); kuerbis(1.4, 4.12, 0, 1.15, 0xa05422); kuerbis(1.74, 4.34, 0, .8, 0x74743e); r.sperr(1.45, 4.14, .26);
   // An Stangen unter der Decke: Schinken, Würste, Zwiebeln, Kräuter. In der Mitte bleibt der Kopf frei.
@@ -116,7 +119,7 @@ function vorrat(r, M) {
   // Neben der Tür
   for (const [s, y] of [[-1, 1.98], [1, 2.02]]) { r.t(rohr([[s * 1.02, y, 1.12], [s * 1.45, y - .01, 1.12], [s * 1.9, y, 1.12]], .018, .018, 2, 6), M.holz, 0x8a6a48); } strauss(r, M, -1.2, 1.13, 1.98, .42, 0x6c6844, 0xb05a48); zwiebelzopf(r, M, -1.52, 1.13, 1.98, 11, 0x9a6a34); strauss(r, M, -1.78, 1.13, 1.98, .34, 0x55603a); zwiebelzopf(r, M, 1.2, 1.13, 2.02, 10, 0xc4b48c); strauss(r, M, 1.48, 1.13, 2.02, .4, 0x8a7c4c, 0xd8b23c); strauss(r, M, 1.76, 1.13, 2.02, .36, 0x5e6440, 0x7d62a8);
   // Stroh auf dem Boden, dichter an den Rändern, und ein Bündel in der Ecke
-  r.t(halme(620, w, () => { const s = w() < .5 ? -1 : 1, u = s * (r.hb - .05 - Math.pow(w(), 1.7) * 1.9), v = zw(w, 1.1, 5.9), a = w() * PI, l = zw(w, .06, .17), y = .015 + .03 * w(); return [V(u, y, v), V(u + Math.cos(a) * l, y + .02 * w(), v + Math.sin(a) * l), .0035, new THREE.Vector3(0, 1, 0)]; }), M.blatt, 0xd9b562);
+  r.t(halme(480, w, () => { const s = w() < .5 ? -1 : 1, u = s * (r.hb - .05 - Math.pow(w(), 1.7) * 1.9), v = zw(w, 1.1, 5.9), a = w() * PI, l = zw(w, .06, .17), y = .015 + .03 * w(); return [V(u, y, v), V(u + Math.cos(a) * l, y + .02 * w(), v + Math.sin(a) * l), .0035, new THREE.Vector3(0, 1, 0)]; }), M.blatt, 0xd9b562);
   r.t(halme(240, w, () => { const a = w() * 2 * PI, q = Math.sqrt(w()) * .13, u = -1.93, v = 4.42; return [V(u + Math.cos(a) * q, .02, v + Math.sin(a) * q), V(u + .12 + Math.cos(a) * q * 2.1, zw(w, .8, 1.15), v + Math.sin(a) * q * 2.1), .006]; }), M.blatt, 0xe0bd6a); r.t(rohr([[-2.06, .5, 4.42], [-1.88, .52, 4.6], [-1.72, .5, 4.42], [-1.88, .5, 4.24], [-2.06, .5, 4.42]], .014, .014, 12, 5), M.tuch, 0x9b7a44);
 }
 // ---------- 2 Käsekeller: feucht, blaugrüner Edelschimmel ----------
@@ -126,7 +129,7 @@ function kaese(r, M) {
   const laib = mit(wandstoff({ n: x.erde_n, nk: .55, rau: .66 }), 'laib', { kopf: flaum, flaeche: 'float fl=flau(vW,.27); diffuseColor.rgb*=.72+.34*wn(vW*18.)+.16*wn(vW*60.); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.08,.20,.24),vec3(.40,.58,.56),wn(vW*55.)),fl*.92); roughnessFactor=mix(roughnessFactor,1.,fl);', leucht: 'totalEmissiveRadiance+=vec3(.02,.20,.20)*fl*(.4+rd*1.4)*(.8+.2*sin(uZeit*.7+vW.x*2.+vW.z*3.));' });
   const pelz = mit(wandstoff({ n: x.erde_n, nk: .6, rau: 1 }), 'pelz', { durch: true, kopf: flaum, flaeche: 'float fl=flau(vW*vec3(1.,.8,1.)+7.,.27); diffuseColor.rgb=mix(vec3(.02,.08,.09),vec3(.16,.32,.31),wn(vW*48.)*.7+wn(vW*11.)*.3); diffuseColor.a=fl*.92; if(diffuseColor.a<.01) discard;', leucht: 'totalEmissiveRadiance+=vec3(.006,.085,.085)*(.4+rd)*(.8+.2*sin(uZeit*.7+vW.x*2.+vW.z*3.));' });
   const rinde = [0xe0b45a, 0xefe0b8, 0xc9792e, 0xd9a648, 0xb8612c, 0xe8d29a, 0x9a5a34];
-  const rad = (ra, h, ganz) => dreh([...(ganz ? [[0, 0]] : []), [ra * .94, 0], [ra * 1.01, h * .28], [ra * 1.01, h * .72], [ra * .93, h], [0, h * 1.01]], 11);
+  const rad = (ra, h, ganz, seg = 11) => dreh([...(ganz ? [[0, 0]] : []), [ra * .94, 0], [ra * 1.01, h * .28], [ra * 1.01, h * .72], [ra * .93, h], [0, h * 1.01]], seg);
   // Lange Bretter links und rechts
   const tiefe = .46, hs = [.34, .78, 1.2, 1.6];
   for (const s of [-1, 1]) { const u = s * (r.hb - .27);
@@ -136,23 +139,23 @@ function kaese(r, M) {
     hs.forEach((y, i) => { let v = 1.36 + w() * .1; const platz = [.40, .38, .36, .42][i]; while (v < 6.2) { const ra = zw(w, .15, .195), h = zw(w, .09, .14), f = F(rinde[Math.floor(w() * 7)], zw(w, .8, 1.1)), a = w(); v += ra; if (v > 6.22) break;
       if (a < .72) { r.t(rad(ra, h), laib, f, u - s * .02, v, y, w() * 6, 1, { kippz: (w() - .5) * .03 }); if (i < 3 && w() < .42) r.t(rad(ra * .92, h * .9), laib, F(rinde[Math.floor(w() * 7)], .95), u - s * .01, v + .01, y + h, w() * 6); }
       else if (a < .84) for (let k = 0; k < 3; k++) r.t(rad(ra, h * .62, true), laib, f, u + s * .05, v + (k - 1) * h * .8, y + ra * .98, 0, 1, { kipp: PI / 2 - .1 - k * .03 });
-      else for (const [du, dv] of [[-.09, -.08], [.09, -.08], [-.09, .09], [.09, .09]]) r.t(rad(.072, .1), laib, F(0xefe6cc, zw(w, .85, 1.05)), u + du, v + dv, y);
+      else for (const [du, dv] of [[-.09, -.08], [.09, -.08], [-.09, .09], [.09, .09]]) r.t(rad(.072, .1, false, 8), laib, F(0xefe6cc, zw(w, .85, 1.05)), u + du, v + dv, y);
       v += ra + zw(w, .02, .09) + (platz - .38); } }); }
   // Käsetücher: über Bretter gehängt, mit Falten
   const tuch = (s, v, y, br, l, farbe) => { const u0 = s * (r.hb - .27 - tiefe / 2 - .012), g = laken((a, b) => { const f = .016 * Math.sin(a * 17 + v * 3) * (.3 + b), z = (a - .5) * br; return b < .22 ? [u0 + s * (.22 - b) * .9, y + .012, -(v + z)] : [u0 - s * (.012 + Math.abs(f) + .012 * b), y + .01 - (b - .22) / .78 * l * (1 - .1 * Math.sin(a * 5 + v)), -(v + z * (1 - .06 * b))]; }, 18, 8, s > 0); r.t(g, M.tuch, farbe); };
   tuch(-1, 3.3, 1.2, .46, .5, 0xcfd6c6); tuch(1, 4.2, 1.6, .52, .56, 0xd8dccd); tuch(-1, 5.3, 1.6, .4, .42, 0xb9c8bf); tuch(1, 2.2, .78, .4, .36, 0xc9cfbe);
   // Rückwand: hohes Bord mit den ältesten Laiben, aufrecht, ganz im Flaum
   r.t(brett(2.3, .05, .3, w), M.holz, 0x7d7460, 0, r.l - .16, 1.72); for (const u of [-.95, .95]) r.t(brett(.06, .2, .24, w), M.holz, 0x5f5a4a, u, r.l - .13, 1.525);
-  const alt = mit(wandstoff({ n: x.erde_n, nk: .7, rau: .9 }), 'altlaib', { kopf: flaum, flaeche: 'float fl=flau(vW*1.7+2.,.52); diffuseColor.rgb*=.7+.5*wn(vW*22.); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.06,.18,.24),vec3(.42,.62,.60),wn(vW*46.)),fl);', leucht: 'totalEmissiveRadiance+=vec3(.02,.26,.26)*fl*(.4+rd*1.4)*(.78+.22*sin(uZeit*.7+vW.x*2.+vW.z*3.));' });
-  [[-.82, .25], [-.26, .31], [.36, .28], [.88, .22]].forEach(([u, ra], i) => r.t(rad(ra, .13), alt, F(rinde[(i * 3) % 7], .8), u, r.l - .1, 1.77 + ra * .98, 0, 1, { kipp: PI / 2 + .16 })); r.t(rad(.17, .12), alt, 0xe0b45a, .06, r.l - .26, 1.77); r.t(rad(.12, .1), alt, 0xefe0b8, -.55, r.l - .27, 1.77);
+  const alt = mit(wandstoff({ n: x.erde_n, nk: .7, rau: .9 }), 'altlaib', { kopf: flaum, flaeche: 'float fl=flau(vW*1.7+2.,.52); diffuseColor.rgb*=.7+.5*wn(vW*22.); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.03,.10,.14),vec3(.24,.40,.40),wn(vW*46.)*.7+wn(vW*120.)*.3),fl);', leucht: 'totalEmissiveRadiance+=vec3(.01,.13,.135)*fl*(.4+rd*1.4)*(.78+.22*sin(uZeit*.7+vW.x*2.+vW.z*3.));' });
+  [[-.82, .25], [-.26, .31], [.36, .28], [.88, .22]].forEach(([u, ra], i) => r.t(beule(dreh([[0, 0], [ra * .9, 0], [ra * .98, .02], [ra, .05], [ra * .985, .095], [ra * .93, .125], [ra * .8, .132], [ra * .77, .124], [ra * .4, .13], [0, .127]], 26), .006, 9, i), alt, F([0xb58a48, 0xa8783c, 0x8a5430, 0xb09050][i], .62), u, r.l - .1, 1.77 + ra * .98, 0, 1, { kipp: PI / 2 + .16 })); r.t(rad(.17, .12), alt, 0x8a6c3c, .06, r.l - .26, 1.77); r.t(rad(.12, .1), alt, 0x948a70, -.55, r.l - .27, 1.77);
   // Stange mit Beuteln, in denen Molke abtropft
   stange(r, M, 3.75, 2.62, 0x6f6a58); const beutel = (u, v, y0, h) => { const g = dreh(glatt([[0, 0], [h * .2, h * .03], [h * .34, h * .18], [h * .34, h * .36], [h * .2, h * .58], [h * .07, h * .7], [h * .06, h * .76], [h * .14, h * .9], [h * .1, h]], 14), 18), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + .07 * Math.sin(a * 9) * Math.min(1, p.getY(i) / h * 2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); r.t(g, M.tuch, 0xe4e2d0, u, v, y0 - .1 - h); r.strick(M, [u, y0, v], [u, y0 - .1 - h * .28, v], .008); };
   beutel(-1.05, 3.75, 2.6, .5); beutel(-.62, 3.75, 2.61, .4); beutel(1.0, 3.75, 2.6, .54);
   r.stelle('hocker', 1.18, 1.75, { hindernis: .24, dreh: .5 }); r.stelle('topf', 1.18, 1.75, { y: .44 });
   // Schimmel wandert über Wand und Decke
   r.haut(pelz, 0xffffff, .02, .98, 1.02, r.l - .02, 32, 12, .045); r.rueckhaut(pelz, 0xffffff, -2.1, 2.1, 0, 18, 12, .05); r.tuerhaut(pelz, 0xffffff);
-  r.licht(0, r.l - .9, 2.2, [.3, 1.05, .95], .8, 2.4);
-  r.glut(0, r.l - .5, 2.05, 0x3fd8c4, 2.6, .20); r.glut(-1.75, 4.9, 1.3, 0x2fc4b8, 2.2, .16); r.glut(1.75, 3.4, 1.0, 0x2fc4b8, 2.2, .16);
+  r.licht(0, r.l - .9, 2.2, [.3, 1.0, .9], .3, 2.4);
+  r.glut(0, r.l - .5, 2.05, 0x3fd8c4, 2.6, .13); r.glut(-1.75, 4.9, 1.3, 0x2fc4b8, 2.2, .16); r.glut(1.75, 3.4, 1.0, 0x2fc4b8, 2.2, .16);
 }
 // ---------- 3 Weinkeller: kühl, dunkelrot ----------
 function wein(r, M) {
@@ -166,7 +169,7 @@ function wein(r, M) {
   for (const v of [1.62, 2.6, 4.3, 5.28, 6.4]) r.sperr(-2.05, v, .55); for (const v of [4.52, 5.5, 6.48]) r.sperr(2.05, v, .55);
   // Zapfhähne und Kreidezeichen
   for (const [s, v] of [[-1, 4.3], [1, 5.5], [-1, 2.6]]) { const u = s * (r.hb - .77 - .435 * 1.2); r.t(rohr([[u + s * .06, .34, v], [u - s * .1, .33, v], [u - s * .13, .27, v]], .02, .016, 5, 6), M.glanz, 0xc58a3a); r.t(brett(.018, .07, .05, w), M.glanz, 0xc58a3a, u - s * .06, v, .35); }
-  r.stelle('eimer', -1.32, 4.3, { g: .5, hindernis: .14 });
+  r.t(dreh([[.10, 0], [.13, .03], [.15, .13], [.135, .13], [.115, .04], [0, .035]], 12), M.matt, 0x8a6a50, -1.22, 4.3, .01); r.sperr(-1.24, 4.3, .12);
   // Flaschenwand rechts vorn: Fächer, in denen Flaschen liegen
   const v0 = 1.2, v1 = 3.95, u0 = 2.36, fach = (v1 - v0) / 5; for (let i = 0; i <= 5; i++) r.t(brett(.44, 1.49, .05, w), M.holz, F(0x7d5a44, zw(w, .8, 1.1)), u0, v0 + i * fach, 0); for (let j = 0; j <= 4; j++) r.t(brett(.46, .045, v1 - v0 + .06, w), M.holz, F(0x86624a, zw(w, .85, 1.1)), u0 - .005, (v0 + v1) / 2, j * .36);
   for (let v = 1.4; v < 4; v += .5) r.sperr(2.34, v, .27);
@@ -178,13 +181,13 @@ function wein(r, M) {
   // Rückwand: der große Schaufassboden mit Trauben, Wahrzeichen des Raums
   const zy = 2.36, zv = r.l - .1, R = .66; for (let i = 0; i < 9; i++) { const u = (i - 4) * .143, h = Math.sqrt(R * R - (Math.abs(u) - (i === 4 ? 0 : .06)) ** 2); r.t(brett(.139, h * 2, .06, w), M.holz, F(0x9a5a3a, zw(w, .75, 1.15)), u, zv, zy - h); }
   r.t(new THREE.TorusGeometry(R + .02, .05, 8, 40), M.holz, 0x7a4630, 0, zv - .02, zy); r.t(new THREE.TorusGeometry(R + .055, .022, 6, 40), M.glanz, 0x4a3c34, 0, zv - .075, zy); r.t(brett(R * 1.86, .14, .05, w), M.holz, 0x7a4630, 0, zv - .05, zy - .36);
-  const tr = [[0, 0], [-.07, .05], [.07, .05], [0, .09], [-.12, .12], [.12, .12], [-.05, .15], [.06, .16], [-.15, .2], [.15, .2], [0, .21], [-.09, .24], [.09, .24], [0, .28]]; for (const [a, b] of tr) r.t(kugel(.066, 9, 7), M.glanz, F(0x5a1a4c, zw(w, .9, 2.0)), a * 1.35, zv - .07, zy - .34 + b * 1.4);
-  for (const s of [-1, 1]) r.t(laken((a, b) => { const q = (a - .5) * .42 * Math.pow(Math.sin(PI * Math.pow(b, .7)), .8) * (1 + .3 * Math.cos(b * 19)); return [s * (.02 + b * .40), .12 + b * .2 + q * .9, .1 + .05 * Math.cos((a - .5) * PI) - .05 * b]; }, 6, 14, s < 0), M.blatt, 0x7d8a4a, 0, zv, zy); r.t(rohr([[0, zy + .06, zv - .06], [.02, zy + .3, zv - .08], [-.06, zy + .46, zv - .05]], .014, .01, 5, 5), M.matt, 0x7a5a34);
+  const tr = [[0, 0], [-.07, .05], [.07, .05], [0, .09], [-.12, .12], [.12, .12], [-.05, .15], [.06, .16], [-.15, .2], [.15, .2], [0, .21], [-.09, .24], [.09, .24], [0, .28]]; for (const [a, b] of tr) r.t(kugel(.066, 9, 7), M.glanz, F(0x3c1a48, zw(w, .45, 1.0)), a * 1.35, zv - .07, zy - .34 + b * 1.4);
+  for (const s of [-1, 1]) r.t(laken((a, b) => { const q = (a - .5) * .42 * Math.pow(Math.sin(PI * Math.pow(b, .7)), .8) * (1 + .3 * Math.cos(b * 19)); return [s * (.02 + b * .40), .12 + b * .2 + q * .9, .1 + .05 * Math.cos((a - .5) * PI) - .05 * b]; }, 6, 14, s < 0), M.blatt, 0x4c5c34, 0, zv, zy); r.t(rohr([[0, zy + .06, zv - .06], [.02, zy + .3, zv - .08], [-.06, zy + .46, zv - .05]], .014, .01, 5, 5), M.matt, 0x7a5a34);
   // Laterne von der Decke, Kerzenreste, Weinlache
   r.stelle('laterne', .98, 4.36, { y: 1.98, g: .95, dreh: .4 }); r.strick(M, [.98, r.oben(.98), 4.36], [.98, 2.46, 4.36], .009, 0x3a3230); r.glut(.98, 4.36, 2.2, 0xffa050, 1.0, .5); r.glut(.98, 4.36, 2.2, 0xd84a28, 3.2, .16);
   r.stelle('laterne', -1.95, 3.42, { g: .9, dreh: 1 }); r.glut(-1.92, 3.42, .34, 0xff8a40, .8, .28); r.sperr(-1.95, 3.42, .2);
   const lache = mit(wandstoff({ rau: .06 }), 'lache', { flaeche: 'diffuseColor.rgb*=.8+.3*wn(vW*6.);', leucht: 'totalEmissiveRadiance+=vec3(.10,.006,.012)*(.4+rd*2.);' }); const lg = new THREE.CircleGeometry(.3, 22); { const p = lg.attributes.position; for (let i = 1; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), k = 1 + .22 * Math.sin(a * 3 + 1) + .12 * Math.sin(a * 5); p.setXY(i, p.getX(i) * k, p.getY(i) * k * .7); } lg.rotateX(-PI / 2); } r.t(lg, lache, 0x4a0810, -1.2, 4.42, .03);
-  r.licht(.85, 4.3, 2.15, [1.5, .85, .42], 1.1, 3.4); r.licht(.1, r.l - 1.1, 2.3, [1.5, .75, .4], 1.3, 2.6); r.licht(1.5, 2.5, 1.5, [1.4, .7, .4], .6, 2.4);
+  r.licht(.85, 4.3, 2.15, [1.5, .85, .42], 1.1, 3.4); r.licht(.1, r.l - 1.1, 2.3, [1.5, .8, .45], .8, 2.6); r.licht(1.5, 2.5, 1.5, [1.4, .7, .4], .6, 2.4);
   r.glut(0, r.l - .6, 2.4, 0xc8402a, 2.6, .14);
 }
 // ---------- 4 Wurzelkeller: Erde, grüngold, alles wächst ----------
@@ -202,8 +205,9 @@ function wurzel(r, M) {
   const erde = mit(wandstoff({ f: x.erde_f, n: x.erde_n, rau: 1, nk: 1.2 }), 'erde', { flaeche: 'float gr=smoothstep(.56,.78,wn(vW*2.1)*.7+wn(vW*13.)*.3); diffuseColor.rgb*=1.15; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.13,.03)*(.5+wn(vW*60.)),gr*.75);' }); erde.userData.hell = 1.5;
   const rinde = mit(wandstoff({ f: x.holz_f, n: x.holz_n, nk: 1.6, rau: .95 }), 'rinde', { flaeche: 'float gr=smoothstep(.50,.72,wn(vW*2.7)*.65+wn(vW*17.)*.35); diffuseColor.rgb*=.6+.7*wn(vW*vec3(26.,9.,26.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.17,.035)*(.5+wn(vW*70.)),gr*.8);' }); rinde.userData.hell = 2.7;
   const pilz = mit(wandstoff({ rau: .5 }), 'pilz', { flaeche: 'diffuseColor.rgb*=.7+.5*wn(vW*40.);', leucht: 'totalEmissiveRadiance+=diffuseColor.rgb*(.55+.9*rd)*(.82+.18*sin(uZeit*.8+vW.x*3.+vW.z*2.));' });
-  const brocken = mit(wandstoff({ f: x.erde_f, n: x.erde_n, rau: 1, nk: 1.2 }), 'erdhaut', { durch: true, flaeche: 'float ed=wn(vW*1.1+3.)*.62+wn(vW*4.3)*.28+wn(vW*19.)*.12; diffuseColor.a=smoothstep(.60,.66,ed); if(diffuseColor.a<.01) discard; diffuseColor.rgb*=1.5*smoothstep(.56,.74,ed)+.35;' });
-  r.haut(brocken, 0xffffff, 0, 1, 1.02, r.l - .02, 44, 16, .05, 1.6); r.rueckhaut(brocken, 0xffffff, -2.7, 2.7, 0, 18, 12, .05, 1.6); r.tuerhaut(brocken, 0xffffff);
+  const brocken = mit(wandstoff({ f: x.erde_f, n: x.erde_n, rau: 1, nk: 1.2 }), 'erdhaut', { durch: true, flaeche: 'float ed=wn(vW*1.1+3.)*.62+wn(vW*4.3)*.28+wn(vW*19.)*.12; diffuseColor.a=smoothstep(.54,.68,ed+.10*(wn(vW*31.)-.5)); if(diffuseColor.a<.01) discard; diffuseColor.rgb*=(1.5*smoothstep(.54,.74,ed)+.25)*(.6+.8*wn(vW*24.));' });
+  for (const m of [erde, pilz]) m.userData.ohneWurf = true;
+  r.haut(brocken, 0xa88a6c, 0, 1, 1.02, r.l - .02, 44, 16, .05, 1.6); r.rueckhaut(brocken, 0xa88a6c, -2.7, 2.7, 0, 18, 12, .05, 1.6); r.tuerhaut(brocken, 0xa88a6c);
   bodenwelle(r, erde, 0xffffff, -1, H, I, 1.05, r.l - .03, 1); bodenwelle(r, erde, 0xffffff, 1, H, I, 1.05, r.l - .03, 2.6);
   const hoehe = (u, v) => wellenhoehe(r, u, v, H, I, u < 0 ? 1 : 2.6);
   // Das Herz: ein mächtiger Wurzelstock bricht über dem Erdtrog durch die Rückwand
@@ -229,7 +233,7 @@ function wurzel(r, M) {
   r.t(rohr([[-1.62, .12, 1.75], [-1.86, .7, 1.7], [-2.12, 1.3, 1.65]], .018, .018, 4, 6), M.holz, 0xb08a5c); r.t(brett(.02, .3, .2, w), M.matt, 0x4a4c4a, -1.56, 1.76, -.04, 0, 1, { kippz: .4 }); r.stelle('korb', -1.42, 2.05, { g: 1.3, dreh: .6 });
   r.sperr(-1.95, 1.7, .3); r.sperr(-1.98, 2.9, .3); r.sperr(-2.0, 5.6, .38); r.sperr(1.98, 4.1, .3); r.sperr(1.85, 3.0, .3);
   r.glut(-1.85, 4.35, .85, 0xc8c848, 1.7, .22); r.glut(1.72, 3.05, .62, 0xd8c848, 1.2, .2); r.glut(2.05, 5.45, .72, 0xc8c848, 1.4, .2); r.glut(0, r.l - .5, 2.5, 0xb0b848, 2.6, .10);
-  r.licht(-1.7, 4.3, .75, [1.3, 1.15, .32], .9, 2.4); r.licht(1.55, 3.05, .55, [1.3, 1.15, .32], .6, 2.0); r.licht(1.95, 5.3, .7, [1.3, 1.15, .32], .7, 2.2); r.licht(-1.75, 2.2, .5, [1.3, 1.15, .32], .4, 1.6); r.licht(.1, r.l - 1.3, 2.1, [1.25, 1.1, .45], 1.5, 3.2);
+  r.licht(-1.7, 4.3, .75, [1.3, 1.15, .32], .9, 2.4); r.licht(1.55, 3.05, .55, [1.3, 1.15, .32], .6, 2.0); r.licht(1.95, 5.3, .7, [1.3, 1.15, .32], .7, 2.2); r.licht(-1.75, 2.2, .5, [1.3, 1.15, .32], .4, 1.6); r.licht(.1, r.l - 1.3, 2.1, [1.25, 1.05, .5], .8, 3.2);
   funken(r, 80, 0xc8e060, () => [zw(w, -2.3, 2.3), zw(w, .1, 1.2), zw(w, 1.3, 7)], { hoch: 1.7, weite: .5, tempo: .1, px: 5, staerke: .8 });
 }
 // ---------- 5 Tropfkeller: Kalkwasser, türkis ----------
@@ -241,7 +245,7 @@ function tropf(r, M) {
   const zapfen = (l, ra, seg = 8) => { const p = [], n = 6; for (let i = 0; i <= n; i++) { const t = i / n; p.push([ra * (Math.pow(1 - t, 1.6) * .68 + .22 * (1 - t) + .42 * Math.exp(-t * 11) + (i < n ? .06 * Math.sin(i * 3.1 + l * 20) : -.0)) + (i < n ? .005 : 0), l * t]); } p[n][0] = 0; return beule(dreh(p, seg), ra * .30, 11, l * 9); };
   const haenge = (u, v, l, ra, seg) => r.t(zapfen(l, ra, seg), sinter, F(hellS, zw(w, .8, 1.15)), u, v, r.oben(Math.max(0, Math.abs(u) - ra * 1.35)) + .05, w() * 6, 1, { kipp: PI }), steh = (u, v, l, ra, seg) => r.t(zapfen(l, ra, seg), sinter, F(hellS, zw(w, .75, 1.1)), u, v, -.03, w() * 6);
   // Decke: Gruppen, über dem Gang kurz, zu den Seiten lang
-  for (let i = 0; i < 62; i++) { const u = zw(w, -2.45, 2.45), v = zw(w, 1.4, 6.6), frei = r.oben(u) - (Math.abs(u) < .85 ? 2.25 : 1.35), l = Math.min(frei, Math.pow(w(), 1.8) * 1.3 + .12); haenge(u, v, l, .022 + l * .066, l > .5 ? 9 : 7); if (l > .4) for (let k = 0; k < 2; k++) haenge(u + zw(w, -.16, .16), v + zw(w, -.16, .16), l * zw(w, .25, .55), .018 + l * .026, 6); }
+  for (let i = 0; i < 62; i++) { const u = zw(w, -2.45, 2.45), v = zw(w, 1.4, 6.6), frei = r.oben(u) - (Math.abs(u) < .85 ? 2.25 : 1.35), l = Math.min(frei, Math.pow(w(), 1.8) * 1.3 + .12); haenge(u, v, l, .022 + l * .066, l > .5 ? 8 : 6); if (l > .4) for (let k = 0; k < 2; k++) haenge(u + zw(w, -.16, .16), v + zw(w, -.16, .16), l * zw(w, .25, .55), .018 + l * .026, 6); }
   for (const [u, v, l] of [[-1.35, 3.0, 1.15], [-1.75, 5.35, 1.25], [1.25, 5.75, 1.1], [1.7, 2.1, 1.05], [-1.2, 4.35, .8]]) haenge(u, v, l, .13, 10);
   // Säulen, wo sich Boden und Decke gefunden haben
   for (const [u, v, k] of [[-2.05, 6.55, 1], [2.05, 6.5, 1.15], [-2.28, 2.35, .9]]) { const h = r.oben(u) + .05; r.t(beule(dreh(glatt([[.34, 0], [.25, .12], [.17, h * .28], [.11, h * .52], [.13, h * .68], [.2, h * .86], [.36, h]].map(([a, b]) => [a * k, b]), 16), 14), .03, 6, u), sinter, hellS, u, v, -.02); r.sperr(u, v, .3 * k); }
@@ -255,7 +259,7 @@ function tropf(r, M) {
   const wasser = mit(wandstoff({ rau: .05 }), 'becken', { kopf: `const vec4 TR[5]=vec4[5](${tp.map(t => `vec4(${t.p.x.toFixed(3)},${t.p.z.toFixed(3)},${t.T.toFixed(3)},${t.o.toFixed(3)})`).join(',')});
     vec3 welle(vec2 p){ vec2 g=vec2(0.); float h=0.; for(int i=0;i<5;i++){ vec2 d=p-TR[i].xy; float l=length(d)+1e-4, t=mod(uZeit+TR[i].w,TR[i].z), q=l-t*.42, k=exp(-t*1.25)*exp(-q*q*90.); float s=sin(q*62.); g+=d/l*s*k; h+=max(0.,s)*k; } return vec3(g,h); }`,
     flaeche: 'vec3 we=welle(vW.xz); vec3 wd=inverseTransformDirection(normalize(vViewPosition),viewMatrix); vec3 wn3=normalize(vec3(we.x*.34+(wn(vW*5.+uZeit*.15)-.5)*.03,1.,we.y*.34+(wn(vW*5.+9.-uZeit*.12)-.5)*.03)); vec3 sp=reflect(-wd,wn3); vec2 de=vW.xz+sp.xz/max(.12,sp.y)*2.1; float za=smoothstep(.45,.8,wn(vec3(de*5.,1.))*.6+wn(vec3(de*13.,4.))*.4); float fw=.04+.96*pow(1.-max(0.,dot(wd,wn3)),2.6); diffuseColor.rgb=vec3(.006,.03,.035);',
-    leucht: 'normal=normalize((viewMatrix*vec4(wn3,0.)).xyz); totalEmissiveRadiance+=mix(vec3(.004,.050,.060)*(.35+1.1*wn(vW*2.2+vec3(0.,uZeit*.05,0.))),mix(vec3(.006,.035,.045),vec3(.17,.33,.33),za*za),fw)+vec3(.05,.24,.26)*we.z;' }); r.t(teller, wasser, 0xffffff, 0, 0, .085);
+    leucht: 'normal=normalize((viewMatrix*vec4(wn3,0.)).xyz); totalEmissiveRadiance+=mix(vec3(.004,.050,.060)*(.35+1.1*wn(vW*2.2+vec3(0.,uZeit*.05,0.))),mix(vec3(.006,.035,.045),vec3(.17,.33,.33),za*za),fw)+vec3(.05,.24,.26)*we.z;' }); wasser.userData.ohneWurf = true; r.t(teller, wasser, 0xffffff, 0, 0, .085);
   for (const [v, q] of [[2.75, .36], [3.4, .46], [4.2, .46], [4.9, .38]]) r.sperr(1.62, v, q);
   // Tropfen fallen genau in die Ringe
   const tg = new THREE.SphereGeometry(.013, 6, 5); tg.scale(1, 1.7, 1); const tm = new THREE.MeshBasicMaterial({ color: 0xa8e8f0, fog: false }), tropfen = new THREE.InstancedMesh(tg, tm, 5); tropfen.frustumCulled = false; r.gr.add(tropfen); const mx = new THREE.Matrix4(), von = tp.map(t => { const l = zw(w, .55, .8); haenge(t.u, t.v, l, .08, 9); return r.oben(t.u) + .06 - l; });
@@ -274,14 +278,15 @@ function tropf(r, M) {
 // ---------- 6 Salzkammer: rosa-weiß, fast feierlich ----------
 function salz(r, M) {
   const w = r.w, x = r.welt.tex;
-  const klar = mit(wandstoff({ rau: .09 }), 'salzklar', { flaeche: 'vec3 wd=inverseTransformDirection(normalize(vViewPosition),viewMatrix); float i1=wn((vW-wd*.09)*vec3(7.,11.,7.)), i2=wn((vW-wd*.2)*vec3(19.,31.,19.)); float sl=smoothstep(.25,.85,i1*.62+i2*.38), ka=smoothstep(.10,.0,min(vUv.x,1.-vUv.x)-vUv.y*.5); diffuseColor.rgb*=.34+.62*sl+.5*ka;', leucht: 'totalEmissiveRadiance+=(mix(vec3(.13,.045,.055),vec3(.36,.27,.26),sl*vColor.g)+vec3(.30,.24,.23)*ka)*(.18+.62*vColor.g)+vec3(.5,.40,.40)*rd*.45;' }); klar.defines.USE_UV = 1;
+  const klar = mit(wandstoff({ rau: .09 }), 'salzklar', { flaeche: 'vec3 wd=inverseTransformDirection(normalize(vViewPosition),viewMatrix); float i1=wn((vW-wd*.09)*vec3(7.,11.,7.)), i2=wn((vW-wd*.2)*vec3(19.,31.,19.)); float sl=smoothstep(.25,.85,i1*.62+i2*.38), ka=smoothstep(.10,.0,min(vUv.x,1.-vUv.x)-vUv.y*.5); diffuseColor.rgb*=.34+.62*sl+.5*ka;', leucht: 'totalEmissiveRadiance+=(mix(vec3(.13,.045,.055),vec3(.36,.27,.26),sl*vColor.g)+vec3(.30,.24,.23)*ka)*(.18+.62*vColor.g)+vec3(.5,.40,.40)*rd*.45;' }); klar.defines.USE_UV = 1; klar.userData.ohneWurf = true;
   const kruste = mit(wandstoff({ n: x.erde_n, nk: .9, rau: .7 }), 'kruste', { flaeche: 'diffuseColor.rgb*=.66+.3*wn(vW*7.)+.22*wn(vW*44.); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.72,.70),wn(vW*2.3)*.8); float gz=step(.988,wh(floor(vW*170.)));', leucht: 'totalEmissiveRadiance+=vec3(.9,.8,.78)*gz*step(.72,fract(wh(floor(vW*170.)+3.)+dot(normalize(vViewPosition),vec3(3.1,2.3,1.7))*2.))+diffuseColor.rgb*.05;' });
-  const haut = mit(wandstoff({ n: x.erde_n, nk: 1, rau: .6 }), 'salzhaut', { durch: true, flaeche: `vec3 vq=vec3(vW.x*.8+vW.y*.6,vW.y*.8-vW.x*.6,vW.z*.83+vW.y*.4+vW.x*.3); float sh=wn(vq*1.5+2.)*.50+wn(vq*4.7+vW*1.1)*.26+wn(vq*13.+vW*3.)*.13+wn(vq*37.)*.09+.16*(1.-smoothstep(0.,1.3,vW.y-(${HOEHE[r.e].toFixed(1)}))); diffuseColor.a=smoothstep(.42,.58,sh)*.96; if(diffuseColor.a<.01) discard; diffuseColor.rgb*=.5+.6*smoothstep(.42,.72,sh); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.,.74,.73),wn(vW*2.9)*.7); float gz=step(.99,wh(floor(vW*150.)));`, leucht: 'totalEmissiveRadiance+=vec3(.8,.7,.68)*gz*step(.75,fract(dot(normalize(vViewPosition),vec3(3.1,2.3,1.7))*2.+wn(vW*9.)*3.))+diffuseColor.rgb*.04;' });
-  r.haut(haut, 0xf2dcd8, 0, 1, 1.02, r.l - .02, 44, 16, .05); r.rueckhaut(haut, 0xf2dcd8, -2.4, 2.4, 0, 18, 12, .05); r.tuerhaut(haut, 0xf2dcd8);
+  const haut = mit(wandstoff({ n: x.erde_n, nk: 1, rau: .6 }), 'salzhaut', { durch: true, flaeche: `vec3 vq=vec3(vW.x*.8+vW.y*.6,vW.y*.8-vW.x*.6,vW.z*.83+vW.y*.4+vW.x*.3); float sh=wn(vq*1.5+2.)*.50+wn(vq*4.7+vW*1.1)*.26+wn(vq*13.+vW*3.)*.13+wn(vq*37.)*.09+.16*(1.-smoothstep(0.,1.3,vW.y-(${HOEHE[r.e].toFixed(1)}))); diffuseColor.a=smoothstep(.42,.58,sh)*.96; if(diffuseColor.a<.01) discard; diffuseColor.rgb*=.5+.6*smoothstep(.42,.72,sh); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.,.78,.77),wn(vW*2.9)*.55); float gz=step(.99,wh(floor(vW*150.)));`, leucht: 'totalEmissiveRadiance+=vec3(.8,.7,.68)*gz*step(.75,fract(dot(normalize(vViewPosition),vec3(3.1,2.3,1.7))*2.+wn(vW*9.)*3.))+diffuseColor.rgb*.04;' });
+  kruste.userData.ohneWurf = true;
+  r.haut(haut, 0xffeeea, 0, 1, 1.02, r.l - .02, 44, 16, .05); r.rueckhaut(haut, 0xffeeea, -2.4, 2.4, 0, 18, 12, .05); r.tuerhaut(haut, 0xffeeea);
   bodenwelle(r, kruste, 0xf0dcd8, -1, .34, 1.4, 1.05, r.l - .03, .7); bodenwelle(r, kruste, 0xf0dcd8, 1, .34, 1.4, 1.05, r.l - .03, 3.9);
   // Kristall: kantiges Prisma mit schräger Spitze, Fuß im Ursprung, wächst entlang +y
   const kristall = (l, ra, n) => { const a = new THREE.CylinderGeometry(ra * .9, ra, l, n, 1, true); a.translate(0, l / 2, 0); const s = new THREE.ConeGeometry(ra * .9, ra * 1.5, n, 1, true), p = s.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, ra * .32); p.setZ(i, ra * .15); } s.translate(0, l + ra * .75, 0); const e = []; for (const g of [a, s]) { const q = g.toNonIndexed(), uv = q.attributes.uv, py = q.attributes.position; for (let i = 0; i < uv.count; i += 3) { const f = Math.floor(Math.min(uv.getX(i), uv.getX(i + 1), uv.getX(i + 2)) * n + .01), sp = i >= 0 && g === s; for (let k = i; k < i + 3; k++) { const oben = sp && py.getY(k) > l + .01; uv.setXY(k, oben ? .5 : uv.getX(k) * n - f, oben ? 1 : 0); } } q.computeVertexNormals(); e.push(q); } return e; };
-  const flamme = wandstoff({ rau: 1, leucht: 0xffb050, eigen: 3 }); const auf = new THREE.Vector3(0, 1, 0), setz = (u, y, v, d, l, ra, n, f) => { const m = new THREE.Matrix4().compose(V(u, y, v), new THREE.Quaternion().setFromUnitVectors(auf, d.clone().normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(auf, w() * 6)), new THREE.Vector3(1, 1, 1)); const f0 = r.ort(u, v, y), ganz = l + ra * 1.5; for (const g of kristall(l, ra, n)) { g.applyMatrix4(m); r.t(g, klar, f, 0, 0, 0, 0, 1, { schatten: (X, Y, Z) => .22 + .85 * Math.pow(Math.min(1, Math.hypot(X - f0.x, Y - f0.y, Z - f0.z) / ganz), .8) }); } };
+  const flamme = wandstoff({ rau: 1, leucht: 0xffb050, eigen: 3 }); flamme.userData.ohneWurf = true; const auf = new THREE.Vector3(0, 1, 0), setz = (u, y, v, d, l, ra, n, f) => { const m = new THREE.Matrix4().compose(V(u, y, v), new THREE.Quaternion().setFromUnitVectors(auf, d.clone().normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(auf, w() * 6)), new THREE.Vector3(1, 1, 1)); const f0 = r.ort(u, v, y), ganz = l + ra * 1.5; for (const g of kristall(l, ra, n)) { g.applyMatrix4(m); r.t(g, klar, f, 0, 0, 0, 0, 1, { schatten: (X, Y, Z) => .22 + .85 * Math.pow(Math.min(1, Math.hypot(X - f0.x, Y - f0.y, Z - f0.z) / ganz), .8) }); } };
   const toene = [0xffe8e4, 0xffd0cc, 0xfff4f0, 0xf6b8b4]; const druse = (u, y, v, d, n, g, offen = .8) => { d = d.clone().normalize(); for (let i = 0; i < n; i++) { const k = i / n, a = i * 2.4, sp = Math.sqrt(k) * offen, q = new THREE.Vector3(d.x + Math.cos(a) * sp, d.y + Math.sin(a * 1.3) * sp * .8, d.z + Math.sin(a) * sp).normalize(), l = g * (1.05 - .72 * k) * zw(w, .7, 1.15); setz(u + Math.cos(a) * k * .28 * g, y, v + Math.sin(a) * k * .28 * g, q, l, l * zw(w, .09, .14) + .012, w() < .5 ? 6 : 4, F(toene[i % 4], zw(w, .75, 1.05))); } };
   druse(-2.0, .05, 3.6, new THREE.Vector3(.42, 1, .1), 26, 1.5, .75); druse(2.05, .05, 4.75, new THREE.Vector3(-.45, 1, .15), 24, 1.45, .75); druse(2.1, .05, 2.45, new THREE.Vector3(-.4, 1, 0), 16, .85); druse(-2.1, .05, 1.8, new THREE.Vector3(.4, 1, 0), 14, .7); druse(-2.2, .05, 5.35, new THREE.Vector3(.2, 1, .1), 16, .85, .6); r.sperr(-1.95, 3.6, .52); r.sperr(2.0, 4.75, .5); r.sperr(2.05, 2.45, .36); r.sperr(-2.05, 1.8, .32); r.sperr(-2.1, 5.35, .34);
   // Strahlenkranz über dem Bord, Wahrzeichen der Kammer
@@ -291,18 +296,19 @@ function salz(r, M) {
   for (let i = 0; i < 13; i++) { const u = zw(w, -1.65, 1.65), v = zw(w, 1.6, 6.3); druse(u, r.oben(u) + .1, v, new THREE.Vector3(-u * .25, -1, 0), 7, Math.abs(u) < .8 ? .42 : .6, .7); }
   for (let i = 0; i < 70; i++) { const s = i % 2 ? 1 : -1, u = s * zw(w, 1.05, 2.3), v = zw(w, 1.3, 6.6), k = Math.pow(w(), 2) * .13 + .03; r.t(new THREE.BoxGeometry(k, k * zw(w, .7, 1.1), k), klar, F(toene[i % 4], .9), u, v, Math.max(0, wellenhoehe(r, u, v, .34, 1.4, s < 0 ? .7 : 3.9)) + k * .3, w() * 6, 1, { kipp: zw(w, -.5, .5), kippz: zw(w, -.5, .5) }); }
   r.stelle('kerzenhalter', -1.5, 4.7, { g: 1.9, hindernis: .12 }); r.stelle('kerzenhalter', 1.5, 3.65, { g: 1.9, hindernis: .12 });
+  r.licht(0, r.l - 1.5, 2.2, [1.35, 1.12, 1.06], 1.05, 4.2); r.licht(0, 2.6, 2.3, [1.3, 1.08, 1.04], .9, 3.6);
   for (const [u, v] of [[-1.5, 4.7], [1.5, 3.65]]) { r.t(dreh([[.021, 0], [.020, .15], [.014, .165], [0, .16]], 9), M.tuch, 0xf6ead8, u, v, .355); r.t(dreh([[0, 0], [.009, .012], [.006, .035], [0, .055]], 7), flamme, 0xffffff, u, v, .53); r.glut(u, v, .56, 0xffb060, .7, .5); r.licht(u, v, .75, [1.5, .95, .55], .35, 2); }
-  r.glut(0, r.l - .4, 2.15, 0xffd8d0, 2.6, .17); r.glut(-1.85, 3.6, .8, 0xffc0b8, 2.0, .15); r.glut(1.85, 4.75, 1.0, 0xffc0b8, 2.0, .15);
+  r.glut(0, r.l - .4, 2.15, 0xffd8d0, 2.6, .10); r.glut(-1.85, 3.6, .8, 0xffc0b8, 2.0, .15); r.glut(1.85, 4.75, 1.0, 0xffc0b8, 2.0, .15);
   funken(r, 70, 0xffe8e0, () => [zw(w, -2.1, 2.1), zw(w, .3, 2.2), zw(w, 1.4, 6.6)], { hoch: .5, weite: .1, tempo: .03, px: 4, staerke: .9 });
 }
 // ---------- 7 Flöz: Kohle, Druck, Glut ----------
 function floez(r, M) {
   const w = r.w, x = r.welt.tex, y0 = HOEHE[r.e];
   const kopf = `float glutriss(vec3 p,float b){ float mk=wn(p*.9+2.); if(mk<.36) return 0.; vec3 q=p+(wn(p*4.1)-.5)*vec3(.36,.30,-.34)+(wn(p*15.)-.5)*vec3(.11,-.10,.10); float a=abs(wn(q*vec3(1.5,1.1,1.5))-.5), c=abs(wn(q*4.3+5.)-.5), m=smoothstep(.44,.66,mk); b*=.25+m; return max(smoothstep(b*.62,0.,a),smoothstep(b*.42,0.,c)*.5*m)*smoothstep(.36,.5,mk); }
-    vec3 kohlglanz(vec3 p){ vec3 z=floor(p*11.+(wn(p*6.)-.5)*vec3(5.,-4.,4.)+p.yzx*5.); return vec3(wh(z),wh(z+5.),wh(z+9.))-.5; }`;
+    vec3 kohlglanz(vec3 p){ vec3 z=floor(vec3(dot(p,vec3(.80,.52,.30)),dot(p,vec3(-.45,.86,.22)),dot(p,vec3(.18,-.48,.86)))*vec3(12.,9.,12.)+(wn(p*7.)-.5)*1.3); return vec3(wh(z),wh(z+5.),wh(z+9.))-.5; }`;
   const puls = '(.72+.28*sin(uZeit*.9+vW.x*1.7+vW.z*1.3+vW.y))';
   const band = mit(wandstoff({ n: x.fels_n, nk: 1.6, rau: .3 }), 'floezband', { durch: true, kopf, flaeche: `float ho=vW.y-(${y0.toFixed(1)})+dot(vW.xz,vec2(.05,-.035))+.16*wn(vW*1.4)+.05*wn(vW*7.); float ma=smoothstep(.42,.47,ho)*smoothstep(1.02,.97,ho)+smoothstep(1.50,1.54,ho)*smoothstep(1.78,1.74,ho)+smoothstep(2.18,2.22,ho)*smoothstep(2.62,2.58,ho); float gl=glutriss(vW,.055); diffuseColor.a=clamp(max(ma,gl*.9),0.,1.); if(diffuseColor.a<.01) discard; vec3 kg=kohlglanz(vW); diffuseColor.rgb*=.35+1.1*pow(kg.x+.5,4.); roughnessFactor=.16+.5*(kg.y+.5);`, leucht: `normal=normalize(normal+kg*.55); totalEmissiveRadiance+=(vec3(1.3,.11,.008)*gl+vec3(1.5,.62,.10)*pow(gl,5.))*(.3+.7*ma)*${puls};` });
-  const kohle = mit(wandstoff({ n: x.fels_n, nk: 1.2, rau: .3 }), 'kohle', { kopf, flaeche: 'vec3 kg=kohlglanz(vW*1.3); float gl=glutriss(vW*1.9+3.,.085)*smoothstep(1.5,3.,vColor.g/max(.003,vColor.r)); diffuseColor.rgb=vec3(.022,.020,.021)*(.4+1.5*pow(kg.x+.5,4.)); roughnessFactor=.14+.5*(kg.y+.5);', leucht: `normal=normalize(normal+kg*.35); totalEmissiveRadiance+=(vec3(1.2,.10,.008)*min(gl,1.)+vec3(1.4,.55,.09)*pow(min(gl,1.),5.))*${puls};` });
+  const kohle = mit(wandstoff({ n: x.fels_n, nk: 1.2, rau: .3 }), 'kohle', { kopf, flaeche: 'vec3 kg=kohlglanz(vW*1.3); float gl=glutriss(vW*1.9+1.4,.10)*smoothstep(1.5,3.,vColor.g/max(.003,vColor.r)); diffuseColor.rgb=vec3(.022,.020,.021)*(.4+1.5*pow(kg.x+.5,4.)); roughnessFactor=.14+.5*(kg.y+.5);', leucht: `normal=normalize(normal+kg*.35); totalEmissiveRadiance+=(vec3(1.2,.10,.008)*min(gl,1.)+vec3(1.4,.55,.09)*pow(min(gl,1.),5.))*${puls};` });
   const eisen = mit(wandstoff({ rau: .5, metall: .45 }), 'eisen', { flaeche: 'float ro=wn(vW*13.)*.6+wn(vW*47.)*.4; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.075,.03),smoothstep(.4,.7,ro)); roughnessFactor=mix(.35,.95,ro);' });
   r.haut(band, 0x2a2826, 0, 1, 1.02, r.l - .02, 48, 16, .05); r.rueckhaut(band, 0x2a2826, -2.2, 2.2, 0, 22, 14, .05); r.tuerhaut(band, 0x2a2826);
   const K = [.028, .026, .026], KG = [.03, .10, .03];
@@ -318,16 +324,18 @@ function floez(r, M) {
     for (const s of [-1, 1]) for (const d of [-.3, .3]) r.t(brett(.012, h1 - h0 + .02, .05, w), eisen, 0x3a3634, hu + s * (b0 + b1) / 2 + s * .02, hv + d, h0, 0, 1, { kippz: -s * Math.atan2(b1 - b0, h1 - h0) }); for (const s of [-1, 1]) { r.t(brett(.035, .04, 2 * l1 + .06, w), eisen, 0x3a3634, hu + s * b1, hv, h1 - .01); r.t(brett(2 * b1 + .05, .04, .035, w), eisen, 0x3a3634, hu, hv + s * l1, h1 - .01); } haufen(hu, hv, 22, .32, .13, h1 - .14, .14, .5); }
   r.sperr(hu - .05, hv - .28, .42); r.sperr(hu - .05, hv + .28, .42);
   // Brocken rechts und in den Ecken
-  haufen(1.72, 3.35, 15, .42, .24, 0, .34, .6); haufen(2.0, 5.35, 14, .32, .24, 0, .44, .6); haufen(-1.98, 5.3, 12, .30, .22, 0, .36, .5); haufen(1.7, 1.55, 7, .3, .18, 0, .15, .3); r.sperr(1.75, 3.35, .5); r.sperr(1.85, 5.3, .42); r.sperr(-1.9, 5.3, .42); r.sperr(1.75, 1.5, .34);
+  haufen(1.72, 3.35, 15, .42, .24, 0, .34, .85); haufen(2.0, 5.35, 14, .32, .24, 0, .44, .85); haufen(-1.98, 5.3, 12, .30, .22, 0, .36, .8); haufen(1.7, 1.55, 7, .3, .18, 0, .15, .3); r.sperr(1.75, 3.35, .5); r.sperr(1.85, 5.3, .42); r.sperr(-1.9, 5.3, .42); r.sperr(1.75, 1.5, .34);
   for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, ra = zw(w, .015, .045); r.t(klotz(ra, i), kohle, K, s * zw(w, .85, 2.0), zw(w, 1.3, 5.6), ra * .4, w() * 6); }
   // Hacke am Stempel, Grubenlampe an der Kappe
   r.t(rohr([[1.42, .02, 2.62], [1.55, .5, 2.52], [1.66, .95, 2.45]], .02, .018, 3, 6), M.holz, 0xb08a5c); for (const [a, b] of [[2.62, 2.8], [2.3, 2.12]]) r.t(rohr([[1.665, .955, 2.46], [1.668, .92, a], [1.67, .78, b]], .026, .005, 5, 6), eisen, 0x6a6664); r.stelle('laterne', 1.02, 4.35, { y: 1.48, g: .8, dreh: .3 }); r.strick(M, [1.02, 2.06, 4.35], [1.02, 1.89, 4.35], .008, 0x3a3230); r.glut(1.02, 4.35, 1.68, 0xffa050, .9, .5);
   r.licht(1.35, 3.3, .7, [1.6, .42, .10], .9, 2.4); r.licht(1.5, 5.1, .8, [1.6, .42, .10], .9, 2.4); r.licht(-1.6, 5.0, .8, [1.6, .42, .10], .8, 2.2); r.licht(-1.2, 3.35, 1.25, [1.6, .5, .14], .6, 1.8); r.licht(1.0, 4.35, 1.65, [1.5, .85, .4], .5, 2);
-  r.glut(0, r.l - .35, 1.9, 0xff5a18, 2.8, .26); r.glut(1.45, 3.35, .55, 0xff5010, 1.2, .18); r.glut(-1.6, 5.1, .6, 0xff5010, 1.2, .16); r.glut(1.55, 5.15, .65, 0xff5a18, 1.3, .16);
+  r.glut(0, r.l - .35, 1.9, 0xff5a18, 2.6, .13); r.glut(1.2, 3.3, .5, 0xff5010, .9, .10);
   funken(r, 60, 0xff8a30, () => { const [u, v] = [[1.7, 3.3], [1.85, 5.3], [-1.9, 5.3], [-1.33, 3.35], [0, 6.0]][Math.floor(w() * 5)]; return [u + zw(w, -.3, .3), .3, v + zw(w, -.3, .1)]; }, { hoch: 1.9, weite: .35, tempo: .34, px: 4, staerke: 1.6 });
 }
 const BAU = [null, vorrat, kaese, wein, wurzel, tropf, salz, floez];
 export function richteRaeumeEin(welt, modelle) {
-  const M = stoffe(welt);
-  for (let e = 1; e <= 7; e++) { if (!BAU[e]) continue; const r = new Kammer(welt, modelle, e); BAU[e](r, M); r.fertig(); }
+  const M = stoffe(welt), raum = [];
+  for (let e = 1; e <= 7; e++) { const r = raum[e] = new Kammer(welt, modelle, e); BAU[e](r, M); r.fertig(); for (const o of r.gr.children) if (o.material?.userData.ohneWurf) o.castShadow = false; }
+  // Einrichtung nur zeichnen, wenn man durch die Tür hineinsehen kann; sonst laufen alle sieben Räume mit
+  welt.beweglich.push((zeit, dt, ky) => { for (let e = 1; e <= 7; e++) { const h = ky - HOEHE[e]; raum[e].gr.visible = h > -2.6 && h < 5.8; } });
 }
