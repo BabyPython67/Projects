@@ -109,7 +109,55 @@ Die Leitfrage je Station: Würde jemand dafür bezahlen?
 
 ## Kritik
 
-KRITIK_HIER
+Jede Runde macht ein frischer Unteragent, der das Spiel zum ersten Mal sieht. Er bekommt eine Kopie ohne README, Tests und Werkzeuge, ein Skript zum Spielen mit echten Finger- und Mausereignissen und Spielstände von früh bis spät.
+
+### Runde 1 (19:19 bis 19:30): noch nicht herzeigbar
+
+Bestanden: Einstieg (knapp), Kernhandlung, das gewisse Etwas, Technik, Ankommen, Gehen und Umsehen, Reifen, Liefern und Lohn. Nicht bestanden: Steuerung, Optik, alle Formate, Papier. Teils oder nicht geprüft: Räume und Licht, Dinge, Abwechslung auf lange Sicht.
+
+| Mangel | Was danach geändert wurde |
+|---|---|
+| Nahe der Wand wird das Bild grellgelb | Kerzenlicht wird unter 1,15 m Abstand nicht mehr heller |
+| Handy quer: Zettel abgeschnitten | eigene, flachere Aufteilung; die Knöpfe bleiben immer sichtbar |
+| Schwarzer Balken am verschlossenen Gitter | man bleibt mit etwas Abstand davor stehen |
+| Hinweis liegt auf dem Raumnamen | der Hinweis wartet, bis der Raumname weg ist |
+| Etiketten überdecken sich, Siegel auf dem Text | Etiketten rücken auseinander, Siegel sitzt höher |
+| Kopfzeile auf hellem Grund kaum lesbar | dunkler Verlauf dahinter, kräftigerer Schatten |
+| Steuerung wird nicht erklärt | der erste Hinweis nennt sie, bis man die ersten Schritte gegangen ist |
+| Unpassender Hinweis beim Antippen des Eimers | bleibt still, solange man noch nichts trägt |
+| Kleine Schrift auf dem iPad | größere Schrift ab 700 px Breite |
+
+<details><summary>Spoiler: Runde 1, späterer Teil</summary>
+
+Der Wurf und die Stadt: nicht bestanden. Auf dem Handy quer verdeckte die Karte die Stadt, im Hochformat stand die Treppe im Bild. Danach: Karte links, Stadt rechts, und die Kamera endet immer auf der Seite, auf der die Treppe hinter der Stadt aufsteigt (alle Winkel rundum verglichen). Außerdem kam vieles als Staub an und brachte immer dasselbe Zeitalter. Jetzt gibt es 13 verschiedene Staub-Zeitalter, je nachdem, was der Staub einmal war.
+
+</details>
+
+### Runde 2 (19:35 bis 19:48): noch nicht auf dem Maßstab eines bezahlten Spiels
+
+Neuer Unteragent, Fassung 0.1.0-47d1462, alle fünf Formate und vier Spielstände. Urteil im Schlusssatz: Idee, Räume, Bedienung und Ziel tragen, vier Dinge fallen sofort negativ auf (die ersten vier Zeilen der Tabelle).
+
+Bestanden: Einstieg, Ankommen, Steuerung und Gehen, Reifen mit Kernhandlung und Tiefe, Liefern und Lohn, Räume und Licht, das gewisse Etwas; knapp: Abwechslung auf lange Sicht, Technik. Nicht bestanden: Dinge, alle Formate, Papier, Optik. Nicht geprüft: Klang (kann er nicht hören).
+
+| Mangel | Was danach geändert wurde |
+|---|---|
+| Weiße Streifen auf dem Boden in den ersten Sekunden | Rechenfehler am Rand der Lichtstrahlen behoben, Bildaufbau dagegen abgesichert, Test ergänzt |
+| Podeste fast schwarz | Kerze und Grundlicht heller |
+| Vier Weinflaschen kaum zu unterscheiden | Papieretikett, Wachs und Gold, Korbgeflecht |
+| Kellerbuch wirkt wie eine Liste, Kacheln versetzt | Kacheln auf einer Linie, Verwandtes nebeneinander |
+| Zeitangabe in der Salzkammer kaum lesbar | dunkler Grund hinter der Kopfzeile |
+| Etiketten brechen hässlich um | feste Umbrüche, auf dem iPad breiter und größer |
+| Wunschtexte klingen nach Lückentext | zwölf neue Sätze, in denen der Name für sich steht |
+| Name doppelt über dem Holzschild | dort steht jetzt „Nehmen“ |
+| Fassungsnummer in den Einstellungen | entfernt |
+
+Nach diesen Änderungen gab es keine dritte Runde mehr, weil das Nutzungslimit des Abends fast aufgebraucht war. Ich habe die ersten vier Punkte selbst nachgestellt und angesehen, nur die Flaschen nicht noch einmal im Bild. Offen bleibt: Das Glas rechts auf dem Tablett erklärt sich nicht von selbst, und manche Dinge sind gröber gebaut als andere.
+
+<details><summary>Spoiler: Runde 2, späterer Teil</summary>
+
+Stadt und „Danach“: bestanden. Wurfflug, Chronik und Bitten: nicht geprüft, weil das Prüfskript erst nach der Landung Bilder macht und der Klick auf die Chronik in die Zeitgrenze lief. Beides läuft im Test `tests/spaeter.mjs` durch, von einem Kritiker angesehen ist es nicht. Mängel: Bei Staub war das Denkmal nur ein heller Klumpen (jetzt steht dort das Rohding, aus dem der Staub wurde); die Karte verdeckte am Computer den Rand der Stadt (jetzt links, Stadt rechts); der Buch-Knopf wirkte während der Karte tot (jetzt ausgeblendet).
+
+</details>
 
 ## Messung
 
