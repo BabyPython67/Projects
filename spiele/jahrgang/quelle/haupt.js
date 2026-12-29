@@ -11,6 +11,8 @@ import { Unten } from './unten.js'; import { warteten, bitteNach } from './chron
 const q = new URLSearchParams(location.search), PI = Math.PI, NUR = new Set(['touch', 'pen']); const V3 = THREE.Vector3;
 const speicher = (() => { try { const s = localStorage; s.setItem('jahrgang.probe', '1'); s.removeItem('jahrgang.probe'); return s; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; }, removeItem: k => { delete m[k]; } }; } })();
 
+// Kerze: Aus nächster Nähe wird Licht nicht mehr heller, sonst überstrahlt die Wand das ganze Bild. Gilt nur für das weit reichende Kerzenlicht.
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('pow( lightDistance, decayExponent )', 'pow( max( lightDistance, cutoffDistance > 10.0 ? 1.15 : 0.0 ), decayExponent )');
 class Spiel {
   constructor() {
     this.fassung = __FASSUNG__; this.wahl = { ton: false, ruhig: matchMedia('(prefers-reduced-motion:reduce)').matches, empfindlich: 1, ...this.leseWahl() }; this.touch = matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 1 && !matchMedia('(pointer:fine)').matches);
@@ -77,7 +79,7 @@ class Spiel {
     const s = this.stand; if (t.art === 'aufzug') return this.liefere(); if (t.art === 'brett') return this.oeffne('zettel'); if (t.art === 'buch') return this.oeffne('buch');
     if (t.art === 'gitter') { this.ton.spiele('gitter', { pegel: .5 }); return this.sage(`Verschlossen. Dahinter liegt: ${EBENEN[Math.min(TIEFSTE, s.offen + 1)].name}. Wer oben wohnt, hat vielleicht den Schlüssel.`); }
     if (t.art === 'roh') { const n = STUFEN[rohStufe(t.roh)].n; const zur = s.tablett.findIndex((d, i) => d && d.roh === t.roh && d.a === 0 && (this.gewaehlt == null || this.gewaehlt === i)); const frei = R.freierPlatz(s); if (this.gewaehlt != null && zur >= 0 || (frei < 0 && zur >= 0)) { R.entsorge(s, zur); this.tab.setze(zur, null); this.entwaehle(); this.ton.spiele('stellen'); return; } if (frei < 0) return this.sage('Das Tablett ist voll. Stell etwas unter dem Fenster ab oder wirf es in den Eimer.'); const i = R.nimmRoh(s, t.roh); this.tab.setze(i, s.tablett[i].s); this.ton.spiele('nehmen'); this.erstesMal('nahm'); void n; return this.sichere(); }
-    if (t.art === 'eimer') { const i = this.gewaehlt ?? s.tablett.findIndex(d => d && (d.s === 'staub' || !this.offen.some(w => passt(w, d)))); if (i < 0 || !s.tablett[i]) return this.sage('Der Eimer nimmt, was danebenging. Oben im Regal steht immer Neues.'); const d = R.entsorge(s, i); this.tab.setze(i, null); this.entwaehle(); this.ton.spiele(d.s === 'staub' ? 'staub' : 'stellen'); this.sage(`${STUFEN[d.s].n}: weg damit.`, 2); return this.sichere(); }
+    if (t.art === 'eimer' && !s.tablett.some(Boolean) && !s.erledigt.length) return; if (t.art === 'eimer') { const i = this.gewaehlt ?? s.tablett.findIndex(d => d && (d.s === 'staub' || !this.offen.some(w => passt(w, d)))); if (i < 0 || !s.tablett[i]) return this.sage('Der Eimer nimmt, was danebenging. Oben im Regal steht immer Neues.'); const d = R.entsorge(s, i); this.tab.setze(i, null); this.entwaehle(); this.ton.spiele(d.s === 'staub' ? 'staub' : 'stellen'); this.sage(`${STUFEN[d.s].n}: weg damit.`, 2); return this.sichere(); }
     if (t.art === 'platz') { const d = s.plaetze[t.k]; let i = this.gewaehlt; if (d) { if (R.freierPlatz(s) < 0 || (i != null && s.tablett[i])) { i ??= 0; const alt = s.tablett[i]; s.tablett[i] = d; s.plaetze[t.k] = alt; R.merke(s, d); if (!alt) delete s.plaetze[t.k]; } else i = R.nimm(s, t.k); this.tab.setze(i, s.tablett[i].s); this.ton.spiele('nehmen'); } else { i ??= s.tablett.findIndex((x, j) => x && j < 2); if (i < 0) i = s.tablett[2] ? 2 : -1; if (i < 0 || !s.tablett[i]) return this.sage('Hier kannst du etwas abstellen. Es altert dann in diesem Raum weiter.'); R.stelle(s, i, t.k); this.tab.setze(i, null); this.ton.spiele('stellen'); } this.zeigePlatz(t.k); this.entwaehle(); return this.sichere(); }
     this.tueUnten?.(t);
   }
@@ -104,7 +106,7 @@ class Spiel {
   lehre() {
     if (this.wurf) { this.ui.hinweis(this.zeit < this.meldeBis ? this.meldung : null); this.weiser(null); return; }
     const s = this.stand, o = this.spieler.ort, oben = o.art === 'raum' && o.e === 0, t = s.tablett.filter(Boolean); let h = null, ziel = null; const gut = t.find(d => this.offen.some(w => passt(w, d)));
-    if (s.neu.length && oben && !gut) { h = this.offen.length === 1 && !s.erledigt.length ? 'Es klingelt. Am Brett neben dem Aufzug hängt ein Zettel für dich.' : null; ziel = this.vk.brettOrt; }
+    if (s.neu.length && oben && !gut) { h = this.offen.length === 1 && !s.erledigt.length ? (this.spieler.gegangen < 1 ? (this.touch ? 'Linker Daumen: gehen. Rechter Daumen: umsehen. ' : 'W, A, S, D: gehen. Maus: umsehen. ') : 'Es klingelt. ') + 'Am Brett neben dem Aufzug hängt ein Zettel für dich.' : null; ziel = this.vk.brettOrt; }
     else if (!s.erledigt.length) {
       if (gut && oben) { h = `${STUFEN[gut.s].n}. Stell ihn in den Speiseaufzug.`; ziel = this.vk.aufOrt; }
       else if (gut) h = 'Genau richtig! Jetzt zurück nach oben, denn er reift unterwegs weiter.';

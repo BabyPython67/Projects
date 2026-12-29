@@ -70,7 +70,7 @@ export function bewege(ort, dx, dz, sperre = TIEFSTE, hindernis = () => []) {
     const c = Math.cos(ort.w), s = Math.sin(ort.w); const dr = c * dx + s * dz, dt = -s * dx + c * dz;
     let r = ort.r + dr, w = ort.w + dt / ort.r;
     if (w < -PODEST + 0.1) w = -PODEST + 0.1;
-    if (sperre < TIEFSTE && w > WINKEL[sperre] + PODEST - 0.02) w = WINKEL[sperre] + PODEST - 0.02;
+    if (sperre < TIEFSTE && w > WINKEL[sperre] + PODEST - 0.2) w = WINKEL[sperre] + PODEST - 0.2; // mit Abstand, sonst steckt das Auge im Gitter
     if (r > AUSSEN) {
       const e = ebenePodest(w); const u = e >= 0 ? Math.sin(w - WINKEL[e]) * r : 9;
       if (e >= 0 && e < TIEFSTE && Math.abs(u) < TUER) { ort.art = 'raum'; ort.e = e; ort.u = u; ort.v = Math.cos(w - WINKEL[e]) * r - WAND; ort.w = w; ort.r = AUSSEN; }
