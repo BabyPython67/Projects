@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>TAUPUNKT — Klang-Hörprobe &amp; Alternativen</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    html, body {
+      overflow: auto;
+      touch-action: pan-y;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
+    }
+    .top-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .top-head h1 {
+      font-family: var(--font-display);
+      margin: 0;
+      color: var(--brass-bright);
+      font-size: 1.8rem;
+    }
+    .slot-card {
+      background: var(--panel-solid);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .slot-card h2 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      margin: 0 0 6px;
+      color: var(--ink);
+    }
+    .variants {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .variant-box {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .variant-box.selected {
+      border-color: var(--brass-bright);
+      background: rgba(217, 170, 91, 0.10);
+    }
+    .meta-line {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .meta-line a {
+      color: var(--brass);
+    }
+    audio {
+      width: 100%;
+      height: 38px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-head">
+      <div>
+        <div class="title-kicker">Echte, frei lizenzierte Aufnahmen</div>
+        <h1>TAUPUNKT · Klang-Hörprobe</h1>
+      </div>
+      <a class="btn btn-primary" href="./index.html">Zurück zum Spiel</a>
+    </div>
+
+    <p style="color:var(--ink-muted);margin-top:0">
+      Sämtliche Klänge in TAUPUNKT stammen aus echten Feld- und Geräuschaufnahmen (ohne errechnete/synthetische Töne).
+      Hier kannst du meine Vorauswahl (Variante A) mit jeweils einer echten Alternative (Variante B) direkt vergleichen.
+      Deine Auswahl wird sofort gespeichert und im Spiel übernommen.
+    </p>
+
+    <div id="status-bar" class="info-card" style="margin-bottom:16px">Lade Klang-Verzeichnis …</div>
+    <div id="slots-container"></div>
+  </div>
+
+  <script type="module">
+    import { STORAGE_KEYS } from './src/version.js';
+
+    const SLOT_INFO = {
+      ambience: { title: 'Gewölbe-Grundklang (leise Dauerschleife)', desc: 'Sehr leiser Raumklang aus dem Felsenkeller.' },
+      footstep: { title: 'Schritt auf Steinplatten', desc: 'Erklingt beim Gehen durch die Gewölbe.' },
+      wood_hatch: { title: 'Wetterschacht-Klappe & Holz', desc: 'Öffnen/Schließen der Holzklappe, Kisten und Stützen.' },
+      oak_door: { title: 'Schwere Eichen-Trenntür', desc: 'Öffnen/Schließen des großen Gewölbetors & Ausbau.' },
+      water_sluice: { title: 'Sickerwasser-Schleuse', desc: 'Drehen der Schleuse und fließendes Quellwasser.' },
+      ice_crunch: { title: 'Eis-Kühldom & Eisblöcke', desc: 'Luke am Kühldom und Einlagern von Natureis.' },
+      barrel_tap: { title: 'Fass abstellen & Pflege', desc: 'Eichenfass setzen, Käse bürsten, Spund prüfen.' },
+      glass_reward: { title: 'Verkostung & Meisterstück', desc: 'Klang beim Prüfen und Ernten reifer Jahrgänge.' },
+      phase_chime: { title: 'Phasenwechsel (Tag / Nacht)', desc: 'Gedämpfter Glockenschlag an der Kellertreppe.' },
+      dew_warning: { title: 'Taupunkt-Hinweis', desc: 'Dezent tropfendes Signal bei beginnender Kondensation.' },
+    };
+
+    function loadChoices() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.audioChoices) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveChoices(obj) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.audioChoices, JSON.stringify(obj));
+      } catch {
+        // ignore
+      }
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function init() {
+      const container = document.getElementById('slots-container');
+      const status = document.getElementById('status-bar');
+      try {
+        const res = await fetch('./assets/audio/manifest.json');
+        if (!res.ok) throw new Error('manifest.json noch nicht vorhanden');
+        const data = await res.json();
+        const items = Array.isArray(data) ? data : (data.items || data.clips || []);
+        const bySlot = new Map();
+        for (const item of items) {
+          if (!bySlot.has(item.slot)) bySlot.set(item.slot, []);
+          bySlot.get(item.slot).push(item);
+        }
+
+        const choices = loadChoices();
+        status.innerHTML = `<strong>${items.length} echte Aufnahmen geladen</strong> (${bySlot.size} Klang-Plätze mit Alternativen).`;
+
+        function render() {
+          container.innerHTML = '';
+          for (const [slot, info] of Object.entries(SLOT_INFO)) {
+            const list = bySlot.get(slot) || [];
+            const activeVar = choices[slot] || 'a';
+            const card = document.createElement('section');
+            card.className = 'slot-card';
+            card.innerHTML = `
+              <h2>${esc(info.title)}</h2>
+              <p style="margin:0;color:var(--ink-muted);font-size:0.9rem">${esc(info.desc)}</p>
+              <div class="variants"></div>
+            `;
+            const vWrap = card.querySelector('.variants');
+            for (const clip of list) {
+              const isSelected = clip.variant === activeVar;
+              const box = document.createElement('div');
+              box.className = `variant-box ${isSelected ? 'selected' : ''}`;
+              box.innerHTML = `
+                <div class="row-between">
+                  <strong>Variante ${esc(String(clip.variant).toUpperCase())}: ${esc(clip.label_de || clip.file)}</strong>
+                  <span class="tag ${isSelected ? 'good' : ''}">${isSelected ? 'Aktiv im Spiel' : 'Alternative'}</span>
+                </div>
+                <audio controls preload="none" src="./assets/audio/${esc(clip.file)}"></audio>
+                <div class="meta-line">
+                  Quelle: <a href="${esc(clip.source_url)}" target="_blank" rel="noopener">${esc(clip.source_title || 'Quelle')}</a><br />
+                  Urheber: ${esc(clip.author || 'Unbekannt')} · Lizenz: <strong>${esc(clip.license || '')}</strong> · ${Math.round((clip.size_bytes || 0) / 1024)} KB
+                </div>
+                <button class="btn ${isSelected ? 'btn-accent' : 'btn-primary'}" type="button" ${isSelected ? 'disabled' : ''}>
+                  ${isSelected ? 'Derzeit ausgewählt' : 'Diese Aufnahme im Spiel nutzen'}
+                </button>
+              `;
+              box.querySelector('button').addEventListener('click', () => {
+                choices[slot] = clip.variant;
+                saveChoices(choices);
+                render();
+              });
+              vWrap.appendChild(box);
+            }
+            container.appendChild(card);
+          }
+        }
+        render();
+      } catch (err) {
+        status.textContent = `Hinweis: ${err.message}`;
+      }
+    }
+    init();
+  </script>
+</body>
+</html>

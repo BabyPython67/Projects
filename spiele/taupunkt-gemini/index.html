@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c1015" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TAUPUNKT" />
+  <title>TAUPUNKT — Das atmende Gewölbe</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="3D-Ansicht des Felsenkellers"></canvas>
+  <div id="vignette"></div>
+  <div id="crosshair" aria-hidden="true"></div>
+
+  <div id="touch-stick" aria-hidden="true">
+    <div id="touch-stick-knob"></div>
+  </div>
+
+  <!-- Haupt-HUD im Spiel -->
+  <div id="hud" class="hidden">
+    <div class="hud-upper">
+      <div class="hud-top">
+        <div class="hud-strip" id="climate-hud">
+          <div class="gauge-group">
+            <span class="gauge-room" id="hud-room">Vorkeller</span>
+            <div class="gauge-metrics">
+              <span class="metric-chip" id="hud-temp">11,5 °C</span>
+              <span class="metric-chip" id="hud-hum">74 %</span>
+              <span class="metric-chip" id="hud-air">Zug: mittel</span>
+              <span class="metric-chip dew-ok" id="hud-dew">Trocken</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="taler-pill" id="hud-status">
+            <strong id="hud-taler">32 Taler</strong>
+            <span id="hud-date">Frühling · T1 · Tag</span>
+          </div>
+          <button class="icon-btn" id="btn-orders" type="button" aria-label="Aufträge und Einkauf">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+            <span class="btn-label">Aufträge</span>
+          </button>
+          <button class="icon-btn" id="btn-book" type="button" aria-label="Kellerbuch und Wetter">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg>
+            <span class="btn-label">Buch</span>
+          </button>
+          <button class="icon-btn" id="btn-menu" type="button" aria-label="Menü und Sicherung">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            <span class="btn-label">Menü</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-mid">
+        <div id="tutorial-banner" class="hidden" role="status">
+          <span class="tut-badge" id="tut-step-badge">Schritt 1/4</span>
+          <div class="tut-text" id="tut-text"></div>
+        </div>
+        <div id="toast-stack" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-bottom-left">
+        <button class="icon-btn" id="btn-lantern" type="button" aria-label="Laterne dimmen">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M9 4h6l1 4H8z"/><rect x="7" y="8" width="10" height="10" rx="2"/><path d="M12 11v4M8 21h8"/></svg>
+          <span class="btn-label" id="lantern-label">Laterne</span>
+        </button>
+        <div class="carry-pill" id="hud-carry">
+          <span>Korb:</span>
+          <strong id="hud-carry-text">1 Rotbier-Fass</strong>
+        </div>
+      </div>
+
+      <div class="hud-bottom-right">
+        <div id="context-card" class="hidden">
+          <div class="ctx-title" id="ctx-title"></div>
+          <div class="ctx-sub" id="ctx-sub"></div>
+          <div class="ctx-actions" id="ctx-actions"></div>
+        </div>
+        <div class="phase-row">
+          <button class="btn btn-accent" id="btn-advance" type="button">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span id="advance-label">Nacht einläuten</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Titelbildschirm über dem laufenden 3D-Gewölbe -->
+  <div id="title-overlay" class="overlay">
+    <div class="title-card">
+      <div class="title-kicker">Fränkischer Felsenkeller · 3D</div>
+      <h1>TAUPUNKT</h1>
+      <p class="title-sub">Das atmende Gewölbe. Steuere Luftzug, Kälte und Feuchte durch echte Sandsteinkammern und reife Meister-Jahrgänge.</p>
+      <div class="title-controls-note">
+        <strong>iPad &amp; Handy:</strong> Links ziehen zum Gehen, rechts ziehen zum Umsehen, Objekte direkt antippen.<br />
+        <strong>Computer:</strong> WASD oder Pfeile zum Gehen, Maus ziehen zum Umsehen, Klick oder E zum Handeln.
+      </div>
+      <div class="title-buttons">
+        <button class="btn btn-primary" id="btn-start-play" type="button">Hinabsteigen</button>
+        <button class="btn hidden" id="btn-new-game" type="button">Neuen Keller beginnen</button>
+      </div>
+      <div class="title-meta">
+        <span id="title-version">Fassung 0.3.0</span>
+        <a href="./hoerprobe.html" target="_blank" rel="noopener">Klang-Hörprobe öffnen</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Universelles Modal für Aufträge/Markt, Kellerbuch/Wetter, Ausbau & Menü/Sicherung -->
+  <div id="modal-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modal-title">Kellerbuch</h2>
+        <button class="icon-btn" id="btn-modal-close" type="button" aria-label="Schließen">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6l-12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-tabs" id="modal-tabs"></div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Phasenübergang -->
+  <div id="phase-curtain" aria-hidden="true">
+    <h2 id="curtain-title">Die Nacht senkt sich über das Gewölbe</h2>
+    <p id="curtain-sub">Sandstein und Luft finden ihr neues Gleichgewicht …</p>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
