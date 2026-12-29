@@ -1,0 +1,159 @@
+{
+ "schacht": {
+  "datei": "schacht.mp3",
+  "schleife": [
+   0.25,
+   16.25
+  ],
+  "pegel": 0.5
+ },
+ "schritt1": {
+  "datei": "schritt1.mp3",
+  "schleife": null,
+  "pegel": 0.5
+ },
+ "schritt2": {
+  "datei": "schritt2.mp3",
+  "schleife": null,
+  "pegel": 0.5
+ },
+ "schritt3": {
+  "datei": "schritt3.mp3",
+  "schleife": null,
+  "pegel": 0.5
+ },
+ "schritt4": {
+  "datei": "schritt4.mp3",
+  "schleife": null,
+  "pegel": 0.5
+ },
+ "schritt5": {
+  "datei": "schritt5.mp3",
+  "schleife": null,
+  "pegel": 0.5
+ },
+ "reif": {
+  "datei": "reif.mp3",
+  "schleife": null,
+  "pegel": 0.5
+ },
+ "tropfen1": {
+  "datei": "tropfen1.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "tropfen2": {
+  "datei": "tropfen2.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "tropfen3": {
+  "datei": "tropfen3.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "kerze": {
+  "datei": "kerze.mp3",
+  "schleife": [
+   0.25,
+   12.25
+  ],
+  "pegel": 0.5
+ },
+ "ticken": {
+  "datei": "ticken.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "nehmen": {
+  "datei": "nehmen.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "stellen": {
+  "datei": "stellen.mp3",
+  "schleife": null,
+  "pegel": 0.45
+ },
+ "glas": {
+  "datei": "glas.mp3",
+  "schleife": null,
+  "pegel": 0.35
+ },
+ "papier": {
+  "datei": "papier.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "buch": {
+  "datei": "buch.mp3",
+  "schleife": null,
+  "pegel": 0.45
+ },
+ "kratzen": {
+  "datei": "kratzen.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "aufzug": {
+  "datei": "aufzug.mp3",
+  "schleife": null,
+  "pegel": 0.45
+ },
+ "gitter": {
+  "datei": "gitter.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "stein": {
+  "datei": "stein.mp3",
+  "schleife": null,
+  "pegel": 0.5
+ },
+ "wunsch": {
+  "datei": "wunsch.mp3",
+  "schleife": null,
+  "pegel": 0.55
+ },
+ "entdeckt": {
+  "datei": "entdeckt.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "glocke": {
+  "datei": "glocke.mp3",
+  "schleife": null,
+  "pegel": 0.55
+ },
+ "staub": {
+  "datei": "staub.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "kerzeaus": {
+  "datei": "kerzeaus.mp3",
+  "schleife": null,
+  "pegel": 0.45
+ },
+ "wachsen": {
+  "datei": "wachsen.mp3",
+  "schleife": null,
+  "pegel": 0.4
+ },
+ "volk": {
+  "datei": "volk.mp3",
+  "schleife": [
+   0.25,
+   14.25
+  ],
+  "pegel": 0.35
+ },
+ "tiefton": {
+  "datei": "tiefton.mp3",
+  "schleife": [
+   0.25,
+   12.25
+  ],
+  "pegel": 0.4
+ }
+}

@@ -1,0 +1,86 @@
+@font-face{font-family:"Grenze Gotisch";src:url(schrift/grenze-gotisch-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Grenze;src:url(schrift/grenze-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Grenze;src:url(schrift/grenze-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"La Belle Aurore";src:url(schrift/la-belle-aurore-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Kalam;src:url(schrift/kalam-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Mansalva;src:url(schrift/mansalva-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Courier Prime";src:url(schrift/courier-prime-latin-400-normal.woff2) format("woff2");font-display:swap}
+:root{--schiefer:#11181b;--schiefer2:#1b2529;--papier:#e6eadc;--papier2:#d5dbc9;--tinte:#27406b;--tinte2:#1d2c47;--siegel:#8e2433;--kerze:#ffb765;--kreide:#dfe6df;--messing:#c89b4e;
+ --o:env(safe-area-inset-top,0px);--u:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#07090a;color:var(--kreide);font:400 18px/1.35 Grenze,Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+button{font:600 18px/1.1 Grenze,Georgia,serif;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus{outline:none}:focus-visible{outline:3px solid var(--kerze);outline-offset:3px}
+#bild{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#dunkel{position:fixed;inset:0;background:#040506;opacity:0;pointer-events:none;transition:opacity .6s}
+#dunkel.an{opacity:1}
+/* Titel */
+#titel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:calc(24px + var(--o)) calc(6vw + var(--r)) calc(7vh + var(--u)) calc(6vw + var(--l));background:linear-gradient(transparent 30%,rgba(4,6,7,.82));transition:opacity .8s}
+#titel.weg{opacity:0;pointer-events:none}
+#titel h1{font:600 clamp(76px,17vmin,190px)/.82 "Grenze Gotisch",Grenze,serif;margin:0 0 .16em -.03em;color:#f3ead2;text-shadow:0 0 60px rgba(255,170,80,.45),0 3px 18px #000}
+#titel p{margin:0 0 26px;font-size:clamp(20px,3.1vmin,29px);max-width:23em;text-shadow:0 2px 12px #000;text-wrap:balance}
+#titelknoepfe{display:flex;flex-wrap:wrap;gap:14px}
+#titelknoepfe button,.taste{min-height:54px;padding:13px 24px 12px;font-size:21px;color:var(--kreide);background:rgba(20,28,31,.82);border:1.5px solid rgba(223,230,223,.42);border-radius:3px}
+#titelknoepfe .haupt,.taste.haupt{background:var(--papier);color:var(--tinte2);border:1.5px solid var(--tinte);box-shadow:inset 0 0 0 4px var(--papier),inset 0 0 0 5.2px var(--tinte)}
+#titelknoepfe button:active,.taste:active{transform:translateY(2px)}
+/* HUD */
+#hud{position:fixed;top:calc(10px + var(--o));left:calc(12px + var(--l));right:calc(12px + var(--r));display:grid;grid-template-columns:112px 1fr 112px;align-items:start;pointer-events:none}
+#hud button{pointer-events:auto}.rechts{display:flex;justify-content:flex-end;gap:4px}
+.knopf{position:relative;width:54px;height:54px;padding:5px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.65))}.knopf:active{transform:scale(.93)}
+.knopf svg{width:100%;height:100%;overflow:visible}.blatt{fill:var(--papier)}.deckel{fill:var(--tinte)}.strich{fill:none;stroke:var(--tinte);stroke-width:2;stroke-linecap:round}.strich.hell{stroke:var(--kreide);stroke-width:2.4}.messing{fill:var(--messing);stroke:#3a2a10;stroke-width:1.4}
+.siegel{position:absolute;right:-3px;bottom:0;min-width:25px;height:25px;border-radius:50% 46% 52% 48%;background:radial-gradient(circle at 38% 32%,#b93a4b,var(--siegel) 58%,#6a1622);color:#f7e6dc;font:600 16px/25px Grenze,serif;text-align:center}
+.siegel.neu{animation:puls 1.5s ease-in-out infinite}.punkt{position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--siegel);box-shadow:0 0 0 2px #1a1012}
+#ort{text-align:center;text-shadow:0 1px 3px #000,0 0 14px #000;line-height:1.18;padding-top:5px}#ort b{display:block;font-size:20px;font-weight:600}#ort span{font-size:17px;color:#f2cf97;font-variant-numeric:tabular-nums}
+/* Etiketten am Tablett und an Stellplätzen */
+.et{position:fixed;left:0;top:0;width:118px;margin-left:-59px;min-height:44px;padding:5px 7px 7px;text-align:center;color:var(--tinte2);background:var(--papier);border-radius:2px;box-shadow:inset 0 0 0 1.5px var(--tinte),inset 0 0 0 3px var(--papier),inset 0 0 0 3.8px rgba(39,64,107,.55),0 3px 9px rgba(0,0,0,.5);line-height:1.06;will-change:transform;cursor:pointer}
+.et b{display:block;font-size:16px;font-weight:600;padding:2px 2px 0;overflow-wrap:break-word;hyphens:auto}.et span{display:block;font-size:14px;padding-bottom:3px;font-variant-numeric:tabular-nums}
+.et i{display:block;height:5px;margin:0 3px;background:rgba(39,64,107,.2);overflow:hidden}.et i::after{content:"";display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(var(--g,0));background:var(--tinte)}.et.eilt i::after{background:var(--siegel)}
+.et.fern{pointer-events:none;width:104px;margin-left:-52px;min-height:0;opacity:.95}.et.fern b{font-size:15px}
+.et.gewaehlt{box-shadow:inset 0 0 0 1.5px var(--tinte),inset 0 0 0 3px var(--papier),inset 0 0 0 3.8px rgba(39,64,107,.55),0 0 0 3px var(--kerze),0 3px 12px rgba(0,0,0,.6)}
+.et.glas::before{content:"im Glas";position:absolute;left:0;right:0;bottom:100%;font-size:13px;color:#ffdc9a;text-shadow:0 1px 3px #000}
+.et em{position:absolute;right:-10px;top:-13px;width:30px;height:30px;border-radius:50% 46% 52% 48%;background:radial-gradient(circle at 38% 32%,#c4404f,var(--siegel) 58%,#6a1622);box-shadow:0 2px 5px rgba(0,0,0,.5);animation:stempel .35s cubic-bezier(.2,1.6,.4,1)}
+.et em::after{content:"";position:absolute;left:9px;top:7px;width:7px;height:12px;border:solid #f7e6dc;border-width:0 2.6px 2.6px 0;transform:rotate(42deg)}
+.et.wandel{animation:wandel .5s ease-out}
+.et.leer{background:none;box-shadow:none;color:rgba(255,220,160,.75);text-shadow:0 1px 3px #000;font-size:14px}
+@keyframes wandel{0%{filter:brightness(2.1)}100%{filter:none}}@keyframes stempel{0%{transform:scale(2.3);opacity:0}100%{transform:none;opacity:1}}@keyframes puls{50%{transform:scale(1.17)}}
+/* Zielanzeige, Wegweiser, Stick */
+#ziel{position:fixed;left:0;top:0;transform:translate(-50%,0);pointer-events:none;text-align:center;text-shadow:0 1px 3px #000,0 0 12px #000;font-size:17px;white-space:nowrap}#ziel b{font-weight:600}#ziel i{display:none}
+#weiser{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}#weiser i{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:3px solid var(--kerze);box-shadow:0 0 18px rgba(255,183,101,.7),inset 0 0 12px rgba(255,183,101,.4);animation:ring 1.5s ease-in-out infinite}
+#weiser.rand i{border-radius:0;border:0;box-shadow:none;width:0;height:0;left:-14px;top:-14px;border-style:solid;border-color:transparent transparent transparent var(--kerze);border-width:14px 0 14px 24px;transform:rotate(var(--w,0));animation:none;filter:drop-shadow(0 0 7px rgba(255,183,101,.9))}
+@keyframes ring{0%,100%{transform:scale(.8);opacity:.95}50%{transform:scale(1.16);opacity:.55}}
+#fadenkreuz{position:fixed;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:rgba(255,226,180,.9);box-shadow:0 0 5px #000;opacity:0;pointer-events:none}.gefangen #fadenkreuz{opacity:1}
+#stab{position:fixed;left:-56px;top:-56px;width:112px;height:112px;border-radius:50%;border:2px solid rgba(223,230,223,.32);background:rgba(10,14,16,.24);opacity:0;pointer-events:none;transition:opacity .15s}#stab.an{opacity:1}#stab i{position:absolute;left:29px;top:29px;width:50px;height:50px;border-radius:50%;background:rgba(255,205,140,.55)}
+#raumtitel{position:fixed;left:0;right:0;top:19vh;text-align:center;pointer-events:none;opacity:0;transition:opacity .7s;text-shadow:0 2px 10px #000,0 0 30px #000;padding:0 24px}#raumtitel.an{opacity:1}#raumtitel b{display:block;font:600 clamp(42px,8vmin,78px)/1 "Grenze Gotisch",serif;color:#f3ead2}#raumtitel span{font-size:clamp(18px,2.6vmin,24px)}
+#hinweis{position:fixed;left:50%;top:calc(84px + var(--o));transform:translate(-50%,-8px);width:max-content;max-width:min(520px,calc(100vw - 32px));padding:11px 18px 12px;background:rgba(17,24,27,.88);border-left:4px solid var(--kerze);font-size:19px;line-height:1.28;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;text-wrap:balance}#hinweis.an{opacity:1;transform:translate(-50%,0)}
+#k-seil{position:fixed;right:calc(16px + var(--r));top:42%;min-height:52px;max-width:154px;padding:9px 14px;background:rgba(17,24,27,.9);border:1.5px solid var(--messing);color:#f6dcae;font-size:18px;border-radius:3px}
+/* Blätter */
+#schleier{position:fixed;inset:0;background:rgba(4,6,7,.66)}
+#kiste{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(12px + var(--o)) calc(12px + var(--r)) calc(12px + var(--u)) calc(12px + var(--l));pointer-events:none}
+.tafel{pointer-events:auto;position:relative;display:flex;flex-direction:column;width:min(680px,100%);max-height:100%;color:var(--tinte2);background:var(--papier);box-shadow:0 18px 60px rgba(0,0,0,.7);border-radius:2px;animation:auf .32s cubic-bezier(.2,.9,.3,1)}
+@keyframes auf{from{transform:translateY(26px) rotate(.8deg);opacity:0}}
+.tafel header{display:flex;align-items:center;gap:12px;padding:15px 10px 8px 24px;border-bottom:3px double rgba(39,64,107,.55)}.tafel h2{flex:1;margin:0;font:600 34px/1 "Grenze Gotisch",serif;color:var(--tinte)}
+.zu{width:48px;height:48px;flex:none;position:relative}.zu::before,.zu::after{content:"";position:absolute;left:12px;right:12px;top:23px;height:2.6px;background:var(--tinte);transform:rotate(45deg)}.zu::after{transform:rotate(-45deg)}
+.inhalt{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 24px 24px;touch-action:pan-y}
+.brief{width:min(520px,100%);overflow:auto;padding:28px 30px 24px;touch-action:pan-y}.brief .wer{font-size:17px;color:var(--tinte);display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid rgba(39,64,107,.35);padding-bottom:7px;margin-bottom:14px}
+.hand{color:#1c2c4e;margin:0 0 16px;text-wrap:pretty}.h-olm{font:400 28px/1.22 "La Belle Aurore",cursive}.h-zwirn{font:400 18.5px/1.45 "Courier Prime",monospace}.h-kinder{font:400 24px/1.28 Mansalva,cursive;color:#7a2338}.h-kalk{font:400 21px/1.36 Kalam,cursive;color:#1f4a3a}.h-unten{font:600 25px/1.22 "Grenze Gotisch",serif;color:#5b3508}
+.p-zwirn{background:#dfe3e6}.p-kinder{background:#efe2a4}.p-kalk{background:#d8e4da}.p-unten{background:#d8b26c}
+.gesucht{display:block;padding:10px 14px;margin:0 0 14px;background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 1.5px var(--tinte),inset 0 0 0 3px transparent,inset 0 0 0 3.8px rgba(39,64,107,.4);font-size:19px}.gesucht b{font-weight:600}
+.rat{font-size:19px;margin:0 0 14px;padding-left:13px;border-left:4px solid var(--siegel)}
+.reihe{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.dunkeltaste{min-height:50px;padding:11px 20px;font-size:20px;background:var(--tinte);color:#f2f3ea;border-radius:2px}.leichttaste{min-height:50px;padding:11px 14px;font-size:19px;color:var(--tinte);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.dunkeltaste:active,.leichttaste:active{transform:translateY(1px)}
+.lohn{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px;padding:0;list-style:none}.lohn li{display:flex;align-items:center;gap:12px;font-size:19px;line-height:1.2;flex:1 1 200px}.lohn canvas,.lohn .bildchen{width:76px;height:76px;flex:none;background:#161e21;border-radius:2px}
+.blaettern{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:14px;color:var(--tinte)}
+/* Kellerbuch */
+.fam{margin:0 0 24px}.fam h3{margin:0 0 8px;font-size:22px;font-weight:600;color:var(--tinte)}.fam p{margin:8px 0 6px;font-size:17px}
+.stufen{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.st{display:block;text-align:center;font:400 16px/1.1 Grenze,serif;color:var(--tinte2);min-height:44px}.st canvas,.st .leer{display:block;width:100%;aspect-ratio:1;background:#161e21;margin-bottom:5px;border-radius:2px}.st.unbekannt{color:rgba(29,44,71,.62)}.st.unbekannt canvas{filter:brightness(0) opacity(.42)}.st.unbekannt canvas{background:rgba(39,64,107,.13)}.st .leer{display:grid;place-items:center;font:600 34px/1 "Grenze Gotisch",serif;color:#4b5a60}
+.einzeln{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.einzeln canvas{width:210px;height:210px;background:#161e21;border-radius:2px}.einzeln div{flex:1 1 230px}.einzeln h3{font-size:28px;margin:0 0 6px;color:var(--tinte)}.einzeln p{margin:0 0 10px;font-size:19px}
+/* Einstellungen */
+.zeile{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;border-bottom:1px solid rgba(39,64,107,.25);font-size:20px}.zeile small{display:block;font-size:16px;line-height:1.2;color:#3f4f63}
+.schalter{flex:none;width:66px;height:44px;position:relative}.schalter::before{content:"";position:absolute;inset:8px 0;border-radius:14px;background:#9aa495}.schalter::after{content:"";position:absolute;left:3px;top:11px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.schalter[aria-checked=true]::before{background:var(--tinte)}.schalter[aria-checked=true]::after{transform:translateX(38px)}
+input[type=range]{width:150px;height:44px;accent-color:var(--tinte)}textarea{width:100%;height:96px;font:400 14px/1.3 "Courier Prime",monospace;padding:10px;border:1.5px solid var(--tinte);background:#f3f5ec;color:var(--tinte2);border-radius:2px;-webkit-user-select:text;user-select:text}
+.tafel h3.ab{font-size:23px;color:var(--tinte);margin:24px 0 6px}.tafel p.klein{font-size:17px;margin:0 0 12px;line-height:1.35}.meldung{min-height:24px;font-size:17px;color:var(--siegel);margin:8px 0}
+@media (max-width:480px){.et{width:104px;margin-left:-52px}.et b{font-size:15px}.tafel header{padding-left:18px}.inhalt{padding:14px 18px 20px}.brief{padding:22px 20px 18px}#hud{grid-template-columns:108px 1fr 108px}#ort b{font-size:18px}#ort span{font-size:16px}#hinweis{font-size:18px;top:calc(118px + var(--o))}.knopf{width:50px;height:50px}}
+@media (max-height:480px){#titel h1{font-size:92px}#titel p{margin-bottom:14px}#raumtitel{top:22vh}#hinweis{top:calc(66px + var(--o));font-size:17px;padding:8px 14px}.et{min-height:40px;padding:3px 6px 5px}.brief{width:min(640px,100%);padding:18px 24px}#k-seil{top:34%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}

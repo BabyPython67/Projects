@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Jahrgang – Hörprobe</title>
+<meta name="description" content="Klänge für das Kellerspiel Jahrgang anhören und auswählen.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1113">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:"Grenze Gotisch";src:url(../schrift/grenze-gotisch-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Grenze;src:url(../schrift/grenze-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Grenze;src:url(../schrift/grenze-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--papier:#e6eadc;--tinte:#27406b;--tinte2:#1d2c47;--siegel:#8e2433;--kerze:#ffb765;--kreide:#dfe6df;--leise:#a9b5b1;--messing:#c89b4e;--seil:44px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#0c1113;-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--kreide);font:400 19px/1.4 Grenze,Georgia,serif;background:linear-gradient(#1b2529 0,#151d20 30%,#0c1113 70%,#070a0b);min-height:100vh}
+button{font:600 19px/1.15 Grenze,Georgia,serif;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;text-align:left}
+:focus-visible{outline:3px solid var(--kerze);outline-offset:3px}
+main{position:relative;max-width:960px;margin:0 auto;padding:34px 20px 130px calc(var(--seil) + 26px)}
+header{margin-bottom:46px}
+h1{font:600 clamp(54px,11vw,92px)/.9 "Grenze Gotisch",Grenze,serif;color:#f3ead2;margin:0 0 14px -.03em}
+header p{margin:0 0 10px;max-width:33em}
+.hinweis{color:#f2cf97}
+
+/* Das Aufzugsseil läuft durch die ganze Seite; der Kasten mit der Kerze hält dort, wo gerade etwas klingt. */
+#seil{position:absolute;left:30px;top:0;bottom:0;width:3px;background:repeating-linear-gradient(-58deg,#6d5836 0 4px,#4a3b22 4px 7px);box-shadow:2px 0 5px #000}
+#kasten{position:absolute;left:8px;top:0;width:46px;height:54px;transform:translateY(150px);transition:transform 1.1s cubic-bezier(.45,.05,.3,1);z-index:2}
+#kasten::before{content:"";position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px;border-radius:50%;background:radial-gradient(circle,rgba(255,176,90,.17),rgba(255,160,80,.06) 38%,transparent 68%);pointer-events:none}
+#kasten svg{position:relative;width:100%;height:100%;display:block;overflow:visible}
+#flamme{transform-origin:23px 34px;animation:flackern 2.8s ease-in-out infinite}
+@keyframes flackern{0%,100%{transform:scale(1)}35%{transform:scale(.93,1.07)}60%{transform:scale(1.05,.95)}}
+
+.etage{margin:0 0 6px;padding-top:34px;font:600 30px/1.1 "Grenze Gotisch",Grenze,serif;color:var(--messing)}
+section{position:relative;padding:16px 0 26px}
+section::before{content:"";position:absolute;left:calc(-1*var(--seil) + 8px);top:33px;width:26px;height:2px;background:linear-gradient(90deg,#6d5836,transparent)}
+h2{font:600 26px/1.15 Grenze,Georgia,serif;margin:0 0 2px}
+section>p{margin:0 0 14px;color:var(--leise)}
+.fassungen{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;max-width:830px}
+
+/* Fassung: Kreide auf Schiefer; die geltende ist ein beschriftetes Etikett mit Siegel. */
+.f{position:relative;display:flex;flex-direction:column;border:1.5px solid rgba(223,230,223,.3);border-radius:3px;background:rgba(9,13,15,.45)}
+.f .hoeren{flex:1;display:grid;grid-template-columns:22px 1fr;gap:0 11px;align-items:center;min-height:68px;padding:11px 14px 9px}
+.f .hoeren svg{width:22px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.f small{display:block;font-weight:400;font-size:16px;margin-top:2px;color:var(--leise)}
+.f .nehmen{min-height:48px;padding:10px 14px 9px 47px;font-size:17px;border-top:1px dashed rgba(223,230,223,.28);color:#f2cf97}
+.f.gilt{background:var(--papier);color:var(--tinte2);border-color:var(--papier);box-shadow:inset 0 0 0 1.5px var(--tinte)}
+.f.gilt small{color:#40516a}
+.f.gilt .nehmen{color:var(--siegel);border-top-color:rgba(39,64,107,.45);cursor:default}
+.f.gilt::after{content:"";position:absolute;right:12px;bottom:9px;width:30px;height:30px;border-radius:50% 46% 52% 48%;background:radial-gradient(circle at 38% 32%,#b93a4b,var(--siegel) 58%,#6a1622)}
+.f.spielt{border-color:var(--kerze);box-shadow:0 0 0 1.5px var(--kerze),0 0 26px rgba(255,170,80,.33)}
+.f.spielt .hoeren svg{fill:var(--kerze);stroke:#b8691c}
+
+#uebrige{list-style:none;margin:0;padding:0;max-width:830px;columns:2 300px;column-gap:34px}
+#uebrige li{display:flex;align-items:stretch;justify-content:space-between;gap:10px;break-inside:avoid;border-bottom:1px solid rgba(223,230,223,.16)}
+#uebrige button{min-height:52px}
+#uebrige .hoeren{flex:1;display:flex;align-items:center;gap:11px}
+#uebrige .hoeren svg{width:17px;height:21px;fill:none;stroke:currentColor;stroke-width:2;flex:none;stroke-linejoin:round}
+#uebrige .spielt .hoeren{color:var(--kerze)}#uebrige .spielt .hoeren svg{fill:var(--kerze)}
+#uebrige .stoert{font-size:16px;font-weight:400;color:var(--leise);padding:0 4px 0 12px;min-width:96px;text-align:right}
+#uebrige .stoert[aria-pressed=true]{color:#ff9d9d;font-weight:600}
+
+label{display:block;font-weight:600;margin:0 0 6px}
+textarea{width:100%;max-width:830px;display:block;font:400 18px/1.4 Grenze,Georgia,serif;color:var(--tinte2);background:var(--papier);border:0;border-radius:3px;padding:12px 14px;box-shadow:inset 0 0 0 1.5px var(--tinte);resize:vertical}
+#notiz{min-height:76px;margin-bottom:22px}
+#text{min-height:300px;overflow:hidden}
+#kopieren{margin-top:14px;min-height:56px;padding:14px 26px 13px;font-size:21px;background:var(--siegel);color:#fbeee6;border-radius:3px}
+#kopiert{display:inline-block;margin-left:14px;color:#f2cf97}
+
+#leiste{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#0a0e10;border-top:1px solid #3a4549;padding:6px calc(14px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));display:flex;gap:10px;justify-content:center}
+#leiste button{min-height:48px;padding:8px 16px;border:1.5px solid rgba(223,230,223,.36);border-radius:3px;font-size:18px}
+#leiste button[aria-pressed=true]{border-color:var(--kerze);color:var(--kerze)}
+@media(max-width:560px){:root{--seil:30px}main{padding:26px 14px 120px calc(var(--seil) + 18px)}#seil{left:17px}#kasten{left:1px;width:36px;height:43px}.fassungen{grid-template-columns:1fr;gap:9px}.f{flex-direction:row}.f .nehmen{width:104px;flex:none;padding:10px 8px;text-align:center;border-top:0;border-left:1px dashed rgba(223,230,223,.28)}.f.gilt .nehmen{border-left-color:rgba(39,64,107,.45)}.f.gilt::after{display:none}header{margin-bottom:26px}#kopiert{display:block;margin:10px 0 0}}
+@media(prefers-reduced-motion:reduce){#kasten{transition:none}#flamme{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<div id="seil" aria-hidden="true"></div>
+<div id="kasten" aria-hidden="true"><svg viewBox="0 0 46 54"><path d="M23-8V6M8 14L23 5l15 9" fill="none" stroke="#8a7044" stroke-width="2.5"/><path d="M4 14h38v38H4z" fill="#4a3018" stroke="#241608" stroke-width="2"/><path d="M9 19h28v28H9z" fill="#1a0f07"/><path d="M20 34h6v13h-6z" fill="#eadfc4"/><path id="flamme" d="M23 21c4 5 4.500 9 0 13-4.500-4-4-8 0-13z" fill="#ffc270"/></svg></div>
+<header>
+<h1>Hörprobe</h1>
+<p>So klingt der Keller bisher. Tipp eine Fassung an, dann hörst du sie wie im Spiel. Gefällt dir eine andere besser, tipp darunter auf „Nehmen“.</p>
+<p class="hinweis">Bleibt es still? Schalte am iPad im Kontrollzentrum den Stummmodus aus (am iPhone den Schalter an der Seite) und stell lauter.</p>
+</header>
+<div id="klaenge"></div>
+<h3 class="etage">Alles andere</h3>
+<section data-k="uebrige"><h2>Diese Klänge gibt es in einer Fassung</h2><p>Stört dich einer, tipp auf „Stört“. Dann suche ich einen anderen.</p><ul id="uebrige"></ul></section>
+<h3 class="etage">Deine Auswahl</h3>
+<section data-k="auswahl">
+<label for="notiz">Noch etwas aufgefallen?</label>
+<textarea id="notiz" placeholder="zum Beispiel: Glocke etwas leiser"></textarea>
+<label for="text">Das kommt in den Chat</label>
+<textarea id="text" readonly></textarea>
+<button id="kopieren" type="button">Auswahl kopieren</button><span id="kopiert" role="status"></span>
+</section>
+</main>
+<div id="leiste"><button id="luft" type="button" aria-pressed="true">Kellerluft läuft mit</button><button id="still" type="button">Alles still</button></div>
+<script>
+'use strict';
+// art: 'einmal' | 'schleife' | 'raum'; spiel(f) liefert [Datei, Beginn in s, Tempo, Hall]
+const S = [1, 2 ** (2 / 12), 2 ** (4 / 12), 2 ** (7 / 12), 2 ** (9 / 12), 2];
+const eins = (n, hall = .25) => f => [[n + '.' + f, 0, 1, hall]];
+const ETAGEN = [
+  ['Oben am Speiseaufzug', [
+    { k: 'glocke', t: 'Glocke', w: 'Wenn oben ein neuer Wunsch ankommt.', f: { bronze: 'Kleine Bronzeglocke', rund: 'Runde Glasglocke', dingdong: 'Alte Haustürglocke' }, spiel: eins('glocke') },
+    { k: 'aufzug', t: 'Speiseaufzug', w: 'Wenn du etwas nach oben schickst.', f: { seilrolle: 'Seil über Holzrolle', holzkasten: 'Holzkasten gleitet', kurbel: 'Ruhige Kurbel' }, spiel: eins('aufzug', .15) },
+    { k: 'wunsch', t: 'Wunsch erfüllt', w: 'Wenn du genau das Richtige gebracht hast.', f: { akkord: 'Vibraphon-Akkord', lauf: 'Kleiner Lauf nach oben', gloeckchen: 'Akkord mit Glöckchen' }, spiel: eins('wunsch', .2) }]],
+  ['Auf der Treppe', [
+    { k: 'schritt', t: 'Schritte', w: 'Beim Gehen, hier acht hintereinander.', f: { keller: 'Schuhe auf Stein', weich: 'Weich und sehr kurz' }, spiel: f => [1, 3, 2, 5, 4, 1, 2, 3].map((n, i) => [`schritt${n}.${f}`, i * .56, 1 + (i % 3 - 1) * .03, .2]) },
+    { k: 'tropfen', t: 'Wassertropfen', w: 'Ab und zu, irgendwo im Schacht.', f: { tunnel: 'Tropfen im Tunnel', hell: 'Heller Tropfen' }, spiel: f => [[`tropfen1.${f}`, 0, 1, .4], [`tropfen2.${f}`, 1.5, 1, .4], [`tropfen3.${f}`, 3.3, 1, .4]] },
+    { k: 'ticken', t: 'Uhr', w: 'Je tiefer du bist, desto schneller. Hier ein Gang nach unten.', f: { wanduhr: 'Wanduhr aus Holz', wecker: 'Kleiner Wecker', standuhr: 'Große Standuhr' }, spiel: f => { const a = []; let t = 0; for (let i = 0; i < 18; i++) { a.push([`ticken.${f}`, t, i % 2 ? .94 : 1, .12]); t += Math.max(.13, .95 * .86 ** i); } return a; } },
+    { k: 'reif', t: 'Etwas verwandelt sich', w: 'Jede Stufe der Reife klingt einen Ton höher.', f: { vibraphon: 'Vibraphon', marimba: 'Marimba, holzig', glockenspiel: 'Glockenspiel' }, spiel: f => [0, 1, 2, 3, 4].map(i => [`reif.${f}`, i * .7, S[i], .3]) }]],
+  ['Tief unten', [
+    { k: 'schacht', t: 'Luft im Schacht', w: 'Läuft immer leise im Hintergrund. Beim Antippen wird sie kurz lauter.', art: 'raum', f: { halle: 'Große stille Halle', hoehle: 'Höhle mit fernem Wasser', weit: 'Offener, mit mehr Luft' } },
+    { k: 'tiefton', t: 'Grundton in der Tiefe', w: 'Kommt dazu, je weiter du hinuntergehst.', art: 'schleife', f: { cello: 'Cello', kontrabass: 'Kontrabass' } },
+    { k: 'volk', t: 'Die winzige Stadt', w: 'Ganz unten, wenn man genau hinhört.', art: 'schleife', f: { markt: 'Ferner Marktplatz', menge: 'Gleichmäßiges Gemurmel' } }]],
+];
+const EINGEBAUT = { glocke: 'bronze', aufzug: 'seilrolle', wunsch: 'akkord', schritt: 'keller', tropfen: 'tunnel', ticken: 'wanduhr', reif: 'vibraphon', schacht: 'halle', tiefton: 'cello', volk: 'markt' };
+const UEBRIGE = { nehmen: 'Etwas nehmen', stellen: 'Etwas abstellen', glas: 'Glas klirrt leise', papier: 'Zettel', buch: 'Kellerbuch', kratzen: 'Kreide', gitter: 'Eisentor mit Schlüssel', entdeckt: 'Neuer Eintrag im Kellerbuch', wachsen: 'Etwas wächst', staub: 'Etwas zerfällt', stein: 'Stein auf Stein', kerze: 'Kerze knistert', kerzeaus: 'Kerze auspusten' };
+const ALLE = ETAGEN.flatMap(e => e[1]);
+const $ = s => document.querySelector(s);
+const FLAMME = '<svg viewBox="0 0 22 26" aria-hidden="true"><path d="M11 2c6 7 8 11 6 16-1.500 4-4 6-6 6s-4.500-2-6-6C3 13 5 9 11 2z"/></svg>';
+
+// Merken
+const LAGER = 'jahrgang-hoerprobe';
+let stand = { wahl: {}, stoert: [], notiz: '' };
+try { stand = Object.assign(stand, JSON.parse(localStorage.getItem(LAGER) || '{}')); } catch { /* privater Modus: gilt nur, solange die Seite offen ist */ }
+const merke = () => { try { localStorage.setItem(LAGER, JSON.stringify(stand)); } catch { /* siehe oben */ } schreibText(); };
+const gilt = k => ALLE.find(a => a.k === k).f[stand.wahl[k]] ? stand.wahl[k] : EINGEBAUT[k];
+
+// Ton
+const AC = window.AudioContext || window.webkitAudioContext;
+let ac, haupt, hall, info = {}, bereit, puffer = {}, laufend = [], raum = null, luft = true, nummer = 0;
+function start() {
+  if (!ac) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* nur neuere Safari */ }
+    ac = new AC(); const k = ac.createDynamicsCompressor(); k.threshold.value = -10; k.ratio.value = 6; k.connect(ac.destination);
+    haupt = ac.createGain(); haupt.gain.value = .9; haupt.connect(k);
+    // derselbe leise Nachhall wie im Spiel
+    hall = ac.createGain(); hall.gain.value = .35; const a = ac.createDelay(1), b = ac.createDelay(1), g = ac.createGain(), f = ac.createBiquadFilter(); a.delayTime.value = .11; b.delayTime.value = .19; g.gain.value = .42; f.type = 'lowpass'; f.frequency.value = 1900; hall.connect(a); a.connect(f); f.connect(b); b.connect(g); g.connect(a); f.connect(haupt);
+    bereit = fetch('../klang/klaenge.json').then(r => r.json()).then(j => { info = j; }).catch(() => {});
+  }
+  if (ac.state !== 'running') ac.resume();
+}
+function lade(n) { // 'glocke.bronze' liegt hier, 'glas' liegt im Spiel
+  return puffer[n] ||= fetch(n.includes('.') ? `klang/${n}.mp3` : `../klang/${n}.mp3`).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(b => new Promise((j, k) => ac.decodeAudioData(b, j, k)));
+}
+const pegel = n => info[n.split('.')[0]]?.pegel ?? .5;
+function quelle(p, n, laut, tempo, h) {
+  const q = ac.createBufferSource(), g = ac.createGain(); q.buffer = p; q.playbackRate.value = tempo; g.gain.value = laut; q.connect(g); g.connect(haupt);
+  if (h) { const x = ac.createGain(); x.gain.value = h; g.connect(x); x.connect(hall); }
+  const l = info[n.split('.')[0]]?.schleife; if (l) { q.loop = true; q.loopStart = l[0]; q.loopEnd = l[1]; }
+  return { q, g, l };
+}
+function aus(x, d = .25) { const t = ac.currentTime; x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(x.g.gain.value, t); x.g.gain.linearRampToValueAtTime(0, t + d); try { x.q.stop(t + d + .05); } catch { /* lief noch nicht */ } }
+function anhalten() { nummer++; laufend.forEach(x => aus(x)); laufend = []; clearTimeout(anhalten.uhr); document.querySelectorAll('.spielt').forEach(e => { if (!e.dataset.raum) e.classList.remove('spielt'); }); }
+function hebe() { const g = raum.g.gain, p = pegel(raum.n), t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(p * 1.8, t + .7); g.setValueAtTime(p * 1.8, t + 6); g.linearRampToValueAtTime(p, t + 8); }
+async function raumAn(f, vor) {
+  start(); await bereit; const n = 'schacht.' + f; if (raum?.n === n) { if (vor) hebe(); return; } const p = await lade(n); if (!luft || raum?.n === n) return;
+  if (raum) aus(raum, 1); const x = quelle(p, n, 0, 1, 0); x.n = n; x.g.gain.linearRampToValueAtTime(pegel(n), ac.currentTime + 1); x.q.start(0, x.l ? x.l[0] : 0); raum = x; zeigRaum(); if (vor) hebe();
+}
+function raumAus() { if (raum) aus(raum, .6); raum = null; zeigRaum(); }
+function zeigRaum() { document.querySelectorAll('[data-raum]').forEach(e => e.classList.toggle('spielt', !!raum && raum.n === 'schacht.' + e.dataset.f)); $('#luft').setAttribute('aria-pressed', luft); $('#luft').textContent = luft ? 'Kellerluft läuft mit' : 'Kellerluft ist aus'; }
+async function spiele(el, teile, schleife) {
+  const lief = el.classList.contains('spielt'); start(); anhalten(); if (schleife && lief) return; const meine = nummer; el.classList.add('spielt'); fahr(el);
+  if (luft && !raum) raumAn(gilt('schacht')).catch(() => {});
+  try {
+    await bereit; const p = await Promise.all(teile.map(t => lade(t[0]))); if (meine !== nummer) return;
+    const t0 = ac.currentTime + .05; let ende = 0;
+    laufend = teile.map(([n, ab, tempo, h], i) => { const x = quelle(p[i], n, pegel(n), tempo, h); if (x.l) { x.g.gain.setValueAtTime(0, t0); x.g.gain.linearRampToValueAtTime(pegel(n), t0 + .8); } x.q.start(t0 + ab, x.l ? x.l[0] : 0); ende = Math.max(ende, x.l ? 25 : ab + p[i].duration / tempo); return x; });
+    anhalten.uhr = setTimeout(() => { if (meine === nummer) anhalten(); }, ende * 1000 + 250);
+  } catch { el.classList.remove('spielt'); }
+}
+
+// Aufzugskasten fährt zum klingenden Absatz
+function fahr(el) { const s = el.closest('section'); $('#kasten').style.transform = `translateY(${s.offsetTop + 6}px)`; fahr.bei = s; }
+addEventListener('resize', () => { if (fahr.bei) $('#kasten').style.transform = `translateY(${fahr.bei.offsetTop + 6}px)`; });
+
+// Aufbau
+const wurzel = $('#klaenge');
+for (const [etage, liste] of ETAGEN) {
+  const h = document.createElement('h3'); h.className = 'etage'; h.textContent = etage; wurzel.append(h);
+  for (const a of liste) {
+    const s = document.createElement('section'); s.dataset.k = a.k; s.innerHTML = `<h2>${a.t}</h2><p>${a.w}</p><div class="fassungen"></div>`;
+    for (const [f, name] of Object.entries(a.f)) {
+      const d = document.createElement('div'); d.className = 'f'; d.dataset.f = f; if (a.art === 'raum') d.dataset.raum = '1';
+      d.innerHTML = `<button type="button" class="hoeren">${FLAMME}<span>${name}${f === EINGEBAUT[a.k] ? '<small>ist eingebaut</small>' : ''}</span></button><button type="button" class="nehmen"></button>`;
+      const [hoeren, nehmen] = d.children;
+      hoeren.onclick = () => {
+        if (a.art === 'raum') { anhalten(); fahr(d); luft = true; raumAn(f, true).catch(() => {}); return; }
+        spiele(d, a.art === 'schleife' ? [[`${a.k}.${f}`, 0, 1, 0]] : a.spiel(f), a.art === 'schleife');
+      };
+      nehmen.onclick = () => { if (f === EINGEBAUT[a.k]) delete stand.wahl[a.k]; else stand.wahl[a.k] = f; merke(); zeigWahl(); };
+      s.lastElementChild.append(d);
+    }
+    wurzel.append(s);
+  }
+}
+for (const [k, name] of Object.entries(UEBRIGE)) {
+  const li = document.createElement('li'); li.dataset.k = k; li.innerHTML = `<button type="button" class="hoeren">${FLAMME}<span>${name}</span></button><button type="button" class="stoert">Stört</button>`;
+  const [hoeren, stoert] = li.children; hoeren.onclick = () => spiele(li, [[k, 0, 1, .2]], k === 'kerze');
+  stoert.onclick = () => { stand.stoert = stand.stoert.includes(k) ? stand.stoert.filter(x => x !== k) : [...stand.stoert, k]; merke(); zeigWahl(); };
+  $('#uebrige').append(li);
+}
+function zeigWahl() {
+  for (const a of ALLE) document.querySelectorAll(`section[data-k=${a.k}] .f`).forEach(d => { const ja = gilt(a.k) === d.dataset.f; d.classList.toggle('gilt', ja); const n = d.querySelector('.nehmen'); n.textContent = ja ? (stand.wahl[a.k] ? 'Gewählt' : 'Bleibt so') : 'Nehmen'; n.setAttribute('aria-pressed', ja); n.setAttribute('aria-label', `${a.t}, ${a.f[d.dataset.f]}: ${n.textContent}`); });
+  document.querySelectorAll('#uebrige li').forEach(li => { const ja = stand.stoert.includes(li.dataset.k), b = li.lastElementChild; b.setAttribute('aria-pressed', ja); b.textContent = ja ? 'Stört mich' : 'Stört'; b.setAttribute('aria-label', `${UEBRIGE[li.dataset.k]}: stört mich`); });
+}
+function schreibText() {
+  const z = ['Klänge für Jahrgang, meine Auswahl:'];
+  for (const a of ALLE) { const f = gilt(a.k); z.push(`- ${a.t}: ${a.f[f]} (${a.k}=${f}${stand.wahl[a.k] ? ', NEU' : ', bleibt'})`); }
+  z.push(stand.stoert.length ? `- Bitte austauschen: ${stand.stoert.map(k => `${UEBRIGE[k]} (${k})`).join(', ')}` : '- Alle anderen Klänge bleiben.');
+  if (stand.notiz.trim()) z.push(`- Notiz: ${stand.notiz.trim()}`);
+  const t = $('#text'); t.value = z.join('\n'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px';
+}
+$('#notiz').value = stand.notiz; $('#notiz').oninput = e => { stand.notiz = e.target.value; merke(); };
+$('#luft').onclick = () => { luft = !luft; if (luft) raumAn(gilt('schacht')).catch(() => {}); else raumAus(); zeigRaum(); };
+$('#still').onclick = () => { luft = false; anhalten(); raumAus(); };
+$('#kopieren').onclick = async () => {
+  const t = $('#text'); let ok = false;
+  try { await navigator.clipboard.writeText(t.value); ok = true; } catch { t.focus(); t.select(); t.setSelectionRange(0, 99999); try { ok = document.execCommand('copy'); } catch { /* unten steht, was zu tun ist */ } }
+  $('#kopiert').textContent = ok ? 'Kopiert. Jetzt im Chat einfügen.' : 'Der Text ist markiert: gedrückt halten und kopieren.';
+};
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else ac.resume(); });
+zeigWahl(); schreibText(); document.fonts?.ready.then(schreibText); addEventListener('resize', schreibText);
+</script>
+</body>
+</html>

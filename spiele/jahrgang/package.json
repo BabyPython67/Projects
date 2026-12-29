@@ -1,0 +1,16 @@
+{
+  "name": "jahrgang",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Jahrgang – ein Kellerspiel für den Browser",
+  "scripts": {
+    "bauen": "node werkzeug/bauen.mjs",
+    "test": "node --test tests/logik.test.mjs && node tests/browser.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "three": "^0.188.0"
+  }
+}
