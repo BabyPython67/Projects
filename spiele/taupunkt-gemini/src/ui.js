@@ -6,6 +6,7 @@ import {
   getSlotClimate,
   evaluateFit,
   getTutorialHint,
+  getAttentionCounts,
   getCompletedChallenges,
   encodeBackupCode,
 } from './simulation.js';
@@ -26,6 +27,12 @@ function fmtAirflow(a) {
   return 'Stark';
 }
 
+function fmtCompass(yaw) {
+  const dirs = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
+  const deg = (((-yaw * 180) / Math.PI) % 360 + 360) % 360;
+  return dirs[Math.round(deg / 45) % 8];
+}
+
 function fmtGradeBadge(gradeId) {
   if (gradeId === 'raritaet') return 'Jahrgangs-Rarität';
   if (gradeId === 'meisterstueck') return 'Meisterstück';
@@ -40,6 +47,7 @@ export class CellarUI {
     this.activeModalKind = null;
     this.activeTab = null;
     this.lastContextKey = '';
+    this.touchHintTimer = null;
 
     this.el = {
       hud: document.getElementById('hud'),
@@ -49,6 +57,7 @@ export class CellarUI {
       btnNewGame: document.getElementById('btn-new-game'),
       crosshair: document.getElementById('crosshair'),
 
+      hudCompass: document.getElementById('hud-compass'),
       hudRoom: document.getElementById('hud-room'),
       hudTemp: document.getElementById('hud-temp'),
       hudHum: document.getElementById('hud-hum'),
@@ -57,10 +66,15 @@ export class CellarUI {
       hudTaler: document.getElementById('hud-taler'),
       hudDate: document.getElementById('hud-date'),
       hudCarryText: document.getElementById('hud-carry-text'),
+      bookDot: document.getElementById('book-dot'),
 
       tutBanner: document.getElementById('tutorial-banner'),
       tutStepBadge: document.getElementById('tut-step-badge'),
       tutText: document.getElementById('tut-text'),
+      pwaTipBar: document.getElementById('pwa-tip-bar'),
+      btnPwaOpen: document.getElementById('btn-pwa-open'),
+      btnPwaDismiss: document.getElementById('btn-pwa-dismiss'),
+      touchZoneHint: document.getElementById('touch-zone-hint'),
       toastStack: document.getElementById('toast-stack'),
 
       ctxCard: document.getElementById('context-card'),
@@ -102,6 +116,19 @@ export class CellarUI {
     this.el.btnLantern.addEventListener('click', () => this.h.onToggleLantern());
     this.el.btnAdvance.addEventListener('click', () => this.h.onAdvancePhase());
     this.el.btnModalClose.addEventListener('click', () => this.closeModal());
+    if (this.el.btnPwaOpen) {
+      this.el.btnPwaOpen.addEventListener('click', () => {
+        this.hidePwaTip();
+        this.h.onDismissPwaTip();
+        this.openModal('menu', 'hilfe');
+      });
+    }
+    if (this.el.btnPwaDismiss) {
+      this.el.btnPwaDismiss.addEventListener('click', () => {
+        this.hidePwaTip();
+        this.h.onDismissPwaTip();
+      });
+    }
     this.el.modalOverlay.addEventListener('click', (e) => {
       if (e.target === this.el.modalOverlay) this.closeModal();
     });
@@ -120,6 +147,27 @@ export class CellarUI {
   hideTitleScreen() {
     this.el.titleOverlay.classList.add('hidden');
     this.el.hud.classList.remove('hidden');
+  }
+
+  showTouchZoneHint() {
+    if (!this.el.touchZoneHint) return;
+    this.el.touchZoneHint.classList.remove('hidden', 'fading');
+    if (this.touchHintTimer) clearTimeout(this.touchHintTimer);
+    this.touchHintTimer = setTimeout(() => this.hideTouchZoneHint(), 4500);
+  }
+
+  hideTouchZoneHint() {
+    if (!this.el.touchZoneHint || this.el.touchZoneHint.classList.contains('hidden')) return;
+    this.el.touchZoneHint.classList.add('fading');
+    setTimeout(() => this.el.touchZoneHint?.classList.add('hidden'), 450);
+  }
+
+  showPwaTip() {
+    this.el.pwaTipBar?.classList.remove('hidden');
+  }
+
+  hidePwaTip() {
+    this.el.pwaTipBar?.classList.add('hidden');
   }
 
   showToast(message, durationMs = 3800) {
@@ -146,10 +194,17 @@ export class CellarUI {
     this.el.curtain.classList.remove('show');
   }
 
-  updateHud(state, roomId, outside, climates) {
+  updateCompass(yaw) {
+    if (this.el.hudCompass) {
+      this.el.hudCompass.textContent = fmtCompass(yaw);
+    }
+  }
+
+  updateHud(state, roomId, outside, climates, yaw = 0) {
     const room = ROOMS[roomId] || ROOMS.vorkeller;
     const rc = climates[roomId] || climates.vorkeller;
 
+    this.updateCompass(yaw);
     this.el.hudRoom.textContent = room.shortName;
     this.el.hudTemp.textContent = `${rc.temp.toFixed(1).replace('.', ',')} °C`;
     this.el.hudHum.textContent = `${rc.hum} %`;
@@ -169,6 +224,11 @@ export class CellarUI {
       state.phase === 'day' ? 'Nacht einläuten' : 'Morgen anbrechen';
 
     this.el.lanternLabel.textContent = state.lanternDimmed ? 'Gedimmt' : 'Laterne';
+
+    const attn = getAttentionCounts(state);
+    if (this.el.bookDot) {
+      this.el.bookDot.classList.toggle('hidden', attn.total === 0);
+    }
 
     if (state.inventory.length === 0) {
       this.el.hudCarryText.textContent = 'Leer';
@@ -527,6 +587,84 @@ export class CellarUI {
     });
   }
 
+  buildFloorplanSvg(state, climates) {
+    const sx = (wx) => Math.round((210 + wx * 17.5) * 10) / 10;
+    const sy = (wz) => Math.round((224 + wz * 10.1) * 10) / 10;
+
+    const boxes = [
+      { id: 'vorkeller', name: 'Vorkeller', x1: -3.5, x2: 3.5, z1: -3.3, z2: 2.5 },
+      { id: 'hauptgewoelbe', name: 'Hauptgewölbe', x1: -4.3, x2: 4.3, z1: -12.7, z2: -3.3 },
+      { id: 'kuehldom', name: 'Kühldom', x1: -9.9, x2: -4.3, z1: -10.9, z2: -5.1 },
+      { id: 'sickerstollen', name: 'Sickerstollen', x1: 4.3, x2: 10.3, z1: -10.9, z2: -5.1 },
+      { id: 'quellgewoelbe', name: 'Sohle II', x1: -3.7, x2: 3.7, z1: -20.3, z2: -12.7 },
+    ];
+
+    const roomRects = boxes
+      .map((b) => {
+        const unlocked = !!state.unlockedRooms[b.id];
+        const c = climates[b.id];
+        const x = sx(b.x1);
+        const y = sy(b.z1);
+        const w = sx(b.x2) - x;
+        const h = sy(b.z2) - y;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        let fill = 'rgba(255,255,255,0.03)';
+        let stroke = 'rgba(181,172,153,0.28)';
+        let dash = 'stroke-dasharray="4 3"';
+        if (unlocked && c) {
+          dash = '';
+          stroke = c.condensation ? '#df6b57' : 'rgba(217,170,91,0.65)';
+          if (c.condensation) fill = 'rgba(223,107,87,0.20)';
+          else if (c.temp <= 6.5) fill = 'rgba(110,185,225,0.20)';
+          else if (b.id === 'quellgewoelbe') fill = 'rgba(69,204,168,0.18)';
+          else fill = 'rgba(217,170,91,0.11)';
+        }
+        const label2 = unlocked && c ? `${c.temp.toFixed(1).replace('.', ',')} °C · ${c.hum} %` : 'Verschlossen';
+        return `<g>
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="1.4" ${dash} />
+          <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="${unlocked ? '#f0e7d6' : '#7b7870'}" font-size="10.5" font-weight="600" font-family="Source Sans 3, sans-serif">${esc(b.name)}</text>
+          <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="${unlocked ? (c?.condensation ? '#ffb4a6' : '#d9aa5b') : '#66635c'}" font-size="9.2" font-family="Source Sans 3, sans-serif">${esc(label2)}</text>
+        </g>`;
+      })
+      .join('');
+
+    // Belegte Regalplätze als farbige Punkte einzeichnen (Gold=Reif, Türkis=Pflege, Moos=Reift)
+    const shelfDots = SHELF_SLOTS.map((slot) => {
+      const b = state.shelves[slot.id];
+      if (!b || !state.unlockedRooms[slot.unlockedRoom]) return '';
+      const cx = sx(slot.pos.x);
+      const cy = sy(slot.pos.z);
+      const col = b.ready ? '#f4c45d' : b.careNeeded ? '#69c7d9' : b.currentQuality < 62 ? '#df6b57' : '#7ac28c';
+      return `<circle cx="${cx}" cy="${cy}" r="3.6" fill="${col}" stroke="#0d1218" stroke-width="1" />`;
+    }).join('');
+
+    // Spielerposition + Blickrichtungs-Pfeil (klar weiß-elfenbein, unterscheidbar von Gold-Reifepunkten!)
+    const px = sx(state.player.x);
+    const py = sy(state.player.z);
+    const yaw = state.player.yaw || 0;
+    const fx = -Math.sin(yaw);
+    const fy = -Math.cos(yaw);
+    const tipX = Math.round((px + fx * 13) * 10) / 10;
+    const tipY = Math.round((py + fy * 13) * 10) / 10;
+
+    return `<div class="floorplan-wrap">
+      <svg class="floorplan-svg" viewBox="0 0 420 258" role="img" aria-label="Grundriss des Felsenkellers mit Live-Temperaturen">
+        <text x="16" y="18" fill="#b5ac99" font-size="10" font-weight="600" font-family="Source Sans 3, sans-serif">N ↑</text>
+        ${roomRects}
+        ${shelfDots}
+        <line x1="${px}" y1="${py}" x2="${tipX}" y2="${tipY}" stroke="#fff8e6" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="${px}" cy="${py}" r="5.2" fill="#fff8e6" stroke="#141920" stroke-width="1.8" />
+      </svg>
+      <div class="floorplan-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#fff8e6;border:1px solid #555"></span>Du &amp; Blickrichtung</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#f4c45d"></span>Reif zur Verkostung</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#69c7d9"></span>Pflege fällig</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#df6b57"></span>Taupunkt / Warnung</span>
+      </div>
+    </div>`;
+  }
+
   renderClimateTab(state, outside, climates) {
     const roomRows = Object.values(ROOMS)
       .filter((r) => state.unlockedRooms[r.id])
@@ -551,6 +689,7 @@ export class CellarUI {
     const outsideDanger = outside.dewPoint > climates.hauptgewoelbe.wallTemp + 1.0;
 
     this.el.modalBody.innerHTML = `
+      ${this.buildFloorplanSvg(state, climates)}
       <div class="info-card" style="margin-bottom:12px">
         <div class="row-between">
           <h3>Außenluft jetzt (${esc(outside.seasonName)} · Tag ${outside.dayInSeason} · ${esc(outside.phaseLabel)})</h3>
@@ -586,8 +725,24 @@ export class CellarUI {
   }
 
   renderChronicleTab(state) {
+    const sealsHtml =
+      Array.isArray(state.yearlySeals) && state.yearlySeals.length > 0
+        ? state.yearlySeals
+            .map(
+              (s) => `<div class="seal-banner">
+              <div class="row-between">
+                <h3>Jahr ${s.year} · ${esc(s.sealTitle)}</h3>
+                <span class="tag good">${s.masters} Meisterstücke · ${s.rarities} Raritäten</span>
+              </div>
+              <p style="margin:0;color:var(--ink-muted);font-size:0.86rem">${s.harvested} geprüfte Jahrgänge · Stand zum Jahreswechsel: ${s.taler} Taler, Ansehen ${s.reputation}</p>
+            </div>`
+            )
+            .join('')
+        : '';
+
     if (state.chronicle.length === 0) {
       this.el.modalBody.innerHTML =
+        sealsHtml +
         '<p>Noch keine Jahrgänge eingetragen. Sobald du dein erstes gereiftes Gut verkostest, erscheint es hier in deiner Kellerchronik.</p>';
       return;
     }
@@ -598,11 +753,12 @@ export class CellarUI {
           <h3>${esc(c.goodName)}</h3>
           <span class="tag ${c.gradeId === 'raritaet' || c.gradeId === 'meisterstueck' ? 'good' : ''}">${esc(c.gradeLabel)} (${c.score}/100)</span>
         </div>
+        ${c.tastingNote ? `<div class="tasting-quote">${esc(c.tastingNote)}</div>` : ''}
         <p>Jahr ${c.year} · ${esc(c.seasonName)} Tag ${c.day} · Abnehmer: ${esc(c.client)} · +${c.payout} Taler</p>
       </div>`
       )
       .join('');
-    this.el.modalBody.innerHTML = `<div class="card-grid">${cards}</div>`;
+    this.el.modalBody.innerHTML = `${sealsHtml}<div class="card-grid">${cards}</div>`;
   }
 
   renderChallengesTab(state) {
@@ -855,6 +1011,7 @@ export class CellarUI {
           <h3>${esc(e.goodName)}</h3>
           <span class="tag ${result.grade.useSalvage ? 'warn' : 'good'}">${esc(result.grade.label)} · ${e.score}/100</span>
         </div>
+        ${e.tastingNote ? `<div class="tasting-quote">${esc(e.tastingNote)}</div>` : ''}
         <p style="font-size:1.05rem;color:var(--brass-bright);font-weight:600">Erlös gesamt: +${result.payout} Taler${result.repGain > 0 ? ` · +${result.repGain} Ansehen` : ''}</p>
         ${result.grade.useSalvage ? '<p>Das Klima war diesmal zu weit vom Ideal entfernt — doch nichts geht ganz verloren: Als Notverwertung hat der Posten noch seinen Grundwert gerettet.</p>' : ''}
       </div>
@@ -866,5 +1023,39 @@ export class CellarUI {
       <button class="btn btn-primary" id="btn-harvest-ok" style="width:100%" type="button">In die Chronik eintragen</button>
     `;
     document.getElementById('btn-harvest-ok').addEventListener('click', () => this.closeModal());
+  }
+
+  // Feierliche Jahres-Kellerprobe am Ende eines vollen Jahres (Tag 28 -> Jahr N+1)
+  openYearReportModal(report) {
+    this.modalOpen = true;
+    this.activeModalKind = 'year_report';
+    this.el.modalTitle.textContent = `Jahres-Kellerprobe · Jahr ${report.year}`;
+    this.el.modalTabs.classList.add('hidden');
+    this.el.modalOverlay.classList.remove('hidden');
+    this.h.onModalVisibilityChange(true);
+
+    this.el.modalBody.innerHTML = `
+      <div class="seal-banner">
+        <h3>Verliehenes Siegel: ${esc(report.sealTitle)}</h3>
+        <p style="margin:4px 0 0;color:var(--ink)">Ein volles Jahr mit vier Jahreszeiten liegt hinter deinem Felsenkeller. Die Zunft hat deine Chronik geprüft und dieses Siegel ins Kellerbuch geprägt.</p>
+      </div>
+      <div class="card-grid" style="margin-bottom:14px">
+        <div class="info-card">
+          <h3>Verkostete Jahrgänge</h3>
+          <p style="font-size:1.25rem;color:var(--brass-bright);font-weight:600">${report.harvested}</p>
+        </div>
+        <div class="info-card">
+          <h3>Meisterstücke &amp; Raritäten</h3>
+          <p style="font-size:1.25rem;color:var(--ok);font-weight:600">${report.masters} (${report.rarities} Raritäten)</p>
+        </div>
+        <div class="info-card">
+          <h3>Kasse &amp; Ansehen</h3>
+          <p style="font-size:1.1rem;color:var(--ink);font-weight:600">${report.taler} Taler · Ansehen ${report.reputation}</p>
+        </div>
+      </div>
+      <p style="color:var(--ink-muted);margin-bottom:12px">Der neue Frühling in Jahr ${report.year + 1} bricht an — dein Gewölbe, alle Kammern und deine Chronik laufen nahtlos weiter.</p>
+      <button class="btn btn-primary" id="btn-year-continue" style="width:100%" type="button">In Jahr ${report.year + 1} weiterführen</button>
+    `;
+    document.getElementById('btn-year-continue').addEventListener('click', () => this.closeModal());
   }
 }

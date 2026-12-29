@@ -1,6 +1,6 @@
 // Scoped Service Worker ausschließlich für spiele/taupunkt-gemini/
 const CACHE_PREFIX = 'taupunkt-gemini-';
-const CACHE_NAME = `${CACHE_PREFIX}v0.3.0`;
+const CACHE_NAME = `${CACHE_PREFIX}v0.7.0`;
 
 const CORE_ASSETS = [
   './',
