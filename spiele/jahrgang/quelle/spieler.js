@@ -44,7 +44,7 @@ export class Spieler {
       if (this.stab) { const d = this.stab, x = (d.x - d.x0) / 52, y = -(d.y - d.y0) / 52, l = Math.hypot(x, y); if (l > 0.16) { const m = Math.min(1.3, l) / l * Math.min(1, (l - 0.1) / 0.7); vor = y * m; seit = x * m; } }
     }
     const s = this.stabBild; if (s) { const d = this.stab && Math.hypot(this.stab.x - this.stab.x0, this.stab.y - this.stab.y0) > 5 ? this.stab : null; s.classList.toggle('an', !!d); if (d) { s.style.transform = `translate(${d.x0}px,${d.y0}px)`; const l = Math.hypot(d.x - d.x0, d.y - d.y0), k = Math.min(1, 52 / (l || 1)); s.firstElementChild.style.transform = `translate(${(d.x - d.x0) * k}px,${(d.y - d.y0) * k}px)`; } }
-    const auf = 1 - Math.exp(-dt * 11), v = 3.15; this.vx += (vor * v - this.vx) * auf; this.vz += (seit * v * 0.85 - this.vz) * auf; if (!vor && !seit && Math.hypot(this.vx, this.vz) < 0.03) this.vx = this.vz = 0;
+    const auf = 1 - Math.exp(-dt * 11), v = 3.15 * (this.schuhe || 1); this.vx += (vor * v - this.vx) * auf; this.vz += (seit * v * 0.85 - this.vz) * auf; if (!vor && !seit && Math.hypot(this.vx, this.vz) < 0.03) this.vx = this.vz = 0;
     const o = this.ort, c = Math.cos(this.blick), si = Math.sin(this.blick); const dx = (c * this.vx - si * this.vz) * dt, dz = (si * this.vx + c * this.vz) * dt; const x0 = o.x, z0 = o.z, y0 = o.y; this.ruheBlick += dt;
     if (dx || dz) {
       let gx = dx, gz = dz; const treppe = o.art === 'schacht';

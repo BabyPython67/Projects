@@ -47,6 +47,14 @@ export const WUENSCHE = [
     p: { s: ['diamant'] }, tipp: 'Farn wird Torf, Torf wird unter Druck zu Kohle. Und ganz unten wird aus Kohle etwas anderes.', danke: 'Sie hat Ja gesagt. Sie hat gesagt, sie habe schon auf den Wein gewartet.', lohn: { roh: ['zwiebel'] } },
 ];
 
+// Bitten vom Grund, die zur Geschichte gehören. unten: Sie kommen nicht in den Aufzug, sondern in den Schacht.
+WUENSCHE.push(
+  { id: 'regen', von: 'unten', unten: true, nach: ['haarig'], text: 'He, ihr da oben! Manchmal fällt etwas herunter, dann bauen wir eine Stadt daraus. Es ist lange nichts gefallen. Bitte irgendetwas. Wir sind nicht wählerisch.',
+    p: {}, tipp: 'Stell dich auf die Treppe, tippe ein Ding auf dem Tablett an und wirf es in den Schacht. Schau ihm nach.', danke: 'Es fiel etwas vom Himmel! Wir haben sofort alles umgebaut.' },
+  { id: 'neu', von: 'unten', unten: true, nach: ['ring', 'falter'], text: 'Ihr habt uns so viel geschenkt, und alles war schon alt, wenn es ankam. Gibt es bei euch etwas, das hier erst anfängt?',
+    p: { s: ['zwiebel', 'schneeglocke', 'blumenmeer'] }, tipp: 'Die Zwiebel aus dem Regal will wachsen, aber nicht unterwegs. In der Salzkristall-Dose kommt sie schlafend bis zum Grund. Werfen darfst du sie nicht.', danke: 'Es hat geblüht. Hier. Bei uns.', lohn: { ende: true } },
+);
+
 // ---- Prüfen und Beschreiben -------------------------------------------------
 export function passt(wunsch, ding) {
   if (!ding) return false; const s = STUFEN[ding.s], p = wunsch.p; if (!s) return false;
@@ -63,6 +71,8 @@ export function alterText(j) {
   if (j < 1 / 52) return zahl(j * 365, 'Tag', 'Tage'); if (j < 0.165) return zahl(j * 52, 'Woche', 'Wochen'); if (j < 2) return zahl(j * 12, 'Monat', 'Monate');
   if (j < 10000) return zahl(j, 'Jahr', 'Jahre');
   if (j < 1e6) return Math.round(j / 1000).toLocaleString('de-DE') + ' Tsd. Jahre';
+  if (j >= 1e12) return (j / 1e12).toLocaleString('de-DE', { maximumFractionDigits: j < 1e13 ? 1 : 0 }) + ' Bio. Jahre';
+  if (j >= 1e9) return (j / 1e9).toLocaleString('de-DE', { maximumFractionDigits: j < 1e10 ? 1 : 0 }) + ' Mrd. Jahre';
   return (j / 1e6).toLocaleString('de-DE', { maximumFractionDigits: j < 1e7 ? 1 : 0 }) + ' Mio. Jahre';
 }
 const zahl = (x, e, m) => { const n = Math.max(1, Math.floor(x)); return n.toLocaleString('de-DE') + ' ' + (n === 1 ? e : m); };
@@ -74,8 +84,12 @@ export function gesucht(w) {
   if (p.min != null && p.max != null) t.push(`zwischen ${alterText(p.min)} und ${alterText(p.max)} alt`);
   else if (p.min != null) t.push('mindestens ' + alterText(p.min) + ' alt'); else if (p.max != null) t.push('höchstens ' + alterText(p.max) + ' alt');
   if (p.aus && w.id !== 'stein') t.push('gemacht aus ' + p.aus.map(r => STUFEN[rohStufe(r)].n).join(' oder '));
-  return t.join(', ');
+  return t.join(', ') || 'irgendetwas';
 }
+
+// Merkmale als Nebensatz: „etwas, das haarig ist und stinkt“
+const SATZ = { essbar: 'man essen kann', trinkbar: 'man trinken kann', kaese: 'Käse ist', stinkt: 'stinkt', stein: 'aus Stein ist', lebt: 'lebt', wein: 'Wein ist', glitzert: 'glitzert', pflanze: 'wächst', leuchtet: 'leuchtet', samen: 'einmal wachsen will', holz: 'aus Holz ist', brennt: 'brennen würde', metall: 'aus Metall ist', farbe: 'färbt', stoff: 'man anziehen könnte', klingt: 'klingt', papier: 'aus Papier ist', falter: 'Flügel hat', salz: 'Salz ist', bluete: 'blüht', staub: 'Staub ist', klebt: 'klebt' };
+export function umschreibe(m) { const t = m.map(x => SATZ[x] || (MERKMALE[x] + ' ist')); const ohne = t.filter(x => !x.startsWith('man ')), man = t.filter(x => x.startsWith('man ')); const a = []; if (ohne.length) { const ist = ohne.filter(x => x.endsWith(' ist')), rest = ohne.filter(x => !x.endsWith(' ist')); const i = ist.map(x => x.slice(0, -4)); a.push([...(i.length ? [i.join(i.length > 2 ? ', ' : ' und ') + ' ist'] : []), ...rest].join(' und ')); } for (const x of man) a.push(x); return 'etwas, das ' + a.join(' und das '); }
 
 // ---- Generator für Tageswünsche --------------------------------------------
 export function zufall(saat) { let a = 0; for (const c of String(saat)) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

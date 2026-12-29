@@ -1,8 +1,8 @@
 // Spielregeln ohne Browser: Reifen, Kerze, Wünsche, Belohnungen, Kellerbuch.
 import { EBENEN, STUFEN, ROHDINGE, rohStufe } from './daten.js';
-import { WUENSCHE, passt, zufall } from './wuensche.js';
+import { WUENSCHE, passt, zufall, umschreibe } from './wuensche.js';
 import { rateBei, ebeneBei, TIEFSTE } from './geo.js';
-import { neuesVolk } from './chronik.js';
+import { neuesVolk, VOLKSRATE } from './chronik.js';
 
 export const FASSUNG = 1;
 export const PLAETZE = 5; // Stellplätze je Raum
@@ -19,7 +19,7 @@ export const GLAESER = {
 
 export function neuerStand(saat = Math.floor(Math.random() * 1e9)) {
   return { v: FASSUNG, saat, spielzeit: 0, tablett: [null, null, null], plaetze: {}, kerze: 1, kerzenart: 'talg', glas: null, glasalter: 0, seilzug: false,
-    offen: 2, roh: ['milch'], erledigt: [], aktiv: ['kaese'], neu: ['kaese'], buch: {}, tage: {}, volk: neuesVolk(), stets: { tiefste: 0, geliefert: 0, runter: 0 }, einst: {}, lehre: {}, ende: false };
+    offen: 2, roh: ['milch'], erledigt: [], aktiv: ['kaese'], neu: ['kaese'], buch: {}, tage: {}, volk: neuesVolk(), stets: { tiefste: 0, geliefert: 0, runter: 0 }, einst: {}, lehre: {}, ende: false, stamm: {}, stammnr: 0, siegel: [], zuletzt: 0 };
 }
 export function neuesDing(roh) { return { s: rohStufe(roh), roh, a: 0, st: 0 }; }
 
@@ -49,7 +49,7 @@ export function brennrate(rate) { return rate <= 0 ? 0 : Math.max(0.5, 1 + Math.
 // Ein Zeitschritt des ganzen Kellers. ort: Position (siehe geo.js). Rückgabe: Ereignisse für Bild und Ton.
 export function schritt(stand, ort, dt) {
   const er = []; const tiefe = -ort.y; const rate = rateBei(tiefe); const klima = klimaVon(ort);
-  stand.spielzeit += dt;
+  stand.spielzeit += dt; stand.volk.jahre += VOLKSRATE * dt;
   if (rate > 0) {
     const jahre = rate * dt; const dicht = glasDicht(stand);
     const nachbarn = i => stand.tablett.flatMap((d, j) => d && j !== i ? [d.s] : []);
@@ -60,7 +60,7 @@ export function schritt(stand, ort, dt) {
       if (!d || (i === 2 && stand.glas && glasDicht(stand))) return;
       for (const w of reife(d, jahre, klima, nb[i])) { er.push({ art: 'wandel', wo: 'tablett', i, ...w }); merke(stand, d, er, w.zu, w.a); }
     });
-    stand.kerze = Math.max(0, stand.kerze - brennrate(rate) * dt / KERZEN[stand.kerzenart].vorrat);
+    stand.kerze = Math.max(0, stand.kerze - brennrate(rate) * dt / (KERZEN[stand.kerzenart].vorrat * (stand.volk.andenken.includes('docht') ? 1.25 : 1)));
     if (stand.kerze <= 0) er.push({ art: 'dunkel' });
   } else { stand.kerze = 1; if (!stand.tablett[2]) stand.glasalter = 0; }
   for (const k in stand.plaetze) {
@@ -89,9 +89,9 @@ export function nimm(stand, platz) { const d = stand.plaetze[platz]; const i = f
 export function tausche(stand, a, b) { if ((a === 2 || b === 2) && !stand.glas) return false; const t = stand.tablett; [t[a], t[b]] = [t[b], t[a]]; return true; }
 
 // ---- Wünsche ---------------------------------------------------------------
-export const wunschVon = (stand, id) => WUENSCHE.find(w => w.id === id) || (stand.tage[id] && stand.tage[id].w) || null;
+export const wunschVon = (stand, id) => WUENSCHE.find(w => w.id === id) || (stand.tage[id] && stand.tage[id].w) || (stand.stamm && stand.stamm[id]) || (stand.volk.wunsch && stand.volk.wunsch.id === id ? stand.volk.wunsch : null);
 export const offeneWuensche = stand => stand.aktiv.map(id => wunschVon(stand, id)).filter(Boolean);
-export const passendeWuensche = (stand, ding) => offeneWuensche(stand).filter(w => passt(w, ding));
+export const passendeWuensche = (stand, ding) => offeneWuensche(stand).filter(w => !w.unten && passt(w, ding));
 
 export function belohne(stand, lohn, er = []) {
   if (!lohn) return er;
@@ -107,8 +107,8 @@ export function schickeHoch(stand, i, wunschId) {
   const d = stand.tablett[i]; if (!d) return null;
   const w = wunschId ? wunschVon(stand, wunschId) : passendeWuensche(stand, d)[0]; if (!w || !passt(w, d)) return null;
   stand.tablett[i] = null; const er = []; stand.aktiv = stand.aktiv.filter(x => x !== w.id); stand.stets.geliefert++;
-  if (stand.tage[w.id]) stand.tage[w.id].fertig = true; else stand.erledigt.push(w.id);
-  belohne(stand, w.lohn, er); neueWuensche(stand, er); return { wunsch: w, ding: d, er };
+  if (stand.tage[w.id]) { stand.tage[w.id].fertig = true; stand.siegel.push(w.id.slice(4)); er.push({ art: 'lohn', was: 'flasche', id: w.id.slice(4) }); } else if (stand.stamm[w.id]) delete stand.stamm[w.id]; else stand.erledigt.push(w.id);
+  belohne(stand, w.lohn, er); neueWuensche(stand, er); stammgaeste(stand, er); return { wunsch: w, ding: d, er };
 }
 export function neueWuensche(stand, er = []) {
   for (const w of WUENSCHE) {
@@ -140,20 +140,36 @@ export function erreichbar(stand) {
 }
 
 const TAGTEXT = {
-  olm: ['Der Nachbar gegenüber hat {x}. Ich will auch {x}.', 'Für Sonntag fehlt mir nur noch eins: {x}.', 'Fragen Sie nicht, wofür. {X}, bitte.'],
-  zwirn: ['Wenn es keine Umstände macht: {x}.', 'Mir ist heute nach etwas Besonderem. {X} wäre recht.', 'Ich habe von {x} geträumt. Nun möchte ich es sehen.'],
-  kinder: ['Für die Schule!!! {X}. Bis morgen. Ups.', 'Wir spielen Laden und brauchen {x}.', 'Jon sagt, {x} gibt es gar nicht. Doch, oder?'],
-  kalk: ['Für meine Sammlung fehlt: {x}.', 'Rein wissenschaftlich betrachtet brauche ich {x}.', 'Ich zahle in Anerkennung. Gesucht: {x}.'],
+  olm: ['Die Nachbarin gegenüber hat {x}. Ich will das auch.', 'Für Sonntag fehlt mir nur noch eins: {x}.', 'Fragen Sie nicht, wofür. {X}, bitte.', 'Ich habe Gäste und nichts im Haus. {X} würde mich retten.'],
+  zwirn: ['Wenn es keine Umstände macht: {x}.', 'Mir ist heute nach etwas Besonderem. {X} wäre recht.', 'Ich habe von {x} geträumt. Nun möchte ich es sehen.', 'Es eilt nicht. Aber {x} fehlt mir schon den ganzen Tag.'],
+  kinder: ['Für die Schule!!! {X}. Bis morgen. Ups.', 'Wir spielen Kaufladen und brauchen {x}.', 'Jon sagt, {x} gibt es gar nicht. Doch, oder?', 'Geheimmission. Wir brauchen {x}. Mehr dürfen wir nicht sagen.'],
+  kalk: ['Für meine Sammlung fehlt noch {x}.', 'Rein wissenschaftlich betrachtet brauche ich {x}.', 'Ich zahle in Anerkennung. Gesucht: {x}.', 'Ein Kollege behauptet, {x} könne niemand liefern. Beweisen Sie das Gegenteil.'],
 };
-export function tageswunsch(stand, tag) {
-  const r = zufall(stand.saat + '/' + tag); const da = [...erreichbar(stand)].filter(([k]) => k !== 'staub'); if (!da.length) return null;
+const DANKTEXT = {
+  olm: ['Sie werden langsam brauchbar.', 'Genau so. Ich habe nichts anderes erwartet.', 'Das nehme ich. Und ich nehme es Ihnen nicht übel, dass es gut ist.', 'Meine Schwester glaubt mir das nie.'],
+  zwirn: ['Ich danke sehr. Setzen Sie sich doch. Ach so, der Aufzug.', 'Vollkommen richtig. Sie haben ein Gefühl dafür.', 'Das hebe ich auf. Für wann, weiß ich noch nicht.', 'Ich habe es ihr gezeigt. Sie hat gelacht. Also die gute Sorte.'],
+  kinder: ['BOAH. Danke!!', 'Jon hat Pia fünf Murmeln gegeben. Wir sagen nicht, warum.', 'Eins mit Sternchen!', 'Es liegt jetzt unter dem Bett. Bei den anderen Sachen.'],
+  kalk: ['Bemerkenswert. Ich notiere: bemerkenswert.', 'Der Kollege schweigt seit einer Stunde.', 'Ich habe es dreimal nachgemessen, nur aus Freude.', 'Kommt in die Vitrine, neben den Hut.'],
+};
+// Drei Arten: genau dieses Ding, eine Beschreibung aus Merkmalen, oder ein Ding im genau richtigen Alter
+function erfinde(stand, r, id, schwer = 0) {
+  const da = [...erreichbar(stand)].filter(([k]) => k !== 'staub' && !(k === stand.letzterWunsch)); if (!da.length) return null;
   const von = Object.keys(TAGTEXT)[Math.floor(r() * 4)]; const [k, info] = da[Math.floor(r() * da.length)]; const s = STUFEN[k]; const art = r(); let p, x;
-  if (art < 0.45) { p = { s: [k] }; x = '„' + s.n + '“'; }
-  else if (art < 0.8 && s.m.length > 1) { const m = [...s.m].sort(() => r() - 0.5).slice(0, 2 + (r() < 0.4 && s.m.length > 2 ? 1 : 0)); p = { m }; x = 'etwas Bestimmtes'; }
-  else { const min = rund(info.a + (s.d || info.a || 1) * 0.35), max = rund(info.a + (s.d || info.a * 3 || 3) * 0.85); p = { s: [k], min, max }; x = '„' + s.n + '“ im genau richtigen Alter'; }
-  const t = TAGTEXT[von][Math.floor(r() * 3)].replaceAll('{x}', x).replaceAll('{X}', x[0].toUpperCase() + x.slice(1));
-  return { id: 'tag-' + tag, von, text: t, p, danke: 'Genau so. Danke.', lohn: null, tag: true };
+  if (art < 0.36) { p = { s: [k] }; x = '„' + s.n + '“'; }
+  else if (art < 0.74 && s.m.length > 1) { const m = [...s.m].map(q => [r(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]).slice(0, 2 + (r() < 0.3 + schwer && s.m.length > 2 ? 1 : 0)); p = { m }; x = umschreibe(m); }
+  else { const min = rund(info.a + (s.d || info.a || 1) * 0.35), max = rund(info.a + (s.d || info.a * 3 || 3) * (0.85 - schwer * .2)); p = { s: [k], min, max }; x = '„' + s.n + '“ im genau richtigen Alter'; }
+  const t = TAGTEXT[von][Math.floor(r() * 4)].replaceAll('{x}', x).replaceAll('{X}', x[0].toUpperCase() + x.slice(1));
+  return { id, von, text: t, p, danke: DANKTEXT[von][Math.floor(r() * 4)], lohn: null };
 }
+export function tageswunsch(stand, tag) { const w = erfinde(stand, zufall(stand.saat + '/' + tag), 'tag-' + tag, .2); if (w) w.tag = true; return w; }
+// Nach der Geschichte bleiben die Hausbewohner Stammgäste: immer zwei offene Wünsche, langsam anspruchsvoller.
+export function stammgaeste(stand, er = []) {
+  if (!stand.erledigt.includes('ring')) return er; let n = 0;
+  while (Object.keys(stand.stamm).length < 2 && n++ < 9) { const id = 'stamm-' + ++stand.stammnr; const w = erfinde(stand, zufall(stand.saat + '/' + id), id, Math.min(.7, stand.stammnr * .02)); if (!w) break; stand.stamm[id] = w; stand.aktiv.push(id); stand.neu.push(id); er.push({ art: 'wunsch', id }); }
+  return er;
+}
+export const RAENGE = [[0, 'Neu im Keller'], [2, 'Kellergehilfe'], [6, 'Kellergeselle'], [12, 'Kellermeister'], [20, 'Hüter der Jahrgänge'], [40, 'Der alte Keller persönlich']];
+export const rang = stand => RAENGE.filter(([n]) => stand.stets.geliefert >= n).pop()[1];
 const rund = x => { if (x < 1) return x; const z = 10 ** Math.floor(Math.log10(x)); return Math.round(x / z * 10) / 10 * z; };
 export function tagHeute(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 export function pruefeTag(stand, tag, er = []) {
