@@ -661,6 +661,78 @@ export function detectRoomAt(x, z) {
   return z < -3.3 ? 'hauptgewoelbe' : 'vorkeller';
 }
 
+// Kollisionsprüfung gegen Wände, verschlossene Türen/Kammern und Regale (überlappende Durchgänge ohne unsichtbare Kanten!)
+export function canStandAt(x, z, state) {
+  const r = 0.42;
+  const insideRect = (b) => x >= b.minX + r && x <= b.maxX - r && z >= b.minZ + r && z <= b.maxZ - r;
+
+  // 1. Vorkeller (x: -2.98..2.98, z: -2.73..1.93)
+  const inVK = insideRect({ minX: -3.4, maxX: 3.4, minZ: -3.15, maxZ: 2.35 });
+  // 2. Hauptgewölbe (x: -3.73..3.73, z: -12.13..-3.87)
+  const inHG = insideRect({ minX: -4.15, maxX: 4.15, minZ: -12.55, maxZ: -3.45 });
+  // Durchgang Vorkeller <-> Hauptgewölbe (überlappt beide Räume sauber über z = -4.05..-2.55!)
+  const inPortalMain =
+    state.mechanisms.eichentuer === 'open' &&
+    Math.abs(x) <= 0.86 &&
+    z >= -4.05 &&
+    z <= -2.55;
+
+  // 3. Kühldom (x: -9.33..-4.87) & Durchgang (überlappt x = -5.05..-3.55!)
+  const inKD =
+    state.unlockedRooms.kuehldom &&
+    insideRect({ minX: -9.75, maxX: -4.45, minZ: -10.75, maxZ: -5.25 });
+  const inPortalKD =
+    state.unlockedRooms.kuehldom &&
+    x >= -5.05 &&
+    x <= -3.55 &&
+    Math.abs(z - -8.0) <= 0.86;
+
+  // 4. Sickerstollen (x: 4.87..9.73) & Durchgang (überlappt x = 3.55..5.05!)
+  const inSS =
+    state.unlockedRooms.sickerstollen &&
+    insideRect({ minX: 4.45, maxX: 10.15, minZ: -10.75, maxZ: -5.25 });
+  const inPortalSS =
+    state.unlockedRooms.sickerstollen &&
+    x >= 3.55 &&
+    x <= 5.05 &&
+    Math.abs(z - -8.0) <= 0.86;
+
+  // 5. Sohle II · Quellgewölbe (z: -19.73..-13.27) & Durchgang (überlappt z = -13.45..-11.95!)
+  const inQG =
+    state.unlockedRooms.quellgewoelbe &&
+    insideRect({ minX: -3.55, maxX: 3.55, minZ: -20.15, maxZ: -12.85 });
+  const inPortalQG =
+    state.unlockedRooms.quellgewoelbe &&
+    Math.abs(x) <= 0.86 &&
+    z >= -13.45 &&
+    z <= -11.95;
+
+  if (!(inVK || inHG || inPortalMain || inKD || inPortalKD || inSS || inPortalSS || inQG || inPortalQG)) {
+    return false;
+  }
+
+  // Regale nicht durchlaufen (kompakte Kollisionskästen)
+  const rackObstacles = [
+    { x: -2.65, z: -0.6, hw: 0.55, hd: 0.75 },
+    { x: -3.35, z: -5.4, hw: 0.55, hd: 0.75 },
+    { x: 3.35, z: -5.4, hw: 0.55, hd: 0.75 },
+    { x: -2.4, z: -11.4, hw: 0.75, hd: 0.55 },
+    { x: 2.4, z: -11.4, hw: 0.75, hd: 0.55 },
+    { x: -8.6, z: -6.5, hw: 0.55, hd: 0.75 },
+    { x: -8.6, z: -9.3, hw: 0.55, hd: 0.75 },
+    { x: 9.0, z: -6.5, hw: 0.55, hd: 0.75 },
+    { x: 9.0, z: -9.3, hw: 0.55, hd: 0.75 },
+    { x: -2.4, z: -17.6, hw: 0.55, hd: 0.75 },
+    { x: 2.4, z: -17.6, hw: 0.55, hd: 0.75 },
+  ];
+  for (const o of rackObstacles) {
+    if (Math.abs(x - o.x) < o.hw + 0.34 && Math.abs(z - o.z) < o.hd + 0.34) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // Hebel / Mechanismen umschalten
 export function cycleMechanism(state, mechId, explicitState = null) {
   const def = MECHANISMS[mechId];

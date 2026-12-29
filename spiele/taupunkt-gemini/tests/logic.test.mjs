@@ -22,6 +22,7 @@ import {
   decodeBackupCode,
   getWeatherForDay,
   getAttentionCounts,
+  canStandAt,
 } from '../src/simulation.js';
 
 test('Taupunkt-Physik (Magnus) unterscheidet schwülen Sommertag und trockene Nacht', () => {
@@ -290,4 +291,39 @@ test('Verkostungsnotizen, Aufmerksamkeits-Zähler, Jahres-Kellerprobe & Siegel i
   assert.equal(dec.state.yearlySeals.length, 1);
   assert.equal(dec.state.yearlySeals[0].sealTitle, yearTurn.yearReport.sealTitle);
 });
+
+test('3D-Begehbarkeit: Alle 4 Durchgänge sind lückenlos begehbar (0,05m-Schritte) und sperren im verschlossenen Zustand', () => {
+  const s = createInitialState();
+
+  // 1. Vorkeller -> Hauptgewölbe bei offener Eichentür: lückenlos von z=1.65 bis z=-8.0!
+  for (let z = 1.65; z >= -8.0; z -= 0.05) {
+    assert.equal(canStandAt(0, z, s), true, `Unsichtbare Wandkante im Hauptdurchgang bei z=${z.toFixed(2)}`);
+  }
+
+  // Bei geschlossener Eichentür muss Durchgang bei z=-3.3 blockieren
+  s.mechanisms.eichentuer = 'closed';
+  assert.equal(canStandAt(0, -3.3, s), false, 'Geschlossene Eichentür muss Durchgang sperren');
+  s.mechanisms.eichentuer = 'open';
+
+  // Verschlossene Kammern müssen sperren
+  assert.equal(canStandAt(-4.3, -8.0, s), false, 'Verschlossener Kühldom muss sperren');
+  assert.equal(canStandAt(4.3, -8.0, s), false, 'Verschlossener Sickerstollen muss sperren');
+  assert.equal(canStandAt(0, -12.7, s), false, 'Verschlossene Sohle II muss sperren');
+
+  // Alle Kammern freischalten -> lückenlos begehbar!
+  s.unlockedRooms.kuehldom = true;
+  s.unlockedRooms.sickerstollen = true;
+  s.unlockedRooms.quellgewoelbe = true;
+
+  for (let x = 0; x >= -7.0; x -= 0.05) {
+    assert.equal(canStandAt(x, -8.0, s), true, `Lücke im Kühldom-Durchgang bei x=${x.toFixed(2)}`);
+  }
+  for (let x = 0; x <= 7.0; x += 0.05) {
+    assert.equal(canStandAt(x, -8.0, s), true, `Lücke im Sickerstollen-Durchgang bei x=${x.toFixed(2)}`);
+  }
+  for (let z = -8.0; z >= -16.5; z -= 0.05) {
+    assert.equal(canStandAt(0, z, s), true, `Lücke im Sohle-II-Durchgang bei z=${z.toFixed(2)}`);
+  }
+});
+
 
