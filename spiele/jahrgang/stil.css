@@ -100,3 +100,4 @@ body.fall .knopf{opacity:0;pointer-events:none}
 @media (min-width:700px) and (min-height:600px){.et{width:134px;margin-left:-67px}.et b{font-size:19px}.et span{font-size:17px}#ort b{font-size:25px}#ort span{font-size:19px}}
 @media (max-height:480px){.tafel.zeitalter h2{font-size:23px;margin-bottom:4px}.zeitalter .ankam{font-size:15px;margin:0}.zeitalter .satz{font-size:16.5px;line-height:1.22;margin-bottom:5px}.zeitalter .hand{font-size:16.5px;margin-bottom:5px}.zeitalter .lohn{margin-bottom:5px}.zeitalter .lohn li{font-size:16px}.zeitalter .lohn .bildchen,.zeitalter .lohn svg{width:42px;height:42px}}
 #ort span{white-space:nowrap}@media (max-width:480px){#ort b{font-size:17px;white-space:nowrap}}
+.et.leer{opacity:1;color:#f4e6c4;text-shadow:0 0 3px #05080a,0 0 10px #05080a;pointer-events:none}.et.leer i{display:none}
