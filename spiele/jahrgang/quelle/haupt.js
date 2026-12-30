@@ -5,7 +5,7 @@ import { ladeModelle } from './ausstattung.js'; import { richteRaeumeEin } from 
 import * as R from './regeln.js'; import { lade, sichere, SCHLUESSEL } from './stand.js'; import { EBENEN, STUFEN, KLIMA, rohStufe } from './daten.js'; import { gesucht, passt, alterText } from './wuensche.js';
 import { rateBei, ebeneBei, ebenePodest, setzeWelt, WINKEL, HOEHE, TIEFSTE, ausRaum } from './geo.js';
 
-import { Unten } from './unten.js'; import { warteten, bitteNach } from './chronik.js';
+import { Vorrat, nachfolger } from './vorrat.js'; import { Unten } from './unten.js'; import { warteten, bitteNach } from './chronik.js';
 
 /* global __FASSUNG__ */
 const q = new URLSearchParams(location.search), PI = Math.PI, NUR = new Set(['touch', 'pen']); const V3 = THREE.Vector3;
@@ -36,10 +36,19 @@ class Spiel {
   async lade() {
     const tex = new Promise(f => { this.tex = ladeTexturen('', f); }); const [m] = await Promise.all([ladeModelle(''), tex, Promise.all(['600 20px "Grenze Gotisch"', '400 20px Grenze', '600 20px Grenze', '20px "La Belle Aurore"', '20px Kalam', '20px Mansalva', '20px "Courier Prime"'].map(f => document.fonts.load(f).catch(() => 0)))]);
     this.welt = new Welt(this.szene, this.tex); await new Promise(f => setTimeout(f)); this.vk = new Vorkeller(this.welt, m); richteRaeumeEin(this.welt, m); this.trefferPlaetze(); this.baueUnten(); this.spieler.hindernis = e => this.welt.hindernisse[e]; this.anwenden(); this.bereit = true;
-    this.spieler.gesperrt = true; this.versteckt = this.tab.versteckt = true; this.alt = performance.now(); this.bild.r.compile(this.szene, this.kamera); this.schleife(this.alt);
+    this.spieler.gesperrt = true; this.versteckt = this.tab.versteckt = true; this.alt = performance.now(); await this.waerme(); this.alt = performance.now(); this.schleife(this.alt);
     const n = this.stand.erledigt.length; if (!this.neuling) { $('titelsatz').textContent = n ? `Willkommen zurück. ${n} ${n === 1 ? 'Wunsch' : 'Wünsche'} erfüllt.` : 'Willkommen zurück im Keller.'; $('los-ton').textContent = 'Weiter mit Ton'; $('los-stumm').textContent = 'Weiter ohne Ton'; } if (!this.wahl.ton && 'ton' in this.leseWahl()) { $('los-ton').classList.remove('haupt'); $('los-stumm').classList.add('haupt'); }
     $('laden').hidden = true; $('titelknoepfe').hidden = false; window.bereit = true; window.spiel = this; if (q.has('sofort')) this.los(false, true);
   }
+  // Alles einmal zeichnen, solange noch der Titel steht: Programme übersetzen, Räume und Bilder hochladen. Danach baut der Vorrat die Dinge nach und nach.
+  async waerme() {
+    const r = this.bild.r; r.setRenderTarget(this.bild.rt); const s = r.compileAsync(this.szene, this.kamera).catch(() => 0), t = r.compileAsync(this.tab.szene, this.tab.kamera).catch(() => 0); r.setRenderTarget(null); await Promise.race([Promise.all([s, t]), new Promise(f => setTimeout(f, 9000))]);
+    const k = this.kamera, alles = []; this.szene.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite) { alles.push([o, o.frustumCulled]); o.frustumCulled = false; } }); for (const e of this.welt.ebenen) e.visible = false; this.versteckt = true; r.shadowMap.autoUpdate = false;
+    for (let e = 0; e < this.welt.ebenen.length; e++) { this.welt.ebenen[e].visible = true; k.position.set(0, HOEHE[e] + 1.6, 0); k.updateMatrixWorld(); this.kerze.position.copy(k.position); r.shadowMap.needsUpdate = true; this.bild.zeichne([[this.szene, k], [this.tab.szene, this.tab.kamera]], 0); this.welt.ebenen[e].visible = false; await new Promise(f => setTimeout(f)); }
+    for (const [o, f] of alles) o.frustumCulled = f; this.vorrat = new Vorrat(this.bild, { tab: [this.tab.szene, this.tab.kamera], welt: [this.szene, this.kamera] }); this.plane();
+  }
+  // Reihenfolge des Vorrats: erst was gleich passieren kann, dann alles, was die eigenen Rohdinge werden können
+  plane() { const v = this.vorrat; if (!v) return; const s = this.stand; v.bald(s.tablett); let l = s.roh.map(rohStufe); const da = new Set(l); for (const id of l) v.bitte(id); while (l.length) { const n = []; for (const id of l) for (const z of nachfolger(id)) if (!da.has(z)) { da.add(z); n.push(z); v.bitte(z); } l = n; } for (const id of da) v.bitte(id, 'welt'); }
   // Überträgt den gespeicherten Stand auf die 3D-Welt
   anwenden() {
     const s = this.stand; this.offen = R.offeneWuensche(s); this.spieler.sperre = s.offen; this.welt.gitterStand = null; this.welt.setzeGitter(s.offen); this.vk.zeigeRoh(s.roh); this.vk.zeigeZettel(this.alle); this.wirkung(); this.stadtNeu(true); for (let i = 0; i < 3; i++) this.tab.setze(i, s.tablett[i]?.s, true); for (const k in this.abgestellt) if (!s.plaetze[k]) { raeumeWeg(this.abgestellt[k]); delete this.abgestellt[k]; } for (const k in s.plaetze) this.zeigePlatz(k); this.ui.zahl(); this.gewaehlt = null;
@@ -146,7 +155,7 @@ class Spiel {
     const sp = this.spieler, k = this.kamera, b = innerWidth, h = innerHeight, z = this.zeit; this.welt.setzeGitter(this.stand.offen, dt); this.welt.tick(dt, z, k, this.rate, this.tempo); this.vk.tick(dt, z); this.tab.tick(dt, z, sp, this.stand, this.tempo * .8);
     const e = Math.max(0, Math.min(8, Math.round(ebeneBei(-(k.position.y - 1.6))))); const hz = this.himZiel.setHex(NEBEL[e]).multiplyScalar(5); const kk = Math.min(1, dt * 1.5); this.him.color.lerp(hz.addScalar(.28), kk); this.him.intensity += ((this.spieler.ort.art === 'raum' ? 1.12 : 1.3) - this.him.intensity) * kk; this.tab.umlicht.color.copy(this.him.color).multiplyScalar(1.2);
     this.tab.kerzeWelt(k, this.kerze.position); const an = this.versteckt ? 1.5 : this.stand.kerze > .002 ? 1 : 0; this.kerze.intensity = 4.3 * this.tab.flacker * an * (this.hell || 1) * (this.wurf?.an ? .5 : 1); for (const p in this.abgestellt) { const g = this.abgestellt[p]; if (g.userData.auf < 1) { g.userData.auf = Math.min(1, g.userData.auf + dt * 4); const a = g.userData.auf; g.scale.setScalar(1.5 * (.6 + .4 * a + .18 * Math.sin(a * PI))); } if (Math.abs(g.position.y - k.position.y) < 4) g.userData.tick?.(z, dt, this.tempo); }
-    this.tickUnten?.(dt); this.nr = (this.nr || 0) + 1; const sh = this.bild.r.shadowMap; sh.autoUpdate = false; sh.needsUpdate = this.bild.guete > 1 ? true : this.nr % 2 === 0; this.bild.zeichne(this.versteckt ? [[this.szene, k]] : [[this.szene, k], [this.tab.szene, this.tab.kamera]], z); if (this.ui.offen) this.foto.tick();
+    this.tickUnten?.(dt); this.nr = (this.nr || 0) + 1; const sh = this.bild.r.shadowMap; sh.autoUpdate = false; sh.needsUpdate = (this.bild.guete > 1 && dt > .012) || this.nr % 2 === 0; if (!this.wurf && this.vorrat) { const frei = !this.gestartet || this.pausiert; if ((this.baldZeit = (this.baldZeit || 0) - dt) < 0) { this.baldZeit = .5; this.vorrat.bald(this.stand.tablett); } for (let i = 0; i < (frei ? 3 : 1); i++) this.vorrat.tick(frei || this.spieler.tempo < .05); } this.bild.zeichne(this.versteckt ? [[this.szene, k]] : [[this.szene, k], [this.tab.szene, this.tab.kamera]], z); if (this.ui.offen) this.foto.tick();
     if (!this.gestartet || $('hud').hidden) return; this.ui.hz -= dt; const voll = this.ui.hz <= 0; this.ui.etiketten(this.tab, this.stand, b, h, voll);
     if (voll) { this.ui.hz = .1; this.anzeige(b, h); this.lehre(); this.klangRaum(); }
   }
@@ -160,8 +169,13 @@ class Spiel {
   }
   benenne(t) { const s = this.stand; if (t.art === 'roh') return 'Nehmen'; if (t.art === 'aufzug') return 'Speiseaufzug'; if (t.art === 'buch') return 'Kellerbuch'; if (t.art === 'andenken') return s.volk.andenken.length ? 'Andenken von unten' : ''; if (t.art === 'regal') return 'Jahrgangsregal'; if (t.art === 'brett') return this.alle.length ? 'Wunschzettel' : ''; if (t.art === 'eimer') return 'Eimer für Misslungenes'; if (t.art === 'gitter') return 'Gitter zum ' + EBENEN[Math.min(8, s.offen + 1)].name; if (t.art === 'platz') return s.plaetze[t.k] ? '' : s.tablett.some(Boolean) ? 'Hier abstellen' : ''; return t.text || ''; }
   klangRaum() { const o = this.spieler.ort, t = Math.min(1, -(this.fahrt ? this.fahrt.y : o.y) / 40); this.ton.schleife('schacht', o.art === 'raum' ? .35 : .6 + t * .4, 1 - t * .18, o.art === 'raum' ? 900 : 9000 - t * 5000); this.ton.schleife('tiefton', Math.max(0, t - .3) * 1.1); this.ton.schleife('ticken', this.rate > 0 ? Math.min(.5, .16 + this.tempo * .5) : 0, .7 + this.tempo * 2.2); if (this.wurf) this.ton.schleife('ticken', .6, 1.4 + this.tempo * 2.4); const naht = this.stand.kerze > .01 ? .3 : 0; this.ton.schleife('kerze', naht); if (o.art === 'raum' && o.e === 5 && Math.random() < .08) this.ton.spiele('tropfen' + (1 + Math.floor(Math.random() * 3)), { pegel: .4 + Math.random() * .5, hall: .6, seite: Math.random() * 1.6 - .8 }); }
-  // Selbsttätige Rücknahme der Qualität, wenn das Gerät nicht mitkommt
-  messe(dt) { if (dt > .25 || document.hidden) return; const m = this.mess ||= { n: 0, s: 0, ruhe: 0 }; if (m.ruhe > 0) { m.ruhe -= dt; return; } m.n++; m.s += dt; if (m.n >= 80) { const d = m.s / m.n; this.bildzeit = d; if (d > .0235 && this.bild.guete > 0) { this.bild.setzeGuete(this.bild.guete - 1); m.ruhe = 2; } else if (d > .030 && this.kerze.castShadow && this.bild.guete === 0) { this.kerze.castShadow = false; m.ruhe = 2; } m.n = m.s = 0; } }
+  // Hält das Bild flüssig: verkleinert die Auflösung stufenlos, wenn ein Bild zu lange braucht, und holt sie vorsichtig zurück. Nichts davon hält das Bild an.
+  messe(dt) {
+    if (dt > .2 || document.hidden || !this.gestartet) return; const m = this.mess ||= { n: 0, s: 0, takt: 1 / 60, gut: 0, deckel: 1, hoch: 0, zu: 0 }, b = this.bild; m.n++; m.s += Math.min(dt, .05); if (m.n < 36) return; const d = this.bildzeit = m.s / m.n; m.n = m.s = 0;
+    if (m.takt > .02 && d < .021) { m.takt = 1 / 60; m.deckel = 1; }
+    if (d > m.takt * 1.17) { m.gut = 0; if (m.hoch > 0) m.deckel = b.sk - .05; m.hoch = 0; if (b.sk > .56) { b.setzeSk(b.sk - (d > m.takt * 1.5 ? .15 : .07)); m.zu = 0; } else if (++m.zu > 3) { m.zu = 0; if (Math.abs(d - 1 / 30) < .0016) { m.takt = 1 / 30; b.setzeSk(1); } else if (b.guete > 0) { b.setzeGuete(b.guete - 1); b.setzeSk(.8); } } } // genau 30 Bilder: Stromsparmodus des Geräts, da hilft kleineres Bild nicht
+    else { m.hoch--; if (++m.gut > 7 && b.sk < m.deckel - .01) { m.gut = 0; m.hoch = 3; b.setzeSk(b.sk + .05); } }
+  }
 }
 for (const n of Object.keys(Unten)) Spiel.prototype[n] = Unten[n];
 new Spiel();

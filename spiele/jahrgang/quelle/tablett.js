@@ -12,13 +12,17 @@ function zeichne(id, g) {
   if (id === 'grosswein') { plus(new THREE.SphereGeometry(r * .52, 18, 12).scale(1, 1.5, 1), M(0xa32236, { roughness: .35 }), H * .95); plus(new THREE.CylinderGeometry(r * 1.04, r * 1.04, H * .28, 28, 1, true), M(0x27406b, { side: THREE.DoubleSide }), H * .30); for (const y of [.17, .43]) plus(new THREE.TorusGeometry(r * 1.04, r * .06, 8, 32).rotateX(Math.PI / 2), M(0xe2a93c, { metalness: .6, roughness: .3, emissive: 0x4a2c06 }), H * y); }
   if (id === 'essig') for (let i = 0; i < 8; i++) plus(new THREE.TorusGeometry(r * 1.06, r * .13, 8, 28).rotateX(Math.PI / 2), M(i % 2 ? 0xb98a4a : 0x9a6f38, { roughness: 1 }), H * (.03 + i * .062));
 }
-export function baueDing(id) {
+// Vorrat: Weggeräumtes wird aufgehoben und wiederverwendet, statt es jedes Mal neu zu bauen.
+const LAGER = new Map(); let gelagert = 0;
+export const imLager = id => LAGER.get(id)?.length || 0;
+export function baueDing(id) { const l = LAGER.get(id); if (!l?.length) return baueNeu(id); const g = l.pop(); gelagert--; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.visible = true; for (const k of ['auf', 'gr']) delete g.userData[k]; return g; }
+function baueNeu(id) {
   let g; try { g = BAUER[id]?.(); } catch (e) { console.warn('Ding', id, e); }
   if (!g) { g = new THREE.Group(); const m = new THREE.Mesh(beule(new THREE.SphereGeometry(.045, 24, 18), .006, 40, id.length), stoff({ farbe: 0x8a8378, farbe2: 0x5d574c })); m.position.y = .042; g.add(m); }
   zeichne(id, g);
-  g.traverse(o => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } }); g.userData.id = id; return g;
+  g.traverse(o => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } }); g.userData.id = id; g.userData.vorrat = true; return g;
 }
-export function raeumeWeg(o) { o.parent?.remove(o); o.traverse(x => { if (x.isMesh || x.isPoints) { x.geometry?.dispose(); (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => m?.dispose()); } }); }
+export function raeumeWeg(o) { o.parent?.remove(o); if (o.userData.vorrat) { const id = o.userData.id, l = LAGER.get(id) || []; if (l.length < 2 && gelagert < 130) { if (!l.includes(o)) { l.push(o); gelagert++; } LAGER.set(id, l); return; } } o.traverse(x => { if (x.isMesh || x.isPoints) { x.geometry?.dispose(); (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => m?.dispose()); } }); }
 
 export class Tablett {
   constructor() {

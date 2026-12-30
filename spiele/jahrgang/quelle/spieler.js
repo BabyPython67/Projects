@@ -1,15 +1,17 @@
 // Gehen und Umsehen. Touch: linker Daumen geht, der andere Finger schaut (Blick folgt dem Finger direkt), kurz tippen nimmt oder stellt.
 // Auf der Treppe dreht sich der Blick mit der Wendel, damit ein Daumen für den ganzen Weg reicht.
 import * as THREE from 'three';
-import { bewege, setzeWelt, WINKEL, PODEST, TIEFSTE, ausRaum } from './geo.js';
+import { bewege, setzeWelt, bodenHoehe } from './geo.js';
 
+const EIN = .55; // so weit schaut man auf der Treppe in den Schacht hinein
+const sanft = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const PI = Math.PI, klemme = (x, a, b) => Math.max(a, Math.min(b, x)), winkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Spieler {
   constructor(flaeche, kamera, wahl) {
     this.flaeche = flaeche; this.kamera = kamera; this.wahl = wahl; this.ort = setzeWelt({ art: 'raum', e: 0, u: 0, v: 5.35, w: 0, r: 4 });
     this.blick = PI; this.nick = -0.10; this.zielNick = null; this.tempo = 0; this.vx = 0; this.vz = 0; this.wipp = 0; this.schrittweg = 0; this.ruheBlick = 9; this.gesperrt = false; this.sperre = 2; this.hindernis = () => [];
-    this.tasten = new Set(); this.stab = null; this.schau = null; this.maus = false; this.yGlatt = 0; this.beiTipp = null; this.beiSchritt = null; this.zeiger = new THREE.Vector2(0, 0); this.ziel = null; this.gegangen = 0; this.geschaut = 0;
+    this.tasten = new Set(); this.stab = null; this.schau = null; this.maus = false; this.yGlatt = 0; this.beiTipp = null; this.beiSchritt = null; this.zeiger = new THREE.Vector2(0, 0); this.ziel = null; this.gegangen = 0; this.geschaut = 0; this.trag = 0; this.vb = 0; this.grund = -.07; this.runter = 0;
     this.stabBild = document.getElementById('stab'); this.verkabeln();
   }
   get empf() { return this.wahl.empfindlich ?? 1; }
@@ -33,7 +35,7 @@ export class Spieler {
   zeigerSetzen(e) { this.zeiger.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); }
   drehe(dx, dy, k) { if (this.gesperrt) return; k *= this.empf; this.blick += dx * k; this.nick = klemme(this.nick - dy * k, -1.25, 1.1); this.ruheBlick = 0; this.zielNick = null; this.geschaut += Math.abs(dx) * k; this.ziel = null; }
   schaueAuf(x, y, z, dauer = 0.9) { const p = this.kamera.position; this.fuehr = { b: Math.atan2(z - p.z, x - p.x), n: Math.atan2(y - p.y, Math.hypot(x - p.x, z - p.z)), t: dauer }; }
-  setze(ort, blick) { this.ort = setzeWelt(ort); if (blick != null) this.blick = blick; this.yGlatt = this.ort.y; this.vx = this.vz = 0; }
+  setze(ort, blick) { this.ort = setzeWelt(ort); if (blick != null) this.blick = blick; this.yGlatt = this.ort.y; this.vx = this.vz = 0; this.trag = this.vb = 0; this.runter = 0; }
 
   tick(dt) {
     let vor = 0, seit = 0; const T = this.tasten;
@@ -45,15 +47,22 @@ export class Spieler {
     }
     const s = this.stabBild; if (s) { const d = this.stab && Math.hypot(this.stab.x - this.stab.x0, this.stab.y - this.stab.y0) > 5 ? this.stab : null; s.classList.toggle('an', !!d); if (d) { s.style.transform = `translate(${d.x0}px,${d.y0}px)`; const l = Math.hypot(d.x - d.x0, d.y - d.y0), k = Math.min(1, 52 / (l || 1)); s.firstElementChild.style.transform = `translate(${(d.x - d.x0) * k}px,${(d.y - d.y0) * k}px)`; } }
     const auf = 1 - Math.exp(-dt * 11), v = 3.15 * (this.schuhe || 1); this.vx += (vor * v - this.vx) * auf; this.vz += (seit * v * 0.85 - this.vz) * auf; if (!vor && !seit && Math.hypot(this.vx, this.vz) < 0.03) this.vx = this.vz = 0;
-    const o = this.ort, c = Math.cos(this.blick), si = Math.sin(this.blick); const dx = (c * this.vx - si * this.vz) * dt, dz = (si * this.vx + c * this.vz) * dt; const x0 = o.x, z0 = o.z, y0 = o.y; this.ruheBlick += dt;
+    const o = this.ort, c = Math.cos(this.blick), si = Math.sin(this.blick); const dx = (c * this.vx - si * this.vz) * dt, dz = (si * this.vx + c * this.vz) * dt; const x0 = o.x, z0 = o.z; this.ruheBlick += dt; const haelt = this.schau && !this.schau.maus; if (haelt) this.ruheBlick = Math.min(this.ruheBlick, .3); // Finger liegt noch auf dem Bild: Der Blick gehört dem Menschen
+    const treppe = o.art === 'schacht', geht = Math.hypot(this.vx, this.vz) > .5; let dreh = 0, zielN = -.07;
+    // Hinauf oder hinunter? Kippt erst um, wenn man sich wirklich umgedreht hat, nicht schon beim Blick quer über den Schacht.
+    if (treppe) { const q = Math.cos(this.blick - o.w - PI / 2); if (q > .3) this.runter = 1; else if (q < -.3 || !this.runter) this.runter = q < 0 ? -1 : 1; }
     if (dx || dz) {
-      let gx = dx, gz = dz; const treppe = o.art === 'schacht';
-      if (treppe && Math.abs(this.vz) < Math.abs(this.vx) * 0.75) { // Wer ungefähr der Treppe nach schaut, folgt ihr: der Blick zeigt etwas nach innen, der Fuß geht den Bogen.
-        const richt = Math.atan2(dz, dx), EIN = 0.5, ab = winkel(o.w + PI / 2 + EIN - richt), auf2 = winkel(o.w - PI / 2 - EIN - richt); const runter = Math.abs(ab) < Math.abs(auf2), diff = runter ? ab : auf2; const g = klemme((1.25 - Math.abs(diff)) / 0.5, 0, 1);
-        if (g > 0) { const mitte = klemme((3.38 - o.r) * 0.35, -0.3, 0.3); const zielr = o.w + (runter ? PI / 2 - mitte : -PI / 2 + mitte); const w2 = richt + winkel(zielr - richt) * g, l = Math.hypot(dx, dz); gx = Math.cos(w2) * l; gz = Math.sin(w2) * l; if (this.ruheBlick > 0.35) this.blick += diff * g * Math.min(1, dt * 2.1); } }
-      const n = Math.max(1, Math.ceil(Math.hypot(gx, gz) / 0.08)); let d = 0; for (let i = 0; i < n; i++) d += bewege(o, gx / n, gz / n, this.sperre, this.hindernis); this.blick += d;
-      if (this.ruheBlick > 0.8) { const st = (o.y - y0) / Math.max(1e-4, Math.hypot(o.x - x0, o.z - z0)); const zn = this.vx > 0 ? (st < -.05 ? -0.44 : st > .05 ? 0.10 : -0.08) : -0.08; this.nick += (zn - this.nick) * Math.min(1, dt * 1.3); }
+      let gx = dx, gz = dz;
+      if (treppe) { // Wer ungefähr der Treppe nach schaut, folgt ihr: der Blick zeigt etwas in den Schacht, der Fuß geht den Bogen.
+        const R = this.runter, diff = winkel(o.w + R * (PI / 2 + EIN) - this.blick), seit2 = sanft(1.15, .45, Math.abs(this.vz) / Math.max(.01, Math.abs(this.vx))), g = sanft(1.4, .8, Math.abs(diff)) * seit2;
+        if (g > 0) { const vz = this.vx < 0 ? -1 : 1, mitte = klemme((3.38 - o.r) * .35, -.3, .3) * vz, richt = Math.atan2(dz, dx), zielr = o.w + R * vz * PI / 2 - R * vz * mitte * vz, w2 = richt + winkel(zielr - richt) * g, l = Math.hypot(dx, dz); gx = Math.cos(w2) * l; gz = Math.sin(w2) * l; }
+        if (this.vx > .5) dreh = klemme(Math.sign(diff) * Math.max(0, Math.abs(diff) - .08) * 1.5, -.85, .85) * g * klemme((this.ruheBlick - .7) / .9, 0, 1); }
+      const n = Math.max(1, Math.ceil(Math.hypot(gx, gz) / 0.08)); let d = 0; for (let i = 0; i < n; i++) d += bewege(o, gx / n, gz / n, this.sperre, this.hindernis); this.trag += d; // Die Wendel trägt den Blick mit
     }
+    const tr = this.trag * (1 - Math.exp(-dt * 13)); this.trag -= tr; this.vb += (dreh - this.vb) * (1 - Math.exp(-dt * 4)); this.blick += tr + this.vb * dt;
+    // Neigung: eine ruhige Grundneigung folgt der Treppe voraus, der eigene Blick bleibt darauf stehen und kehrt nur langsam zurück
+    if (treppe && this.runter) { const st = (bodenHoehe(o.w + this.runter * .42) - bodenHoehe(o.w - this.runter * .08)) / 1.65, laengs = sanft(.3, .8, Math.abs(Math.cos(this.blick - o.w - PI / 2))); zielN = -.07 + laengs * (st < 0 ? klemme(st * 1.15, -.34, 0) : klemme(st * .5, 0, .15)); }
+    if (geht && !this.fuehr) { const g0 = this.grund; this.grund += (zielN - g0) * (1 - Math.exp(-dt * 1.9)); let eigen = this.nick - g0; if (this.ruheBlick > 2) eigen *= Math.exp(-dt * .6 * Math.min(1, this.ruheBlick - 2)); this.nick = klemme(this.grund + eigen, -1.25, 1.1); }
     const weg = Math.hypot(o.x - x0, o.z - z0); this.tempo = weg / Math.max(dt, 1e-4); this.gegangen += weg; this.schrittweg += weg; if (this.schrittweg > 0.78) { this.schrittweg = 0; this.beiSchritt?.(); }
     if (this.fuehr) { const f = this.fuehr, k = Math.min(1, dt * 5); this.blick += winkel(f.b - this.blick) * k; this.nick += (f.n - this.nick) * k; f.t -= dt; if (f.t <= 0) this.fuehr = null; }
     this.wipp += weg * 4.03; const w = this.wahl.ruhig ? 0 : Math.min(1, this.tempo / 3); this.wippHub = Math.sin(this.wipp) * 0.022 * w; this.wippSeit = Math.cos(this.wipp / 2) * 0.014 * w;
