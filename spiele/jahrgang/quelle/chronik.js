@@ -144,10 +144,55 @@ const FOLGEN = [
   ['stinkt', 'stinkt', 'Man hatte sich gerade an den ersten Geruch gewöhnt.'],
   ['klingt', 'klingt', 'Das alte Instrument bekam Gesellschaft. Sie einigten sich auf einen Ton.'],
   ['edel', 'staub', 'Nach all der Pracht war man ehrlich gesagt erleichtert.'],
+  // Ab hier nur anhängen: Spielstände merken sich die Nummer. Gesucht wird von hinten, #kennung meint genau dieses Ding.
+  ['hart', 'hart', 'Man schlug das Neue gegen das Alte. Gewonnen hat keiner, aber der Klang gefiel.'],
+  ['edel', 'edel', 'Zwei Schätze, ein Sockel. Man baute einen zweiten Sockel.'],
+  ['stein', 'staub', 'Man hielt es für die Reste des alten Denkmals und sah vorsichtshalber nach. Es stand noch.'],
+  ['staub', 'stein', 'Man fegte einen Platz frei und stellte es in die Mitte. Der Besen kam ins Museum.'],
+  ['stein', 'essbar', 'Endlich etwas, an dem man sich nicht die Zähne ausbeißt.'],
+  ['stein', 'trinkbar', 'Man meißelte zuerst Becher. Es war der fleißigste Tag der Geschichte.'],
+  ['essbar', 'trinkbar', 'Zu essen hatte man. Nun stieß man darauf an.'],
+  ['trinkbar', 'essbar', 'Zu trinken gab es schon. Jemand schlug vor, Stühle zu erfinden.'],
+  ['stein', 'lebt', 'Zwischen all den Steinen lebte plötzlich etwas. Man flüsterte tagelang.'],
+  ['lebt', 'stein', 'Das Lebendige vom letzten Mal setzte sich darauf und blieb.'],
+  ['stein', 'metall', 'Stein hatte man genug. Nun ließ er sich endlich bearbeiten.'],
+  ['stein', 'leuchtet', 'Man sah zum ersten Mal, wie die Statuen nachts gucken, und drehte sie um.'],
+  ['stein', 'papier', 'Briefbeschwerer hatte man schon viele. Nun kam endlich der Brief.'],
+  ['papier', 'stein', 'Der alte Brief flog immer weg. Nun liegt ein Stein darauf.'],
+  ['stinkt', 'bluete', 'Nach dem Geruch vom letzten Mal war man besonders dankbar.'],
+  ['weiss', 'rot', 'Auf dem Weiß sieht man das Rot erst richtig. So entstand die erste Fahne.'],
+  ['rot', 'gruen', 'Zum Rot kam das Grün. Man erfand die Ampel, lange vor der Straße.'],
+  ['gruen', 'rot', 'Zum Grün kam das Rot. Man erfand die Ampel, lange vor der Straße.'],
+  ['#kohle', '#graphit', 'Aus dem Ruß wurde Schrift. Der erste Satz lautete: Bitte lüften.'],
+  ['#graphit', '#kohle', 'Schreiben konnte man schon. Nun schrieb man Fahrpläne.'],
+  ['#kohle', '#diamant', 'Derselbe Stoff wie die Kohle, sagten die Gelehrten. Die Heizer lachten bis zum Abend.'],
+  ['#kohle', '#bernstein', 'Nach all dem Rauch sah man die Sonne wieder. Sie war kleiner und stand auf dem Markt.'],
+  ['#bernstein', '#kohle', 'Beides brennt, stellte man fest. Beim Goldenen hat man es nur einmal versucht.'],
+  ['#ocker', '#graphit', 'Erst die Bilder, dann die Buchstaben. Die Bilder waren ehrlicher.'],
+  ['#staub', '#ocker', 'Man mischte das Rot in den Staub. Seitdem haben die Wege Farbe.'],
+  ['#staub', '#steinhut', 'Der Hut kam gerade recht. Es rieselte noch immer.'],
+  ['#marmor', '#steinhut', 'Endlich ein Hut für die größte Statue. Sie trägt ihn schief.'],
+  ['#steinhut', '#marmor', 'Wer die Krone trug, bekam nun ein Denkmal. Es sieht ihm nicht ähnlich.'],
+  ['#steinhut', '#fossilei', 'Der Gekrönte sollte sagen, was daraus schlüpft. Er bat um Bedenkzeit.'],
+  ['#blutstein', '#steinhut', 'Man setzte den roten Stein in die Krone. Jetzt sieht sie nach etwas aus.'],
+  ['#blutstein', '#diamant', 'Zum roten Schmuck kam der klare. Kurz darauf kamen die Elstern.'],
+  ['#steinei', '#fossilei', 'Nun hatte man zwei. Das kleine galt fortan als Frühstück.'],
+  ['#fossilei', '#steinei', 'Man hielt es für das Kleine vom Großen und stellte beide zusammen.'],
+  ['#steinei', '#kalkstein', 'Man baute dem Ei ein Haus. Es ist bis heute das ruhigste der Straße.'],
+  ['#steinkaese', '#steinei', 'Zum Käse das Ei. Man deckte den Tisch und wartete höflich, bis es weich wird.'],
+  ['#steinkaese', '#salz', 'Man salzte den alten Käse. Er blieb aus Stein, aber man hatte es versucht.'],
+  ['#weinstein', '#salz', 'Man streute es an den Rand der Gläser. Das Fest ging weiter.'],
+  ['#salz', '#weinstein', 'Haltbar war schon alles. Nun hielten auch die Feste länger.'],
+  ['#kalkstein', '#marmor', 'Man baute dieselbe Treppe noch einmal, nur in schön. Die alte benutzt man heimlich weiter.'],
+  ['#marmor', '#kalkstein', 'Nach den Statuen baute man endlich Häuser. Die Statuen fanden es übertrieben.'],
+  ['#farnstein', '#steinholz', 'Zum Farn kam der Baum. Sonntags ging man jetzt in den Wald, auch wenn er schwieg.'],
+  ['#steinholz', '#farnstein', 'Zum Baum kam der Farn. Fertig war der Wald, und keiner musste gießen.'],
+  ['#malachit', '#blumenmeer', 'Der Garten aus Stein bekam Besuch von einem echten. Sie verstehen sich.'],
 ];
+const trifftFolge = (x, k) => x[0] === '#' ? x.slice(1) === k : STUFEN[k].m.includes(x);
 export function folge(vorher, jetzt, schon = []) { // schon: was die Chronik erst kürzlich erzählt hat, kommt nicht gleich wieder
-  const a = STUFEN[vorher], b = STUFEN[jetzt]; if (!a || !b) return -1; if (vorher === jetzt) return 0;
-  return FOLGEN.findIndex(([x, y, t], i) => i > 0 && !schon.some(q => q > 0 && (q === i || WIE[q] && WIE[q] === WIE[i])) && a.m.includes(x) && b.m.includes(y));
+  if (!STUFEN[vorher] || !STUFEN[jetzt]) return -1; if (vorher === jetzt) return 0;
+  for (let i = FOLGEN.length - 1; i > 0; i--) { const [x, y] = FOLGEN[i]; if (trifftFolge(x, vorher) && trifftFolge(y, jetzt) && !schon.some(q => q > 0 && (q === i || WIE[q] === WIE[i]))) return i; } return -1;
 }
 // Dieselbe Geschichte von zwei Seiten zählt als eine
 const WIE = FOLGEN.map(([x, y]) => [x, y].sort().join('+'));

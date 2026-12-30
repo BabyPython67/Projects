@@ -107,3 +107,26 @@ test('Shader: keine Potenz eines Randwerts ohne Schutz (gab weiße Streifen auf 
   const { readdirSync, readFileSync } = await import('node:fs'); const ordner = new URL('../quelle/', import.meta.url);
   for (const f of readdirSync(ordner)) assert.doesNotMatch(readFileSync(new URL(f, ordner), 'utf8'), /pow\(\s*v[A-Z]\w*\.[xyzrgb],/, f);
 });
+
+// ---- Runde 4 ---------------------------------------------------------------
+import { BESTELLUNGEN } from '../quelle/bestellungen.js';
+test('Bestellungen: jede ist eigen, erfüllbar und hat ihren eigenen Dank', () => {
+  const s = R.neuerStand(5); s.erledigt = WUENSCHE.map(w => w.id); s.roh = [...ROHDINGE]; s.offen = 8; const da = R.erreichbar(s);
+  for (const b of BESTELLUNGEN) { assert.ok(b.s.some(k => STUFEN[k] && da.has(k)), b.t); assert.ok(b.t.length < 170 && b.d.length < 130, b.t); } for (const f of ['t', 'd']) assert.equal(new Set(BESTELLUNGEN.map(b => b[f])).size, BESTELLUNGEN.length, f); assert.ok(BESTELLUNGEN.length >= 40);
+});
+test('Stammgäste: nichts frisch aus dem Regal, keine schnelle Wiederholung, und Dr. Kalk erst, wenn man ihn kennt', () => {
+  for (const kennt of [true, false]) { const s = R.neuerStand(21); s.erledigt = WUENSCHE.map(w => w.id).filter(x => kennt || x !== 'stein'); s.roh = [...ROHDINGE]; s.offen = 8; const kern = [], regal = new Set(s.roh.map(rohStufe));
+    for (let i = 0; i < 80; i++) { R.stammgaeste(s); const w = Object.values(s.stamm)[0]; assert.ok(kennt || w.von !== 'kalk', w.text); if (w.p.s && !w.dazu) assert.ok(w.p.s.some(k => !regal.has(k)), w.text); if (!/^s:/.test(w.kern)) assert.ok(!kern.slice(-20).includes(w.kern), 'doppelt: ' + w.text); kern.push(w.kern); delete s.stamm[w.id]; s.aktiv = s.aktiv.filter(x => x !== w.id); } }
+});
+test('Zwei Wünsche auf einen Gang: Das Siegel gibt es nur ohne Abstieg dazwischen', () => {
+  const s = R.neuerStand(6); s.offen = 8; s.erledigt = ['kaese']; const bestelle = n => { s.stamm['stamm-' + n] = { id: 'stamm-' + n, von: 'olm', text: 'x', p: { s: ['wein'] }, danke: 'y', lohn: null }; s.aktiv.push('stamm-' + n); s.tablett[0] = { s: 'wein', roh: 'saft', a: 20, st: 0 }; return R.schickeHoch(s, 0, 'stamm-' + n).er.some(e => e.was === 'gang'); };
+  const vor = R.siegelzahl(s); assert.equal(bestelle(1), false); assert.equal(bestelle(2), true); assert.equal(R.siegelzahl(s), vor + 1); R.schritt(s, laufe(start(), 1, false), 1 / 30); assert.equal(bestelle(3), false); assert.equal(R.siegelzahl(s), vor + 1);
+});
+test('Grund: Die Zwiebel blüht so langsam auf, dass man zusehen kann', () => {
+  const s = R.neuerStand(7); s.offen = 8; const o = laufe(start(), 8, false); assert.equal(o.art, 'grund'); s.tablett[0] = R.neuesDing('zwiebel'); const wann = {}; for (let t = 0; t < 20; t += 1 / 30) { R.schritt(s, o, 1 / 30); wann[s.tablett[0].s] ??= t; }
+  assert.ok(wann.schneeglocke > 2 && wann.schneeglocke < 5, 'Glöckchen nach ' + wann.schneeglocke); assert.ok(wann.blumenmeer > 9 && wann.blumenmeer < 15, 'Blumen nach ' + wann.blumenmeer);
+});
+test('Chronik: erzählt nichts zweimal kurz hintereinander, und Jahre zählen auch bei kurzer Pause', () => {
+  const s = R.neuerStand(8); s.offen = 8; s.roh = [...ROHDINGE]; const k = [...C.ankommend(s)]; let a = 5; const r = n => (a = (a * 16807) % 2147483647) % n; const saetze = []; for (let i = 0; i < 300; i++) { const e = C.gib(s, { s: k[r(k.length)], roh: 'milch', a: 1, st: 0 }); const f = e.eintrag.f > 0 ? e.folge : null; assert.ok(!f || !saetze.slice(-24).includes(f), f); saetze.push(f); } assert.ok(saetze.filter(Boolean).length > 75, 'zu selten: ' + saetze.filter(Boolean).length);
+  const vor = s.volk.jahre; assert.equal(C.warteten(s, 300e3), null); assert.ok(s.volk.jahre > vor); assert.ok(C.warteten(s, 3700e3)?.zeit);
+});

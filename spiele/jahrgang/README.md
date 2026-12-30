@@ -66,9 +66,9 @@ Nicht zu öffnen waren unter anderem die Smithsonian-Seite über alten Honig (40
 ## Was das Spiel reizvoll macht
 
 1. **Das gewisse Etwas:** Man sieht dem Ding in der Hand beim Altwerden zu und steuert das Tempo mit den eigenen Füßen. Umkehren heißt nicht, dass es aufhört.
-2. **Können zählt:** Auf jedem Etikett ist ein Stück des Balkens golden. Wer sein Ding genau dann oben hat, liefert „auf den Punkt“ und bekommt ein goldenes Siegel. Wer übt, bekommt ein Hilfsmittel dafür, das zeigt, wie das Ding ankäme.
+2. **Können zählt:** Auf jedem Etikett ist ein Stück des Balkens golden. Wer sein Ding genau dann oben hat, liefert „auf den Punkt“ und bekommt ein goldenes Siegel. Wer zwei Wünsche auf einem Gang erfüllt, bekommt eins dazu. Wer übt, bekommt ein Hilfsmittel dafür, das zeigt, wie das Ding ankäme.
 3. **Der Schacht gehört dazu:** Hinunter geht es nicht nur zu Fuß, sondern auch im Schwebeflug am Regenschirm, mit eigenem Tempo und Landung, wo man will.
-4. **Fesselt über Wochen:** 17 Wünsche mit einer kleinen Geschichte, 89 Zustände im Kellerbuch, jeden Tag ein Wunsch des Tages, danach Stammgäste mit immer neuen, schwierigeren Bestellungen. Mehr dazu unten im zugeklappten Teil.
+4. **Fesselt über Wochen:** 19 Wünsche mit einer kleinen Geschichte, 89 Zustände im Kellerbuch, jeden Tag ein Wunsch des Tages, danach Stammgäste mit 45 eigens geschriebenen und vielen erzeugten Bestellungen. Mehr dazu unten im zugeklappten Teil.
 5. **Tiefe:** Tiefe, Raumklima, Nachbarn auf dem Tablett, Kerzenlänge und Gläser greifen ineinander. Die Frage ist selten „was“, sondern „wo, wie lange und neben wem“.
 6. **Andere würden es spielen:** Es erklärt sich in einer Minute (Milch hinunter, Käse herauf), niemand stirbt, nichts geht für immer verloren, und die Verwandlungen sind lustig.
 7. **Der Ort lebt mit:** Jeder erfüllte Wunsch hinterlässt etwas Sichtbares im Vorkeller.
@@ -192,9 +192,45 @@ Stärkste Momente: der Wurf, die Laterne mit Zettel, das Ende am Grund. Am näch
 
 </details>
 
+### Runde 4 (30.12.2026): ein kleiner Preis ja, Meisterstufe knapp verfehlt
+
+Neuer Unteragent, Fassung aus Commit b56c448, von vorn und mit mehreren späteren Ständen. Noten: Aussehen 1, Kernhandlung 2, Verständlichkeit 2, Texte 2+ (Handgeschriebenes 1, Schablonen 3 bis 4), Reiz 2–, Umfang 2–, Bedienung 3. Er würde am nächsten Tag weiterspielen, bis die Geschichte zu Ende ist.
+
+| Mangel | Was danach geändert wurde |
+|---|---|
+| Startet man auf der Treppe schräg, bleibt der Blick an der Wand hängen | der Blick findet aus jeder Richtung ruhig in Laufrichtung; ein Test prüft 20 Startrichtungen |
+| Wünsche nach Schablone fallen neben den geschriebenen ab | 45 eigens geschriebene Bestellungen, jede mit eigenem Dank; nichts, was frisch im Regal steht, keine schnelle Wiederholung |
+| Kein Grund, einen Gang gut zu planen | wer auf einem Gang zwei Wünsche erfüllt, bekommt ein goldenes Siegel extra |
+| Man weiß nicht, worauf man hinarbeitet | das Kellerbuch zeigt oben, was als Nächstes zu holen ist |
+| Im Käsekeller steht man mit der Nase im Regal | mehr Abstand, auch in Vorrats- und Weinkeller |
+| Etikett der leeren Dose weiß auf weiß, im Querformat gedrängt | dunkles, kleineres Schild; das Tablett sitzt etwas höher |
+| Raumname in der Salzkammer hell auf hell | dunkler Schein dahinter |
+| Rotes Zeichen für „passt“ wirkt wie ein Fehler | grünes Häkchen |
+| Der Hinweis zum goldenen Teil bleibt stehen, obwohl er nicht mehr stimmt | er verschwindet, sobald er veraltet ist |
+| Am Flöz bricht die Felswand hart ab | der Fels läuft rundum weiter bis zur Höhlendecke |
+| Ein Blatt an der Wand lässt sich nur aus der Nähe antippen | im selben Raum aus jeder Entfernung |
+
+<details><summary>Spoiler: Runde 4, späterer Teil</summary>
+
+Stärkste Momente: der erste Wurf, das Ende, der Schirmflug und das Rätsel der Seiten. Mängel: Wer das Ende abbrach, sah es nie wieder (jetzt kommt es beim nächsten Start von selbst, und im Kellerbuch kann man es noch einmal ansehen). Beim letzten Wunsch war unklar, was am Grund zu tun ist (jetzt führen Hinweise dorthin, die Zwiebel blüht sichtbar auf, und der Knopf bietet das Richtige von selbst an). Das Volk versprach eine rote Fahne, es kam keine (jetzt wehen acht). Derselbe Witz über das Schachspiel kam zweimal kurz hintereinander (jetzt nicht mehr; jede der 32 Bitten hat einen eigenen Dank). Beim Nacharbeiten fiel auf, dass nur jedes zehnte Geschenk an das vorige anknüpft: Mit 43 neuen Sätzen sind es unter den ersten fünfzehn gut ein Drittel, danach gut ein Viertel. Der Brief nach einer Pause kommt schon nach einer Stunde statt nach drei.
+
+</details>
+
+Diese Änderungen hat kein weiterer Kritiker gesehen. Ich habe sie selbst in Bildern geprüft, den Anfang mit Fingern durchgespielt und alle Tests laufen lassen.
+
 ## Messung
 
-Gemessen am 29.12.2026 mit `node werkzeug/messen.mjs` auf diesem PC (Laptop, RTX 3050, Chrome). Bildrate: Je Ort werden fünf Sekunden lang alle gezeichneten Bilder gezählt, mit dem größten Spielstand. Der Bildschirmtakt begrenzt die Messung nach oben.
+**Ruckler, vorher und nachher.** `node werkzeug/ruckler.mjs 4` misst jedes einzelne Bild einer Runde (Milch nehmen, Treppe hinab, Käsekeller, wieder hinauf), Prozessor auf ein Viertel gedrosselt. 30.12.2026, zwei Durchgänge der neuen Fassung:
+
+| | vorher | jetzt |
+|---|---|---|
+| längste Hänger | 828, 584, 573 und 462 ms | 34 bis 85 ms je Abschnitt |
+| Kamera auf der Treppe hinab: schnellste Drehung | 626 °/s | 189 bis 195 °/s |
+| Kamera: Richtungswechsel auf einem Weg | 17 | 1 |
+
+Die Hänger kamen von Dingen und Farben, die erst im Moment der Verwandlung gebaut wurden. Jetzt entstehen sie hinter dem Titelbild und in kleinen Stücken nebenbei. Der Preis dafür: Ein erneuter Start dauert gedrosselt etwa 3 statt 1,3 Sekunden, und Chrome belegt auf diesem PC rund 850 statt 690 MB Grafikspeicher. Davon gehören 160 MB dem Spiel selbst, der Rest sind Zwischenbilder und übersetzte Programme. Auf einem echten iPad ist beides ungeprüft.
+
+**Bildrate und Ladegröße.** Gemessen am 29.12.2026 mit `node werkzeug/messen.mjs` auf diesem PC (Laptop, RTX 3050, Chrome). Bildrate: Je Ort werden fünf Sekunden lang alle gezeichneten Bilder gezählt, mit dem größten Spielstand. Der Bildschirmtakt begrenzt die Messung nach oben.
 
 | Gerät | Vorkeller | Treppe, gehend | Weinkeller | ganz unten |
 |---|---|---|---|---|
@@ -221,9 +257,9 @@ Hier nicht prüfbar waren ein echtes iPad und wie es klingt. Der Safari-Kern (We
 
 **Was trägt:** Die eine Regel (tiefer = schneller) ist nach einer Minute verstanden und macht lange Neues möglich. Dem Ding beim Altwerden zuzusehen, fühlt sich gut an, und der Fall durch den Schacht ist der beste Moment.
 
-**Was schwach ist:** Die Wege wiederholen sich, denn es gibt nur eine Treppe. Seilzug und später schnellere Schritte mildern das, heben es aber nicht auf. Einige Modelle sind einfacher als andere (Torf, Marmor, Kopal). Die Hausbewohner kennt man nur aus ihren Zetteln.
+**Was schwach ist:** Die Wege wiederholen sich, denn es gibt nur eine Treppe. Schirmflug, Seilzug und das Siegel für zwei Wünsche auf einem Gang mildern das, heben es aber nicht auf. Einige Modelle sind einfacher als andere (Torf, Marmor, Kopal). Die Hausbewohner kennt man nur aus ihren Zetteln.
 
-**Was fehlt:** Niemand hat das Spiel bisher auf einem echten iPad gespielt. Die Klänge hat Mirko am 29.12.2026 in der Hörprobe ausgewählt und alle so gelassen, wie sie eingebaut sind; wie sie zusammen im Spiel wirken, ist noch offen. Es gibt keine Musik, nur Geräusche und einen tiefen Raumton. Ob es wirklich über Wochen trägt, ist eine Schätzung aus der Menge des Inhalts, nicht erlebt.
+**Was fehlt:** Mirko hat am 30.12.2026 die erste Fassung auf dem iPad gespielt und Ruckler, eine komische Kamera auf der Treppe und fehlenden Reiz gemeldet. Ob die neue Fassung das dort behebt, ist noch nicht bestätigt. Die Klänge hat Mirko am 29.12.2026 in der Hörprobe ausgewählt und alle so gelassen, wie sie eingebaut sind; wie sie zusammen im Spiel wirken, ist noch offen. Es gibt keine Musik, nur Geräusche und einen tiefen Raumton. Ob es wirklich über Wochen trägt, ist eine Schätzung aus der Menge des Inhalts, nicht erlebt.
 
 ## Starten, bauen, testen
 
@@ -235,6 +271,9 @@ node tests/browser.mjs           # Anfang auf fünf Geräten, Chrome und Safari-
 node tests/spaeter.mjs           # alte und späte Spielstände, Flug, Laterne, Wurf
 node tests/grafik-weg.mjs        # Gerät nimmt dem Spiel die Grafik weg: Es muss sich selbst erholen
 node werkzeug/ruckler.mjs 4      # jedes einzelne Bild einer Runde, Prozessor auf ein Viertel gedrosselt, und die Unruhe der Kamera
+node werkzeug/treppe.mjs         # Bilder und Kamerawerte beim Gehen auf der Treppe
+node werkzeug/finale.mjs         # Bilder der Schlussszene
+node werkzeug/speicher.mjs       # Grafikobjekte und Speicher nach Start und Rundgang
 node werkzeug/portraets.mjs      # Bilderbogen fürs Kellerbuch, nach jeder Änderung an einem Ding
 node werkzeug/messen.mjs         # Bildrate und Ladegröße
 ```

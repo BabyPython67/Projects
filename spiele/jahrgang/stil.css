@@ -41,9 +41,9 @@ button{font:600 18px/1.1 Grenze,Georgia,serif;color:inherit;background:none;bord
 .et.glas::before{content:"im Glas";position:absolute;left:0;right:0;bottom:100%;font-size:13px;color:#ffdc9a;text-shadow:0 1px 3px #000}
 .et em{position:absolute;right:-10px;top:-13px;width:30px;height:30px;border-radius:50% 46% 52% 48%;background:radial-gradient(circle at 38% 32%,#7fa648,#4b7a2b 58%,#2c4a17);box-shadow:0 2px 5px rgba(0,0,0,.5);animation:stempel .35s cubic-bezier(.2,1.6,.4,1)}
 .et em::after{content:"";position:absolute;left:9px;top:7px;width:7px;height:12px;border:solid #f7e6dc;border-width:0 2.6px 2.6px 0;transform:rotate(42deg)}
-.et.wandel{animation:wandel .5s ease-out}
+
 .et.leer{background:rgba(17,24,27,.78);box-shadow:0 0 0 1px rgba(232,201,138,.35);color:#f0d8a8;font-size:14px;min-height:0;padding:3px 6px 4px}.et.leer b{font-size:15px!important;font-weight:400}.et.leer span{font-size:13px!important;padding:0;opacity:.8}
-@keyframes wandel{0%{filter:brightness(2.1)}100%{filter:none}}@keyframes stempel{0%{transform:scale(2.3);opacity:0}100%{transform:none;opacity:1}}@keyframes puls{50%{transform:scale(1.17)}}
+@keyframes stempel{0%{transform:scale(2.3);opacity:0}100%{transform:none;opacity:1}}@keyframes puls{50%{transform:scale(1.17)}}
 /* Zielanzeige, Wegweiser, Stick */
 #ziel{position:fixed;left:0;top:0;transform:translate(-50%,0);pointer-events:none;text-align:center;text-shadow:0 1px 3px #000,0 0 12px #000;font-size:17px;white-space:nowrap}#ziel b{font-weight:600}#ziel i{display:none}
 #weiser{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}#weiser i{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:3px solid var(--kerze);box-shadow:0 0 18px rgba(255,183,101,.7),inset 0 0 12px rgba(255,183,101,.4);animation:ring 1.5s ease-in-out infinite}
