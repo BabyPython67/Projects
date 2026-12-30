@@ -51,6 +51,9 @@ export class Welt {
       stueck(a0, A - dw, bu, decke, 3); stueck(A + dw, A + PODEST, bu, decke, 3);
       stueck(A - dw, A + dw, w => y0 + bogen((w - A) * WAND), decke, 10);
       const ende = e === 7 ? A + PODEST + 0.9 : a1; const n = Math.ceil((ende - A - PODEST) * 7.5); stueck(A + PODEST, ende, bu, decke, n);
+      if (e === 7) { // Der Schacht bleibt Fels bis zur Höhlendecke; erst darunter öffnet er sich, mit rauer Kante
+        const um = 2 * PI + A + PODEST, kante = w => HOEHE[TIEFSTE] + 7.75 + .16 * Math.sin(w * 5.1) + .10 * Math.sin(w * 11.7 + 1), unten = w => Math.min(kante(w), decke(w) - .02);
+        stueck(ende, um, unten, decke, Math.ceil((um - ende) * 7.5)); wand.flaeche((s, t) => { const w = ende + (um - ende) * s; return [Math.cos(w) * (WAND + t * .95), unten(w) + .12 * Math.sin(t * PI), Math.sin(w) * (WAND + t * .95)]; }, Math.ceil((um - ende) * 7.5), 3, { nach: 'runter', beule: .05, schatten: (s, t) => .8 - .5 * t, uvf: (s, t) => [(ende + (um - ende) * s) * WAND, t] }); }
       // Türlaibung und Gewölbe des Durchgangs
       const prof = t => { const l1 = TS, l2 = PI * TH, g = l1 * 2 + l2, x = t * g; if (x < l1) return [-TH, x]; if (x < l1 + l2) { const p = PI - (x - l1) / TH; return [Math.cos(p) * TH, TS + Math.sin(p) * TH]; } return [TH, l1 - (x - l1 - l2)]; };
       wand.flaeche((s, t) => { const [u, y] = prof(s); const p = ausRaum(e, u, -0.06 + t * (GANG + 0.1)); return [p.x, y0 + y - (y < 0.02 ? 0.1 : 0), p.z]; }, 22, 3, { schatten: (s, t) => 0.45 + 0.3 * Math.abs(t - 0.5), nach: 'runter', beule: 0.02 });

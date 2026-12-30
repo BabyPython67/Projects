@@ -100,7 +100,7 @@ const stange = (r, M, v, y, farbe = 0x7a5c3e, rd = .035) => { const a = Math.sqr
 function vorrat(r, M) {
   const w = r.w, bunt = [0x8e3a22, 0xb87a30, 0x6e2430, 0x68743a, 0xb89a4e, 0x4c2a3c, 0x9c5a34], tuch = [0xb8a888, 0x8e4a3c, 0xc4b89c, 0x5c6870, 0xa07c48];
   // Links: Regal mit Eingemachtem
-  for (const [s, v, br, hs] of [[-1, 3.5, 1.16, [.42, .84, 1.24, 1.62]], [1, 5.26, 1.2, [.5, .95, 1.38, 1.74]]]) { const u = s * (r.hb - .24); gestell(r, M, u, v, br, .36, hs, 0xb08a5c, s); r.sperr(u, v - .3, .32); r.sperr(u, v + .3, .32);
+  for (const [s, v, br, hs] of [[-1, 3.5, 1.16, [.42, .84, 1.24, 1.62]], [1, 5.26, 1.2, [.5, .95, 1.38, 1.74]]]) { const u = s * (r.hb - .24); gestell(r, M, u, v, br, .36, hs, 0xb08a5c, s); r.sperr(u, v - .3, .44); r.sperr(u, v + .3, .44);
     hs.forEach((y, i) => { let x = v - br / 2 + .12; while (x < v + br / 2 - .08) { const a = w(), ra = zw(w, .052, .075), h = zw(w, .16, .25); if (a < .84) { eingemachtes(r, M, u - s * zw(w, .02, .07), x, y, h, ra, F(bunt[Math.floor(w() * 7)], .9), tuch[Math.floor(w() * 5)]); if (w() < .6) eingemachtes(r, M, u + s * .1, x + .05, y, h * 1.05, ra, F(bunt[Math.floor(w() * 7)], .7), tuch[Math.floor(w() * 5)]); } x += ra * 2 + zw(w, .015, .05); } }); }
   // Rechts: offene Säcke, dahinter Kisten mit Äpfeln
   sack(r, M, 1.72, 3.1, .62, .27, 0xc9ab7c, 0, { r: .047, f: 0xb98a4c }); sack(r, M, 1.36, 3.62, .5, .23, 0xb99a6a, 1, { r: .038, f: 0x8c3a22 }); sack(r, M, 1.86, 3.76, .74, .28, 0xd6bd90, 2); r.sperr(1.72, 3.1, .34); r.sperr(1.42, 3.64, .24); r.sperr(1.86, 3.76, .34);
@@ -135,7 +135,7 @@ function kaese(r, M) {
   for (const s of [-1, 1]) { const u = s * (r.hb - .27);
     for (const v of [1.22, 2.66, 4.62, 6.22]) for (const b of [-1, 1]) r.t(brett(.07, b * s > 0 ? 1.95 : 1.86, .07, w), M.holz, 0x6f6a58, u + b * (tiefe / 2 - .035), v); for (const v of [1.22, 2.66, 4.62, 6.22]) for (const y of hs) r.t(brett(tiefe, .05, .04, w), M.holz, 0x5f5a4a, u, v + .05, y - .09);
     for (const y of hs) for (const [va, vb] of [[1.1, 3.6], [3.6, 6.36]]) for (const q of [-1, 1]) r.t(brett(tiefe / 2 - .01, .035, vb - va - .01, w), M.holz, F(0x9a917c, zw(w, .8, 1.15)), u + q * tiefe / 4, (va + vb) / 2, y - .035);
-    for (let v = 1.4; v < 6.3; v += .5) r.sperr(u, v, .24);
+    for (let v = 1.4; v < 6.3; v += .5) r.sperr(u, v, .48); // weit genug weg, dass man ganze Laibe sieht
     hs.forEach((y, i) => { let v = 1.36 + w() * .1; const platz = [.40, .38, .36, .42][i]; while (v < 6.2) { const ra = zw(w, .15, .195), h = zw(w, .09, .14), f = F(rinde[Math.floor(w() * 7)], zw(w, .8, 1.1)), a = w(); v += ra; if (v > 6.22) break;
       if (a < .72) { r.t(rad(ra, h), laib, f, u - s * .02, v, y, w() * 6, 1, { kippz: (w() - .5) * .03 }); if (i < 3 && w() < .42) r.t(rad(ra * .92, h * .9), laib, F(rinde[Math.floor(w() * 7)], .95), u - s * .01, v + .01, y + h, w() * 6); }
       else if (a < .84) for (let k = 0; k < 3; k++) r.t(rad(ra, h * .62, true), laib, f, u + s * .05, v + (k - 1) * h * .8, y + ra * .98, 0, 1, { kipp: PI / 2 - .1 - k * .03 });
@@ -172,7 +172,7 @@ function wein(r, M) {
   r.t(dreh([[.10, 0], [.13, .03], [.15, .13], [.135, .13], [.115, .04], [0, .035]], 12), M.matt, 0x8a6a50, -1.22, 4.3, .01); r.sperr(-1.24, 4.3, .12);
   // Flaschenwand rechts vorn: Fächer, in denen Flaschen liegen
   const v0 = 1.2, v1 = 3.95, u0 = 2.36, fach = (v1 - v0) / 5; for (let i = 0; i <= 5; i++) r.t(brett(.44, 1.49, .05, w), M.holz, F(0x7d5a44, zw(w, .8, 1.1)), u0, v0 + i * fach, 0); for (let j = 0; j <= 4; j++) r.t(brett(.46, .045, v1 - v0 + .06, w), M.holz, F(0x86624a, zw(w, .85, 1.1)), u0 - .005, (v0 + v1) / 2, j * .36);
-  for (let v = 1.4; v < 4; v += .5) r.sperr(2.34, v, .27);
+  for (let v = 1.4; v < 4; v += .5) r.sperr(2.34, v, .45);
   const gl = [0x18301c, 0x2c1a10, 0x3a0f14, 0x20361e, 0x4a2412]; for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const voll = Math.floor(zw(w, 4, 10)), fa = gl[Math.floor(w() * 5)]; let n = 0; for (let z = 0; z < 3; z++) for (let k = 0; k < 5 - z && n < voll; k++, n++) { const v = v0 + i * fach + .085 + z * .044 + k * .09, y = .045 + j * .36 + .038 + z * .076; r.t(flasche(), M.glanz, F(fa, zw(w, .8, 1.5)), u0 + .16 - w() * .03, v, y, 0, 1, { kippz: PI / 2 }); r.t(dreh([[.0165, 0], [.017, .05], [.0, .052]], 5), M.matt, [0x8c1f22, 0xb89038, 0x7a1a20][Math.floor(w() * 3)], u0 + .16 - .25, v, y, 0, 1, { kippz: PI / 2 }); } }
   // Probierfass neben der Tür
   r.stelle('fass', 1.44, 1.46, { hindernis: .4, dreh: .8 }); for (const [u, v, f] of [[1.34, 1.36, 0x2c1a10], [1.56, 1.52, 0x18301c]]) { r.t(flasche(), M.glanz, F(f, 1.5), u, v, .85); r.t(dreh([[.0165, 0], [.017, .05], [0, .052]], 5), M.matt, 0x8c1f22, u, v, 1.1); } for (const [u, v] of [[1.3, 1.58], [1.5, 1.3]]) r.t(dreh([[.03, 0], [.034, .02], [.036, .085], [.030, .085], [.026, .03], [0, .028]], 9), M.matt, 0x9a8a78, u, v, .87);

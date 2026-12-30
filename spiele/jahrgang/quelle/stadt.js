@@ -354,13 +354,23 @@ export class Stadt {
     this.statuen = this.netz(g.geo(), this.altgold);
   }
 
+  // Acht rote Fahnen am Rand, zwischen den alten Denkmälern: seit sie etwas Rotes bekommen haben
+  fahnen(an, sofort) {
+    if (!an || this.rot) { if (sofort && this.rot) this.rot.auf = 1; return; } const p = [], f = [], m = 8; const tri = (a, b, c, art) => { for (const q of [a, b, c]) { p.push(q[0], q[1], q[2]); f.push(art, q[3] || 0, q[4] || 0); } };
+    for (let k = 0; k < 8; k++) { const a = 1.75 + (k + .5) * PI / 4, x = Math.cos(a) * 2.35, z = Math.sin(a) * 2.35, y = Y0 + KANTE - .02, h = .52, r = .008, tx = -Math.sin(a), tz = Math.cos(a);
+      for (let i = 0; i < 5; i++) { const w = i / 5 * 6.2832, v = (i + 1) / 5 * 6.2832, q = (w, yy) => [x + Math.cos(w) * r, y + yy, z + Math.sin(w) * r]; tri(q(w, 0), q(v, h), q(v, 0), 0); tri(q(w, 0), q(w, h), q(v, h), 0); }
+      for (let i = 0; i < m; i++) for (const s of [0, 1]) { const q = (i, o) => { const u = i / m, b = .085 * (1 - .28 * u); return [x + tx * u * .30, y + h - .10 + (o ? b : -b), z + tz * u * .30, u, a]; }; s ? tri(q(i, 0), q(i + 1, 1), q(i, 1), 1) : tri(q(i, 0), q(i + 1, 0), q(i + 1, 1), 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aF', new THREE.Float32BufferAttribute(f, 3)); const u = { ...this.u, uAuf: { value: sofort ? 1 : 0 } };
+    this.rot = this.netz(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: u, vertexShader: `attribute vec3 aF; uniform float uT,uAuf; varying vec3 vP,vF; varying float vW; void main(){ vec3 p=position; float w=sin(uT*5.5-aF.y*7.+aF.z*3.); vec2 aus=vec2(cos(aF.z),sin(aF.z)); if(aF.x>.5){ p.xz+=aus*w*.045*aF.y; p.y-=.05*aF.y*aF.y+.012*w*aF.y; } p.y=mix(${gz(Y0 + KANTE - .05)},p.y,uAuf); vP=p; vF=aF; vW=cos(uT*5.5-aF.y*7.+aF.z*3.)*aF.y; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: `varying vec3 vP,vF; varying float vW; ${LICHT} void main(){ vec3 c=vF.x>.5?vec3(.78,.035,.03)*(.75+.35*vW)*(.55+.45*uHelle)+uL1*.05:vec3(.16,.10,.05)+uL1*.06; gl_FragColor=vec4(dunst(c,vP),1.); }` })); this.rot.auf = sofort ? 1 : 0;
+  }
   ankunft(ort) { this.u.uOrt.value.copy(ort); this.u.uStoss.value = 0; }
   get licht() { return this._licht; }
 
   // Nach welt.tick aufrufen: aus der Nähe nimmt die Stadt den großen Schein der Welt zurück, sonst überstrahlt er alles.
   tick(dt, zeit, kameraY = Y0 + 1.6) {
     const u = this.u, fl = .90 + .10 * Math.sin(zeit * 6.1) * Math.sin(zeit * 3.7 + 1.3) + .05 * Math.sin(zeit * 13.7); if (u.uStoss.value < 5) u.uStoss.value += dt; const st = u.uStoss.value, blitz = st < 4 ? Math.exp(-st * 1.6) * Math.min(1, st * 12) : 0;
-    this.uebergang(dt); this._licht.copy(u.uL1.value).multiplyScalar((.62 + .30 * u.uMenge.value) * fl * (1 + 1.2 * blitz));
+    if (this.rot && this.rot.material.uniforms.uAuf.value < 1) this.rot.material.uniforms.uAuf.value = this.rot.auf = Math.min(1, this.rot.auf + dt * .45); this.uebergang(dt); this._licht.copy(u.uL1.value).multiplyScalar((.62 + .30 * u.uMenge.value) * fl * (1 + 1.2 * blitz));
     const fern = kameraY > -20; this.gr.visible = !fern; if (fern) { this.lampe.intensity = 0; return; }
     u.uT.value = zeit % 4096; u.uHelle.value = (.94 + .06 * fl) * (1 + .7 * blitz); this.lampe.color.copy(u.uL1.value); this.lampe.intensity = (1.6 + 3.4 * u.uMenge.value) * fl * (1 + 1.5 * blitz);
     const k = this.kamera?.position, d = k ? Math.hypot(k.x, k.z, k.y - Y0 - 1) : Math.max(3, kameraY - Y0 - 1); u.uFern.value = Math.max(0, d - 2.1);

@@ -56,7 +56,7 @@ export class Tablett {
   }
   vergolde() { if (this.golden) return; this.golden = true; const g = new THREE.MeshStandardMaterial({ color: 0xf0b95a, metalness: 1, roughness: .33, normalMap: this.halt.children[1].material.normalMap, normalScale: new THREE.Vector2(.12, .12), envMapIntensity: 2.1 }); this.halt.children[1].material = g; const b = g.clone(); b.color.setHex(0xb98744); b.roughness = .5; this.halt.children[0].material = b; }
   groesse(b, h) { // Tablett füllt unten die Mitte, im Hochformat näher und kleiner
-    const a = b / h; this.kamera.aspect = a; const f = a < 1 ? 58 : 46; this.kamera.fov = f; this.kamera.updateProjectionMatrix(); const halb = Math.tan(f * Math.PI / 360); const breite = a < 1 ? 0.90 : Math.min(0.62, 0.40 + 0.20 / a * .8); const d = .335 / (halb * a * breite); this.d = Math.max(a < 1 ? .62 : .66, d); this.basis.set(0, -halb * this.d * (a < 1 ? .66 : h < 480 ? .60 : .80), -this.d); this.neig = a < 1 ? .50 : .34;
+    const a = b / h; this.kamera.aspect = a; const f = a < 1 ? 58 : 46; this.kamera.fov = f; this.kamera.updateProjectionMatrix(); const halb = Math.tan(f * Math.PI / 360); const breite = a < 1 ? 0.90 : Math.min(0.62, 0.40 + 0.20 / a * .8); const d = .335 / (halb * a * breite); this.d = Math.max(a < 1 ? .62 : .66, d); this.basis.set(0, -halb * this.d * (a < 1 ? .66 : h < 480 ? .56 : .74), -this.d); this.neig = a < 1 ? .50 : .34;
   }
   setze(i, id, stumm) { const alt = this.dinge[i]; if (alt?.userData.id === id) return; if (alt) { raeumeWeg(alt); this.dinge[i] = null; } if (id) { const g = baueDing(id); g.position.copy(this.pos[i]); g.userData.auf = stumm ? 1 : 0; this.halt.add(g); this.dinge[i] = g; } }
   verwandle(i) { // kleine Staubwolke an der Stelle

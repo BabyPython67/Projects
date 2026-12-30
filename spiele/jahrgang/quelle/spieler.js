@@ -1,7 +1,7 @@
 // Gehen und Umsehen. Touch: linker Daumen geht, der andere Finger schaut (Blick folgt dem Finger direkt), kurz tippen nimmt oder stellt.
 // Auf der Treppe dreht sich der Blick mit der Wendel, damit ein Daumen für den ganzen Weg reicht.
 import * as THREE from 'three';
-import { bewege, setzeWelt, bodenHoehe } from './geo.js';
+import { bewege, setzeWelt, bodenHoehe, WINKEL, TIEFSTE, WAND } from './geo.js';
 
 const EIN = .72; // so weit schaut man auf der Treppe in den Schacht hinein
 const sanft = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -49,6 +49,8 @@ export class Spieler {
     const s = this.stabBild; if (s) { const d = this.stab && Math.hypot(this.stab.x - this.stab.x0, this.stab.y - this.stab.y0) > 5 ? this.stab : null; s.classList.toggle('an', !!d); if (d) { s.style.transform = `translate(${d.x0}px,${d.y0}px)`; const l = Math.hypot(d.x - d.x0, d.y - d.y0), k = Math.min(1, 52 / (l || 1)); s.firstElementChild.style.transform = `translate(${(d.x - d.x0) * k}px,${(d.y - d.y0) * k}px)`; } }
     return { vor, seit };
   }
+  // Wer auf dem Podest zur Tür schaut, will hinein: 0, dann dreht nichts den Blick weg. Sonst 1.
+  zurTuer() { const o = this.ort; for (let e = 0; e < TIEFSTE; e++) if (Math.abs(o.w - WINKEL[e]) < .8) { const x = Math.cos(WINKEL[e]) * (WAND + .3) - o.x, z = Math.sin(WINKEL[e]) * (WAND + .3) - o.z; return sanft(.3, .62, Math.abs(winkel(Math.atan2(z, x) - this.blick))); } return 1; }
   // Im Flug: Der Daumen lenkt nach links und rechts, nach vorn sinkt man schneller, zurück bremst. Ohne Zutun dreht sich der Blick ruhig zur nächsten Tür.
   schwebe(dt, zuW, neig, eile = 1) {
     const { vor, seit } = this.eingabe(dt); this.ruheBlick += dt; if (this.schau && !this.schau.maus) this.ruheBlick = Math.min(this.ruheBlick, .3);
@@ -66,9 +68,10 @@ export class Spieler {
     if (dx || dz) {
       let gx = dx, gz = dz;
       if (treppe) { // Wer ungefähr der Treppe nach schaut, folgt ihr: der Blick zeigt etwas in den Schacht, der Fuß geht den Bogen.
-        const R = this.runter, diff = winkel(o.w + R * (PI / 2 + EIN) - this.blick), seit2 = sanft(1.15, .45, Math.abs(this.vz) / Math.max(.01, Math.abs(this.vx))), g = sanft(1.4, .8, Math.abs(diff)) * seit2;
+        const R = this.runter, diff = winkel(o.w + R * (PI / 2 + EIN) - this.blick), seit2 = sanft(1.15, .45, Math.abs(this.vz) / Math.max(.01, Math.abs(this.vx))), tuer = this.zurTuer(), aussen = R * diff > 0, g = (aussen ? sanft(2.2, 1.6, Math.abs(diff)) : sanft(1.4, .8, Math.abs(diff))) * seit2 * tuer;
         if (g > 0) { const vz = this.vx < 0 ? -1 : 1, mitte = klemme((3.38 - o.r) * .35, -.3, .3) * vz, richt = Math.atan2(dz, dx), zielr = o.w + R * vz * PI / 2 - R * vz * mitte * vz, w2 = richt + winkel(zielr - richt) * g, l = Math.hypot(dx, dz); gx = Math.cos(w2) * l; gz = Math.sin(w2) * l; }
-        if (this.vx > .5) dreh = klemme(Math.sign(diff) * Math.max(0, Math.abs(diff) - .08) * 1.5, -.85, .85) * g * klemme((this.ruheBlick - .7) / .9, 0, 1); }
+        // Der Blick dreht sich beim Gehen immer in Laufrichtung, auch wer mit der Nase zur Wand losläuft. Früher blieb er dann den ganzen Aufstieg lang schräg stehen.
+        const weit = sanft(.9, 1.7, Math.abs(diff)), eile = .85 + .85 * weit; if (this.vx > .5) dreh = klemme(Math.sign(diff) * Math.max(0, Math.abs(diff) - .08) * 1.5, -eile, eile) * seit2 * tuer * klemme((this.ruheBlick - .7 + .35 * weit) / (.9 - .4 * weit), 0, 1); }
       const n = Math.max(1, Math.ceil(Math.hypot(gx, gz) / 0.08)); let d = 0; for (let i = 0; i < n; i++) d += bewege(o, gx / n, gz / n, this.sperre, this.hindernis); this.trag += d; // Die Wendel trägt den Blick mit
     }
     const tr = this.trag * (1 - Math.exp(-dt * 13)); this.trag -= tr; this.vb += (dreh - this.vb) * (1 - Math.exp(-dt * 4)); this.blick += tr + this.vb * dt;
