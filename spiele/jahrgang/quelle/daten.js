@@ -101,7 +101,7 @@ export const STUFEN = {
   kalkstein:    { n: 'Kalkstein', t: 'Sehr viele Muscheln, sehr geduldig.', m: ['stein','weiss','hart'], d: 5e5, w: { _: 'kalkstein', druck: 'marmor', grund: 'marmor' } },
   marmor:       { n: 'Marmor', t: 'Druck macht nicht alles schlechter.', m: ['stein','weiss','edel','hart'] },
   // Geige
-  geige:        { n: 'Neue Geige', t: 'Quietscht vor Aufregung.', m: ['holz','klingt'], d: 40, w: { _: 'altgeige', kuehl: 'meistergeige' } },
+  geige:        { n: 'Geige', t: 'Quietscht vor Aufregung.', m: ['holz','klingt'], d: 40, w: { _: 'altgeige', kuehl: 'meistergeige' } },
   altgeige:     { n: 'Verstimmte Geige', t: 'Auf der Treppe hat sie sich verzogen.', m: ['holz','braun'], d: 300, w: { _: 'morschholz' } },
   meistergeige: { n: 'Meistergeige', t: 'Kühl gelagert. Ein Ton, und alle sind still.', m: ['holz','klingt','edel'], d: 350, w: { _: 'morschholz' } },
   // Brief
@@ -131,7 +131,7 @@ export const STUFEN = {
   salz:         { n: 'Salz', t: 'Altert nicht. Ändert aber, was daneben steht.', m: ['salz','salzig','weiss','stein'] },
   honig:        { n: 'Honig', t: 'Verdirbt nie. In alten Gräbern fand man welchen, noch essbar.', m: ['suess','essbar','golden','klebt'], d: 5000, w: { _: 'zuckerhonig' } },
   zuckerhonig:  { n: 'Kandierter Honig', t: 'Fest geworden und trotzdem süß.', m: ['suess','hart','golden','essbar'], d: 2e5, w: { _: 'staub' } },
-  zwiebel:      { n: 'Schneeglöckchen-Zwiebel', t: 'Schläft. Weiß aber, wie Frühling geht.', m: ['lebt','samen','braun','frisch'], d: 0.8, w: { _: 'taubzwiebel', erde: 'schneeglocke', grund: 'schneeglocke' } },
+  zwiebel:      { n: 'Blumenzwiebel', t: 'Schläft. Weiß aber, wie Frühling geht.', m: ['lebt','samen','braun','frisch'], d: 0.8, w: { _: 'taubzwiebel', erde: 'schneeglocke', grund: 'schneeglocke' } },
   taubzwiebel:  { n: 'Vertrocknete Zwiebel', t: 'Hat den Frühling verpasst.', m: ['leicht','braun'], d: 40, w: { _: 'staub' } },
   schneeglocke: { n: 'Schneeglöckchen', t: 'Weiß, leise und vollkommen neu.', m: ['lebt','weiss','pflanze','bluete'], d: 60, w: { _: 'staub', grund: 'blumenmeer' } },
   blumenmeer:   { n: 'Blumenmeer', t: 'Aus einer wurden alle.', m: ['lebt','weiss','pflanze','bluete'] },

@@ -1,5 +1,5 @@
 // Das Volk am Grund: Jede Gabe von oben begründet ein neues Zeitalter. Reine Regeln und Texte, ohne Browser.
-import { STUFEN, MERKMALE } from './daten.js';
+import { STUFEN, MERKMALE, rohStufe } from './daten.js';
 import { WUENSCHE, passt, zufall } from './wuensche.js';
 import { rateBei } from './geo.js';
 import { reife, erreichbar, belohne, neueWuensche } from './regeln.js';
@@ -144,47 +144,94 @@ const FOLGEN = [
   ['stinkt', 'stinkt', 'Man hatte sich gerade an den ersten Geruch gewöhnt.'],
   ['klingt', 'klingt', 'Das alte Instrument bekam Gesellschaft. Sie einigten sich auf einen Ton.'],
   ['edel', 'staub', 'Nach all der Pracht war man ehrlich gesagt erleichtert.'],
+  // Ab hier nur anhängen: Spielstände merken sich die Nummer. Gesucht wird von hinten, #kennung meint genau dieses Ding.
+  ['hart', 'hart', 'Man schlug das Neue gegen das Alte. Gewonnen hat keiner, aber der Klang gefiel.'],
+  ['edel', 'edel', 'Zwei Schätze, ein Sockel. Man baute einen zweiten Sockel.'],
+  ['stein', 'staub', 'Man hielt es für die Reste des alten Denkmals und sah vorsichtshalber nach. Es stand noch.'],
+  ['staub', 'stein', 'Man fegte einen Platz frei und stellte es in die Mitte. Der Besen kam ins Museum.'],
+  ['stein', 'essbar', 'Endlich etwas, an dem man sich nicht die Zähne ausbeißt.'],
+  ['stein', 'trinkbar', 'Man meißelte zuerst Becher. Es war der fleißigste Tag der Geschichte.'],
+  ['essbar', 'trinkbar', 'Zu essen hatte man. Nun stieß man darauf an.'],
+  ['trinkbar', 'essbar', 'Zu trinken gab es schon. Jemand schlug vor, Stühle zu erfinden.'],
+  ['stein', 'lebt', 'Zwischen all den Steinen lebte plötzlich etwas. Man flüsterte tagelang.'],
+  ['lebt', 'stein', 'Das Lebendige vom letzten Mal setzte sich darauf und blieb.'],
+  ['stein', 'metall', 'Stein hatte man genug. Nun ließ er sich endlich bearbeiten.'],
+  ['stein', 'leuchtet', 'Man sah zum ersten Mal, wie die Statuen nachts gucken, und drehte sie um.'],
+  ['stein', 'papier', 'Briefbeschwerer hatte man schon viele. Nun kam endlich der Brief.'],
+  ['papier', 'stein', 'Der alte Brief flog immer weg. Nun liegt ein Stein darauf.'],
+  ['stinkt', 'bluete', 'Nach dem Geruch vom letzten Mal war man besonders dankbar.'],
+  ['weiss', 'rot', 'Auf dem Weiß sieht man das Rot erst richtig. So entstand die erste Fahne.'],
+  ['rot', 'gruen', 'Zum Rot kam das Grün. Man erfand die Ampel, lange vor der Straße.'],
+  ['gruen', 'rot', 'Zum Grün kam das Rot. Man erfand die Ampel, lange vor der Straße.'],
+  ['#kohle', '#graphit', 'Aus dem Ruß wurde Schrift. Der erste Satz lautete: Bitte lüften.'],
+  ['#graphit', '#kohle', 'Schreiben konnte man schon. Nun schrieb man Fahrpläne.'],
+  ['#kohle', '#diamant', 'Derselbe Stoff wie die Kohle, sagten die Gelehrten. Die Heizer lachten bis zum Abend.'],
+  ['#kohle', '#bernstein', 'Nach all dem Rauch sah man die Sonne wieder. Sie war kleiner und stand auf dem Markt.'],
+  ['#bernstein', '#kohle', 'Beides brennt, stellte man fest. Beim Goldenen hat man es nur einmal versucht.'],
+  ['#ocker', '#graphit', 'Erst die Bilder, dann die Buchstaben. Die Bilder waren ehrlicher.'],
+  ['#staub', '#ocker', 'Man mischte das Rot in den Staub. Seitdem haben die Wege Farbe.'],
+  ['#staub', '#steinhut', 'Der Hut kam gerade recht. Es rieselte noch immer.'],
+  ['#marmor', '#steinhut', 'Endlich ein Hut für die größte Statue. Sie trägt ihn schief.'],
+  ['#steinhut', '#marmor', 'Wer die Krone trug, bekam nun ein Denkmal. Es sieht ihm nicht ähnlich.'],
+  ['#steinhut', '#fossilei', 'Der Gekrönte sollte sagen, was daraus schlüpft. Er bat um Bedenkzeit.'],
+  ['#blutstein', '#steinhut', 'Man setzte den roten Stein in die Krone. Jetzt sieht sie nach etwas aus.'],
+  ['#blutstein', '#diamant', 'Zum roten Schmuck kam der klare. Kurz darauf kamen die Elstern.'],
+  ['#steinei', '#fossilei', 'Nun hatte man zwei. Das kleine galt fortan als Frühstück.'],
+  ['#fossilei', '#steinei', 'Man hielt es für das Kleine vom Großen und stellte beide zusammen.'],
+  ['#steinei', '#kalkstein', 'Man baute dem Ei ein Haus. Es ist bis heute das ruhigste der Straße.'],
+  ['#steinkaese', '#steinei', 'Zum Käse das Ei. Man deckte den Tisch und wartete höflich, bis es weich wird.'],
+  ['#steinkaese', '#salz', 'Man salzte den alten Käse. Er blieb aus Stein, aber man hatte es versucht.'],
+  ['#weinstein', '#salz', 'Man streute es an den Rand der Gläser. Das Fest ging weiter.'],
+  ['#salz', '#weinstein', 'Haltbar war schon alles. Nun hielten auch die Feste länger.'],
+  ['#kalkstein', '#marmor', 'Man baute dieselbe Treppe noch einmal, nur in schön. Die alte benutzt man heimlich weiter.'],
+  ['#marmor', '#kalkstein', 'Nach den Statuen baute man endlich Häuser. Die Statuen fanden es übertrieben.'],
+  ['#farnstein', '#steinholz', 'Zum Farn kam der Baum. Sonntags ging man jetzt in den Wald, auch wenn er schwieg.'],
+  ['#steinholz', '#farnstein', 'Zum Baum kam der Farn. Fertig war der Wald, und keiner musste gießen.'],
+  ['#malachit', '#blumenmeer', 'Der Garten aus Stein bekam Besuch von einem echten. Sie verstehen sich.'],
 ];
-export function folge(vorher, jetzt) {
-  const a = STUFEN[vorher], b = STUFEN[jetzt]; if (!a || !b) return -1; if (vorher === jetzt) return 0;
-  return FOLGEN.findIndex(([x, y], i) => i > 0 && a.m.includes(x) && b.m.includes(y));
+const trifftFolge = (x, k) => x[0] === '#' ? x.slice(1) === k : STUFEN[k].m.includes(x);
+export function folge(vorher, jetzt, schon = []) { // schon: was die Chronik erst kürzlich erzählt hat, kommt nicht gleich wieder
+  if (!STUFEN[vorher] || !STUFEN[jetzt]) return -1; if (vorher === jetzt) return 0;
+  for (let i = FOLGEN.length - 1; i > 0; i--) { const [x, y] = FOLGEN[i]; if (trifftFolge(x, vorher) && trifftFolge(y, jetzt) && !schon.some(q => q > 0 && (q === i || WIE[q] === WIE[i]))) return i; } return -1;
 }
+// Dieselbe Geschichte von zwei Seiten zählt als eine
+const WIE = FOLGEN.map(([x, y]) => [x, y].sort().join('+'));
 export const folgeSatz = i => FOLGEN[i]?.[2] || '';
 
 // Bitten von unten: was fehlt, welche Merkmale helfen, ab welchem Wohlstand
 const BITTEN = [
-  [0, ['brennt'], 'Uns ist kalt. Habt ihr dort oben etwas, das brennt?'],
-  [0, ['farbe'], 'Alles hier ist grau. Wir hätten gern etwas, das färbt.'],
-  [0, ['golden'], 'Unsere Königin heiratet und hat nichts Goldenes anzuziehen.'],
-  [0, ['durchsichtig'], 'Wir haben Wände erfunden. Jetzt sehen wir nichts mehr. Gibt es etwas Durchsichtiges?'],
-  [0, ['salzig'], 'Die Suppe schmeckt nach nichts. Etwas Salziges, bitte.'],
-  [0, ['weich'], 'Wir schlafen auf Stein. Habt ihr etwas Weiches?'],
-  [0, ['gruen'], 'Jemand hat geträumt, es gäbe etwas Grünes. Stimmt das?'],
-  [0, ['rot'], 'Wir haben eine Fahne, aber keine Farbe dafür. Etwas Rotes!'],
-  [0, ['leicht'], 'Wir möchten fliegen. Womit fängt man an? Mit etwas Leichtem?'],
-  [0, ['glitzert'], 'Der Nachtwächter langweilt sich. Etwas, das glitzert, würde helfen.'],
-  [0, ['erdig'], 'Wir möchten etwas pflanzen und haben nur Fels. Etwas Erdiges, bitte.'],
-  [1, ['stein', 'weiss'], 'Unsere Brücke soll weiß werden, damit man sie im Dunkeln findet. Ein weißer Stein?'],
-  [1, ['schwarz'], 'Es ist hier immer hell. Wir möchten wissen, was schwarz ist.'],
-  [1, ['holz'], 'Die Alten erzählen von einem Baum. Können wir ein Stück davon sehen?'],
-  [1, ['stein', 'edel'], 'Wir bauen ein Rathaus. Der Grundstein darf ruhig etwas hermachen.'],
-  [2, ['pflanze'], 'Was ist ein Blatt? Es kommt in all unseren Liedern vor.'],
-  [2, ['stoff'], 'Unser König ist kahl und friert. Etwas zum Anziehen, für den Kopf.'],
-  [2, ['golden', 'edel'], 'Die Königin feiert Jubiläum. Diesmal bitte etwas Goldenes, das bleibt und kostbar ist.'],
-  [2, ['rot', 'glitzert'], 'Wir brauchen ein Herz für unsere große Uhr. Rot, und es muss glitzern.'],
-  [2, ['schwarz', 'weich'], 'Wir haben das Schreiben erfunden und keinen Stift. Schwarz und weich wäre gut.'],
-  [3, ['gruen', 'edel'], 'Der Park braucht einen Mittelpunkt, der nicht welkt. Grün und kostbar.'],
-  [3, ['durchsichtig', 'hart', 'glitzert'], 'Die Sternwarte braucht eine Linse. Hart, durchsichtig, und funkeln muss sie auch.'],
-  [3, ['stein', 'pflanze'], 'Schickt uns ein Blatt, das nicht verwelkt. Eins aus Stein vielleicht?'],
-  [3, ['lebt'], 'Ist dort oben noch jemand? Schickt uns etwas, das lebt.'],
-  [3, ['klingt'], 'Wir haben die Stille satt. Etwas, das klingt, bitte.'],
-  [3, ['stinkt'], 'Bei uns riecht nichts. Ist das normal? Wir hätten gern einen Vergleich.'],
-  [3, ['suess'], 'Die Kinder haben ein Wort gefunden, das keiner mehr kennt: süß.'],
-  [4, ['leuchtet', 'lebt'], 'Unsere Lampen sind so tot. Gibt es Licht, das lebt?'],
-  [4, ['trinkbar', 'edel'], 'Wir haben uns vertragen, alle, zum ersten Mal. Womit stößt man da an?'],
-  [4, ['papier'], 'Schreibt ihr uns auch einmal etwas? Irgendetwas aus Papier.'],
-  [4, ['essbar', 'stinkt'], 'Wir haben Mut geübt. Schickt etwas, das stinkt und das man trotzdem essen kann.'],
-  [4, ['haarig', 'lebt'], 'Wir hätten gern ein Haustier. Es soll haarig sein.'],
+  [0, ['brennt'], 'Uns ist kalt. Habt ihr dort oben etwas, das brennt?', 'Es brennt! Wir sitzen alle drumherum und reden durcheinander.'],
+  [0, ['farbe'], 'Alles hier ist grau. Wir hätten gern etwas, das färbt.', 'Wir haben alles angemalt. Auch Dinge, die sich bewegen.'],
+  [0, ['golden'], 'Unsere Königin heiratet und hat nichts Goldenes anzuziehen.', 'Sie hat geglänzt. Der Bräutigam hat vor Rührung fast vergessen, Ja zu sagen.'],
+  [0, ['durchsichtig'], 'Wir haben Wände erfunden. Jetzt sehen wir nichts mehr. Gibt es etwas Durchsichtiges?', 'Jetzt haben wir Fenster. Und Vorhänge, wegen der Nachbarn.'],
+  [0, ['salzig'], 'Die Suppe schmeckt nach nichts. Etwas Salziges, bitte.', 'Die Suppe schmeckt! Es gab eine zweite. Und eine dritte.'],
+  [0, ['weich'], 'Wir schlafen auf Stein. Habt ihr etwas Weiches?', 'Wir haben verschlafen. Alle. Ein ganzes Jahrhundert.'],
+  [0, ['gruen'], 'Jemand hat geträumt, es gäbe etwas Grünes. Stimmt das?', 'Es stimmt! Wer davon geträumt hat, ist jetzt im Bürgermeisteramt.'],
+  [0, ['rot'], 'Wir haben eine Fahne, aber keine Farbe dafür. Etwas Rotes!', 'Die Fahne ist rot! Wir haben gleich acht davon gemacht. Schaut hin!'],
+  [0, ['leicht'], 'Wir möchten fliegen. Womit fängt man an? Mit etwas Leichtem?', 'Wir sind geflogen. Kurz. Aber geflogen.'],
+  [0, ['glitzert'], 'Der Nachtwächter langweilt sich. Etwas, das glitzert, würde helfen.', 'Der Nachtwächter zählt jetzt das Funkeln. Er ist bei vier Millionen.'],
+  [0, ['erdig'], 'Wir möchten etwas pflanzen und haben nur Fels. Etwas Erdiges, bitte.', 'Es wächst etwas. Wir wissen nicht, was. Wir gießen es trotzdem.'],
+  [1, ['stein', 'weiss'], 'Unsere Brücke soll weiß werden, damit man sie im Dunkeln findet. Ein weißer Stein?', 'Man findet die Brücke jetzt im Dunkeln. Vorher fand man sie auch, aber mit dem Knie.'],
+  [1, ['schwarz'], 'Es ist hier immer hell. Wir möchten wissen, was schwarz ist.', 'So sieht das also aus. Wir haben uns gleich ein Stück Nacht daraus gebaut.'],
+  [1, ['holz'], 'Die Alten erzählen von einem Baum. Können wir ein Stück davon sehen?', 'Die Alten haben daran gerochen und geweint. Dann wollten alle daran riechen.'],
+  [1, ['stein', 'edel'], 'Wir bauen ein Rathaus. Der Grundstein darf ruhig etwas hermachen.', 'Das Rathaus steht. Niemand will hinein, alle wollen davorstehen.'],
+  [2, ['pflanze'], 'Was ist ein Blatt? Es kommt in all unseren Liedern vor.', 'Das ist ein Blatt! Wir mussten alle Lieder umschreiben. Es stand überall falsch drin.'],
+  [2, ['stoff'], 'Unser König ist kahl und friert. Etwas zum Anziehen, für den Kopf.', 'Der König trägt es sogar beim Baden.'],
+  [2, ['golden', 'edel'], 'Die Königin feiert Jubiläum. Diesmal bitte etwas Goldenes, das bleibt und kostbar ist.', 'Die Königin hat es angefasst und nichts gesagt. Das kommt sonst nie vor.'],
+  [2, ['rot', 'glitzert'], 'Wir brauchen ein Herz für unsere große Uhr. Rot, und es muss glitzern.', 'Die Uhr schlägt. Sie klingt ein wenig verliebt.'],
+  [2, ['schwarz', 'weich'], 'Wir haben das Schreiben erfunden und keinen Stift. Schwarz und weich wäre gut.', 'Das hier ist der erste Satz, den wir je geschrieben haben. Gefällt er euch?'],
+  [3, ['gruen', 'edel'], 'Der Park braucht einen Mittelpunkt, der nicht welkt. Grün und kostbar.', 'Er steht mitten im Park. Dort treffen sich die Verliebten und die Zerstrittenen.'],
+  [3, ['durchsichtig', 'hart', 'glitzert'], 'Die Sternwarte braucht eine Linse. Hart, durchsichtig, und funkeln muss sie auch.', 'Wir haben hinaufgeschaut. Ihr habt ja eine Kerze!'],
+  [3, ['stein', 'pflanze'], 'Schickt uns ein Blatt, das nicht verwelkt. Eins aus Stein vielleicht?', 'Es verwelkt wirklich nicht. Wir haben zweitausend Jahre lang nachgesehen.'],
+  [3, ['lebt'], 'Ist dort oben noch jemand? Schickt uns etwas, das lebt.', 'Es lebt! Wir sind nicht allein. Wir haben sofort aufgeräumt.'],
+  [3, ['klingt'], 'Wir haben die Stille satt. Etwas, das klingt, bitte.', 'Jetzt summen alle. Auch die, die es nicht können.'],
+  [3, ['stinkt'], 'Bei uns riecht nichts. Ist das normal? Wir hätten gern einen Vergleich.', 'Danke. Jetzt wissen wir, wie schön es vorher war.'],
+  [3, ['suess'], 'Die Kinder haben ein Wort gefunden, das keiner mehr kennt: süß.', 'Das ist es also! Die Kinder haben uns das Wort erklärt.'],
+  [4, ['leuchtet', 'lebt'], 'Unsere Lampen sind so tot. Gibt es Licht, das lebt?', 'Wir haben jetzt Lampen, die man streicheln kann.'],
+  [4, ['trinkbar', 'edel'], 'Wir haben uns vertragen, alle, zum ersten Mal. Womit stößt man da an?', 'Wir haben angestoßen. Das Geräusch war fast das Beste daran.'],
+  [4, ['papier'], 'Schreibt ihr uns auch einmal etwas? Irgendetwas aus Papier.', 'Wir haben es allen vorgelesen. Auch die leeren Stellen.'],
+  [4, ['essbar', 'stinkt'], 'Wir haben Mut geübt. Schickt etwas, das stinkt und das man trotzdem essen kann.', 'Drei waren mutig. Nach ihnen sind jetzt Straßen benannt.'],
+  [4, ['haarig', 'lebt'], 'Wir hätten gern ein Haustier. Es soll haarig sein.', 'Es heißt Wolke und schläft auf dem Rathaus.'],
 ];
 export const ANDENKEN = [null,
   { id: 'uhr', n: 'Winzige Sanduhr', t: 'Auf jedem Etikett steht jetzt, wie viele Sekunden noch bleiben.' },
@@ -213,16 +260,22 @@ export function neueBitte(stand) {
   const v = stand.volk, da = [...ankommend(stand)]; const letzte = v.zeitalter.filter(z => z.s).slice(-1)[0]; const geht = BITTEN.map((b, i) => ({ b, i })).filter(({ b, i }) => b[0] <= v.stufe && !(v.alt || []).includes(i) && da.some(s => (s !== 'staub' || da.length < 5) && b[1].every(m => STUFEN[s].m.includes(m))) && !(letzte && b[1].every(m => STUFEN[letzte.s]?.m.includes(m))));
   if (!geht.length) { if (v.alt?.length) { v.alt = []; return neueBitte(stand); } return null; }
   const r = zufall(stand.saat + '/unten/' + v.nr); const hoch = geht.filter(x => x.b[0] >= Math.min(4, v.stufe) - 1); const { b, i } = (hoch.length ? hoch : geht)[Math.floor(r() * (hoch.length || geht.length))];
-  v.alt = [...(v.alt || []), i].slice(-10); return { id: 'unten-' + ++v.nr, von: 'unten', unten: true, text: b[2], p: { m: b[1] }, tipp: rat(stand, b[1], da) };
+  v.alt = [...(v.alt || []), i].slice(-10); return { id: 'unten-' + ++v.nr, von: 'unten', unten: true, text: b[2], p: { m: b[1] }, danke: b[3], tipp: rat(stand, b[1], da) };
 }
-function rat(stand, m, da) { const gut = da.filter(s => m.every(x => STUFEN[s].m.includes(x)) && stand.buch[s]); return 'Stell dich auf die Treppe, tippe ein Ding auf dem Tablett an und wirf es in den Schacht. Im Fallen altert es rasend schnell.' + (gut.length ? ` Im Kellerbuch steht schon etwas, das passt: ${STUFEN[gut[0]].n}.` : ' Was dabei zu Staub wird und was nicht, musst du ausprobieren.'); }
+function rat(stand, m, da) {
+  const passend = s => m.every(x => STUFEN[s].m.includes(x)), wird = (s, roh, a = 0) => sturz({ s, roh, a, st: 0 }, 0).ding.s; const wie = stand.volk.nr < 2 ? 'Wirf ein Ding von der Treppe in den Schacht. Im Fallen altert es rasend schnell. ' : '';
+  const roh = stand.roh.find(r => passend(wird(rohStufe(r), r))); if (roh) return wie + `Versuch es mit ${STUFEN[rohStufe(roh)].n}, frisch aus dem Regal und von ganz oben.`;
+  const halb = [...erreichbar(stand)].sort((a, b) => a[1].a - b[1].a).find(([s, i]) => i.a > 0 && s !== 'staub' && passend(wird(s, i.roh, i.a))); if (halb) return wie + `Frisch aus dem Regal wird das nichts. Lass erst ${STUFEN[halb[0]].n} daraus werden${stand.buch[halb[0]] ? '' : `, am Anfang steht ${STUFEN[rohStufe(halb[1].roh)].n}`}, und wirf es dann.`;
+  const gut = da.filter(passend); return wie + (gut.length ? `Im Glas altert nichts. Trag ${STUFEN[gut[0]].n} so bis zum Grund.` : 'Das kann dauern. Vielleicht braucht es erst einen tieferen Keller.');
+}
 
 // Eine Gabe kommt am Grund an.
 export function gib(stand, ding) {
   const v = stand.volk, er = [], w = v.wunsch; const letzte = v.zeitalter.filter(z => z.s).slice(-1)[0]; const bitte = !!w && passt(w, ding), erste = !letzte, neu = !v.gaben[ding.s];
-  v.gaben[ding.s] = (v.gaben[ding.s] || 0) + 1; v.zahl++; const e = { s: ding.s, j: v.jahre, f: letzte ? folge(letzte.s, ding.s) : -1 }; if (bitte) e.w = 1; if (ding.s === 'staub') e.r = ding.roh; v.zeitalter.push(e); if (v.zeitalter.length > 120) v.zeitalter.shift(); v.stil = zeitVon(e)[0];
+  v.gaben[ding.s] = (v.gaben[ding.s] || 0) + 1; v.zahl++; const e = { s: ding.s, j: v.jahre, f: letzte ? folge(letzte.s, ding.s, v.zeitalter.slice(-24).map(z => z.f)) : -1 }; if (bitte) { e.w = 1; if (w.p.m?.join() === 'rot') v.rot = 1; } if (ding.s === 'staub') e.r = ding.roh; v.zeitalter.push(e); if (v.zeitalter.length > 120) v.zeitalter.shift(); v.stil = zeitVon(e)[0];
   if (bitte) { stand.aktiv = stand.aktiv.filter(x => x !== w.id); stand.neu = stand.neu.filter(x => x !== w.id); v.wunsch = null; v.erfuellt = (v.erfuellt || 0) + 1; }
   let fest = null; for (const id of [...stand.aktiv]) { const f = WUENSCHE.find(w => w.unten && w.id === id); if (f && passt(f, ding)) { stand.aktiv = stand.aktiv.filter(x => x !== id); stand.neu = stand.neu.filter(x => x !== id); stand.erledigt.push(id); belohne(stand, f.lohn, er); if (f.lohn?.ende) stand.ende = true; neueWuensche(stand, er); fest = f; } }
+  if (fest?.lohn?.ende) e.f = -1; // Das letzte Zeitalter steht für sich
   if (bitte || erste || fest) { if (v.stufe < 7) { v.stufe++; const a = ANDENKEN[v.stufe]; if (a && !v.andenken.includes(a.id)) { v.andenken.push(a.id); er.push({ art: 'lohn', was: 'andenken', id: a.id }); } } }
   bitteNach(stand);
   return { eintrag: e, zeit: zeitVon(e), folge: folgeSatz(e.f), bitte: bitte ? w : null, neu, erste, fest, er };
@@ -234,8 +287,8 @@ export const DANKE_UNTEN = ['Genau das! Woher wusstet ihr das?', 'Es kam an! Wir
 
 // Nach einer längeren Pause: Unten ist inzwischen sehr viel geschehen. Dazu ein kleines Fundstück.
 export function warteten(stand, ms) {
-  const v = stand.volk; if (!v.zahl || ms < 3 * 3600e3) return null; const jahre = ms / 1000 * VOLKSRATE; v.jahre += jahre; const r = zufall(stand.saat + '/pause/' + Math.round(ms) + v.zahl); const i = Math.floor(r() * WARTEZEIT.length); v.zeitalter.push({ warte: i, j: v.jahre - jahre }); if (v.zeitalter.length > 120) v.zeitalter.shift();
-  const frei = [0, 1, 2, 3, 4].map(k => '0.' + k).find(k => !stand.plaetze[k]); let fund = null; if (frei) { const alle = [...erreichbar(stand)].filter(([s]) => s !== 'staub'); const [s, inf] = alle[Math.floor(r() * alle.length)]; fund = { s, roh: inf.roh, a: inf.a, st: 0 }; stand.plaetze[frei] = fund; }
+  const v = stand.volk; if (!v.zahl || !(ms > 0)) return null; const jahre = ms / 1000 * VOLKSRATE; v.jahre += jahre; if (ms < 3600e3) return null; const r = zufall(stand.saat + '/pause/' + Math.round(ms) + v.zahl); const i = Math.floor(r() * WARTEZEIT.length); v.zeitalter.push({ warte: i, j: v.jahre - jahre }); if (v.zeitalter.length > 120) v.zeitalter.shift();
+  const frei = [0, 1, 2, 3, 4].map(k => '0.' + k).find(k => !stand.plaetze[k]); let fund = null; if (frei) { const da = [...erreichbar(stand)].filter(([s, i]) => s !== 'staub' && i.a > 0), fremd = da.filter(([s]) => !WUENSCHE.some(w => w.p.s?.includes(s) && !stand.erledigt.includes(w.id))), neu = fremd.filter(([s]) => !stand.buch[s]), alle = neu.length ? neu : fremd.length ? fremd : da; const [s, inf] = alle[Math.floor(r() * alle.length)]; /* am liebsten etwas, das im Kellerbuch noch fehlt */ fund = { s, roh: inf.roh, a: inf.a, st: 0 }; stand.plaetze[frei] = fund; }
   return { jahre, zeit: WARTEZEIT[i], fund, platz: frei };
 }
 export const merkmalText = m => MERKMALE[m];

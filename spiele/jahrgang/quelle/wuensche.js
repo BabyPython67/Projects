@@ -12,11 +12,11 @@ export const LEUTE = {
 export const WUENSCHE = [
   { id: 'kaese', von: 'olm', nach: [], text: 'Sie sind also neu im Keller. Oben steht Milch, und ich hätte gern Käse. Gehen Sie einfach ein Stück hinunter, der Rest passiert von selbst.',
     p: { m: ['kaese', 'essbar'] }, tipp: 'Nimm die Milch aufs Tablett und geh die Treppe hinunter. Unten vergeht die Zeit schneller. Kehr um, sobald es Käse ist.',
-    danke: 'Na bitte. Mein Vorgänger hat dafür zwei Jahre gebraucht.', lohn: { roh: ['saft'], buch: true } },
+    danke: 'Na bitte. Ihr Vorgänger hat dafür zwei Jahre gebraucht, und dann war er weg. Seinen Schirm hat er dagelassen. Nehmen Sie ihn, da unten zieht es.', lohn: { schirm: true, roh: ['saft'] } },
   { id: 'wein', von: 'zwirn', nach: ['kaese'], text: 'Heute Abend kommt Besuch. Wein, bitte. Kein Saft, aber auch noch kein Essig. Dazwischen liegt, wie immer im Leben, der richtige Moment.',
     p: { m: ['wein'] }, tipp: 'Traubensaft wird unterwegs zu Most und dann zu Wein. Auch auf dem Rückweg reift er weiter.', danke: 'Der Besuch kam nicht. Der Wein war trotzdem gut.', lohn: { roh: ['kartoffel'] } },
   { id: 'haarig', von: 'kinder', nach: ['wein'], text: 'Wir brauchen eine Kartoffel mit Haaren. Für eine Mutprobe. Bitte nicht nachfragen!!',
-    p: { s: ['keimkartoffel'] }, tipp: 'Bleib weit oben. Bei Kartoffeln geht es um Wochen, nicht um Jahre.', danke: 'JON HAT SIE ANGEFASST', lohn: { roh: ['ei'], schluessel: 3 } },
+    p: { s: ['keimkartoffel'] }, tipp: 'Bleib weit oben. Bei Kartoffeln geht es um Wochen, nicht um Jahre.', danke: 'JON HAT SIE ANGEFASST', lohn: { schluessel: 3, seilzug: true, roh: ['ei'] } },
   { id: 'blau', von: 'olm', nach: ['haarig'], text: 'Käse kann jeder. Ich möchte welchen mit blauen Adern. Der Schimmel dafür wohnt im Käsekeller, zweite Tür. Man muss ihm den Käse schon hinstellen.',
     p: { s: ['blaukaese'] }, tipp: 'Es zählt, wo ein Ding steht, wenn es sich verwandelt. Bring Frischkäse in den Käsekeller und warte dort.', danke: 'Herrlich. Das ganze Treppenhaus beschwert sich.', lohn: { roh: ['rhabarber_roh', 'salz'] } },
   { id: 'stinker', von: 'kinder', nach: ['haarig'], text: 'Wir haben gewettet, wer das Schlimmste mitbringt. Es muss STINKEN.',
@@ -34,7 +34,7 @@ export const WUENSCHE = [
   { id: 'licht', von: 'olm', nach: ['baum'], text: 'Im Flur ist es dunkel, und eine Kerze ist mir zu gefährlich. Gibt es Licht, das nicht brennt?',
     p: { m: ['leuchtet'] }, tipp: 'Altes Holz, ein alter Hut, ein Ei oder ein Falter: In der Erde des Wurzelkellers fängt manches an zu leuchten.', danke: 'Grün steht dem Treppenhaus.', lohn: { roh: ['brief'], schluessel: 6 } },
   { id: 'geige', von: 'zwirn', nach: ['jahrgang'], text: 'Früher habe ich gespielt. Neue Geigen schreien mich an. Eine alte, in Ruhe gereifte, die würde mich vielleicht wieder nehmen.',
-    p: { s: ['meistergeige'] }, tipp: 'Wie der Wein: Im Weinkeller muss sie stehen, wenn sie sich verwandelt.', danke: 'Sie werden mich hören. Entschuldigen Sie die falschen Töne.', lohn: { seilzug: true } },
+    p: { s: ['meistergeige'] }, tipp: 'Wie der Wein: Im Weinkeller muss sie stehen, wenn sie sich verwandelt.', danke: 'Sie werden mich hören. Entschuldigen Sie die falschen Töne. Zum Dank etwas Taktgefühl, davon habe ich noch übrig.', lohn: { takt: true } },
   { id: 'suess', von: 'kinder', nach: ['baum'], text: 'Quizfrage: Etwas Süßes, das älter ist als die Pyramiden UND das man noch essen kann. Pia sagt, das gibt es nicht.',
     p: { m: ['suess', 'essbar'], min: 4600 }, tipp: 'Fast alles verdirbt. Eine Sache aus deinem Regal nicht.', danke: 'Pia schuldet mir jetzt drei Wochen Müll. Jon', lohn: { roh: ['kupfer'] } },
   { id: 'brief', von: 'zwirn', nach: ['licht'], text: 'Diesen Brief habe ich vor langer Zeit geschrieben und nie abgeschickt. Lassen Sie ihn alt werden. Vielleicht traut er sich dann mehr als ich.',
@@ -49,15 +49,19 @@ export const WUENSCHE = [
 
 // Bitten vom Grund, die zur Geschichte gehören. unten: Sie kommen nicht in den Aufzug, sondern in den Schacht.
 WUENSCHE.push(
-  { id: 'regen', von: 'unten', unten: true, nach: ['haarig'], text: 'He, ihr da oben! Manchmal fällt etwas herunter, dann bauen wir eine Stadt daraus. Es ist lange nichts gefallen. Bitte irgendetwas. Wir sind nicht wählerisch.',
+  { id: 'regen', von: 'unten', unten: true, post: true, nach: ['kaese'], text: 'He, ihr da oben! Manchmal fällt etwas herunter, dann bauen wir eine Stadt daraus. Es ist lange nichts gefallen. Bitte irgendetwas. Wir sind nicht wählerisch.',
     p: {}, tipp: 'Stell dich auf die Treppe, tippe ein Ding auf dem Tablett an und wirf es in den Schacht. Schau ihm nach.', danke: 'Es fiel etwas vom Himmel! Wir haben sofort alles umgebaut.' },
   { id: 'neu', von: 'unten', unten: true, nach: ['ring', 'falter'], text: 'Ihr habt uns so viel geschenkt, und alles war schon alt, wenn es ankam. Gibt es bei euch etwas, das hier erst anfängt?',
     p: { s: ['zwiebel', 'schneeglocke', 'blumenmeer'] }, tipp: 'Die Zwiebel aus dem Regal will wachsen, aber nicht unterwegs. In der Salzkristall-Dose kommt sie schlafend bis zum Grund. Werfen darfst du sie nicht.', danke: 'Es hat geblüht. Hier. Bei uns.', lohn: { ende: true } },
 );
 
 // ---- Prüfen und Beschreiben -------------------------------------------------
-export function passt(wunsch, ding) {
-  if (!ding) return false; const s = STUFEN[ding.s], p = wunsch.p; if (!s) return false;
+// GOLD.probe setzt regeln.js: Steht das Ding im goldenen Teil seines Balkens?
+export const GOLD = { probe: null };
+// Ein Wunsch kann zwei Dinge auf einmal verlangen (dazu). Dann passt jedes der beiden.
+export function passt(wunsch, ding) { return trifft(wunsch.p, ding) || !!wunsch.dazu && trifft(wunsch.dazu, ding); }
+export function trifft(p, ding) {
+  if (!ding) return false; const s = STUFEN[ding.s]; if (!s) return false; if (p.gold && !GOLD.probe?.(ding)) return false;
   if (p.s && !p.s.includes(ding.s)) return false;
   if (p.m && !p.m.every(m => s.m.includes(m))) return false;
   if (p.nicht && p.nicht.some(m => s.m.includes(m))) return false;
@@ -76,20 +80,27 @@ export function alterText(j) {
   return (j / 1e6).toLocaleString('de-DE', { maximumFractionDigits: j < 1e7 ? 1 : 0 }) + ' Mio. Jahre';
 }
 const zahl = (x, e, m) => { const n = Math.max(1, Math.floor(x)); return n.toLocaleString('de-DE') + ' ' + (n === 1 ? e : m); };
+function zwischen(a, b) { const fall = t => t.replace(/(Jahre|Monate|Tage)$/, '$1n'), x = fall(alterText(a)), y = fall(alterText(b)), e = x.split(' ').pop(); return `zwischen ${y.endsWith(' ' + e) ? x.slice(0, -e.length - 1) : x} und ${y} alt`; }
 export function gesucht(w) {
-  const p = w.p, t = [];
+  if (w.dazu) return gesucht({ id: w.id, p: w.p }) + ' und dazu ' + gesucht({ id: w.id, p: w.dazu }); const p = w.p, t = []; if (p.n) return p.n;
+  if (p.m && !p.s && /^(tag|stamm|unten)-/.test(w.id || '')) { const a = [umschreibe(p.m)]; if (p.min != null) a.push('mindestens ' + alterText(p.min) + ' alt'); return a.join(', '); }
   if (p.s) t.push(p.s.map(s => STUFEN[s].n).join(' oder '));
   if (p.m) t.push(p.m.map(m => MERKMALE[m]).join(', '));
   if (p.nicht) t.push(p.nicht.map(m => 'nicht ' + MERKMALE[m]).join(', '));
-  if (p.min != null && p.max != null) t.push(`zwischen ${alterText(p.min)} und ${alterText(p.max)} alt`);
+  if (p.min != null && p.max != null) t.push(zwischen(p.min, p.max));
   else if (p.min != null) t.push('mindestens ' + alterText(p.min) + ' alt'); else if (p.max != null) t.push('höchstens ' + alterText(p.max) + ' alt');
+  if (p.gold) t.push('auf den Punkt gereift');
   if (p.aus && w.id !== 'stein') t.push('gemacht aus ' + p.aus.map(r => STUFEN[rohStufe(r)].n).join(' oder '));
   return t.join(', ') || 'irgendetwas';
 }
 
 // Merkmale als Nebensatz: „etwas, das haarig ist und stinkt“
-const SATZ = { essbar: 'man essen kann', trinkbar: 'man trinken kann', kaese: 'Käse ist', stinkt: 'stinkt', stein: 'aus Stein ist', lebt: 'lebt', wein: 'Wein ist', glitzert: 'glitzert', pflanze: 'wächst', leuchtet: 'leuchtet', samen: 'einmal wachsen will', holz: 'aus Holz ist', brennt: 'brennen würde', metall: 'aus Metall ist', farbe: 'färbt', stoff: 'man anziehen könnte', klingt: 'klingt', papier: 'aus Papier ist', falter: 'Flügel hat', salz: 'Salz ist', bluete: 'blüht', staub: 'Staub ist', klebt: 'klebt' };
-export function umschreibe(m) { const t = m.map(x => SATZ[x] || (MERKMALE[x] + ' ist')); const ohne = t.filter(x => !x.startsWith('man ')), man = t.filter(x => x.startsWith('man ')); const a = []; if (ohne.length) { const ist = ohne.filter(x => x.endsWith(' ist')), rest = ohne.filter(x => !x.endsWith(' ist')); const i = ist.map(x => x.slice(0, -4)); a.push([...(i.length ? [i.join(i.length > 2 ? ', ' : ' und ') + ' ist'] : []), ...rest].join(' und ')); } for (const x of man) a.push(x); return 'etwas, das ' + a.join(' und das '); }
+const SATZ = { essbar: 'man essen kann', trinkbar: 'man trinken kann', kaese: 'Käse ist', stinkt: 'stinkt', stein: 'aus Stein ist', lebt: 'lebt', wein: 'Wein ist', glitzert: 'glitzert', pflanze: 'eine Pflanze ist', leuchtet: 'leuchtet', samen: 'einmal wachsen will', holz: 'aus Holz ist', brennt: 'brennen würde', metall: 'aus Metall ist', farbe: 'färbt', stoff: 'man anziehen könnte', klingt: 'klingt', papier: 'aus Papier ist', falter: 'Flügel hat', salz: 'Salz ist', bluete: 'blüht', staub: 'Staub ist', klebt: 'klebt' };
+const reihung = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l.at(-1);
+export function umschreibe(m) {
+  const t = m.map(x => SATZ[x] || (MERKMALE[x] + ' ist')), man = t.filter(x => x.startsWith('man ')), ohne = t.filter(x => !x.startsWith('man ')), ist = ohne.filter(x => x.endsWith(' ist')).map(x => x.slice(0, -4)), rest = ohne.filter(x => !x.endsWith(' ist'));
+  const teile = [...(ist.length ? [reihung(ist) + ' ist'] : []), ...rest], a = []; if (teile.length) a.push(reihung(teile)); for (const x of man) a.push(x); return 'etwas, das ' + a.join(' und das ');
+}
 
 // ---- Generator für Tageswünsche --------------------------------------------
 export function zufall(saat) { let a = 0; for (const c of String(saat)) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

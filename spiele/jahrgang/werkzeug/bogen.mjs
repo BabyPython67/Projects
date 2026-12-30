@@ -1,0 +1,4 @@
+// Legt Fotos zu einem Bogen zusammen: node werkzeug/bogen.mjs <ziel.jpg> <spalten> <breite je Bild> <bild> …
+import { chromium } from 'playwright'; import { readFileSync } from 'node:fs'; import path from 'node:path';
+const [ziel, sp, b, ...l] = process.argv.slice(2); const br = await chromium.launch({ channel: 'chrome', headless: true }); const p = await br.newPage({ viewport: { width: sp * b, height: 100 } });
+await p.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${sp},${b}px);background:#000">${l.map(f => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/${f.endsWith('png') ? 'png' : 'jpeg'};base64,${readFileSync(f).toString('base64')}"><b style="position:absolute;left:4px;top:2px;color:#fff;font:12px sans-serif;background:#000a">${path.basename(f)}</b></div>`).join('')}`); await p.screenshot({ path: ziel, fullPage: true, type: 'jpeg', quality: 80 }); await br.close();

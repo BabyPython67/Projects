@@ -1,5 +1,6 @@
 // Speichern, Laden, Sicherungscode. Alte Stände werden ergänzt, nie verworfen.
-import { neuerStand, FASSUNG, KERZEN, GLAESER, neueWuensche, stammgaeste, wunschVon } from './regeln.js';
+import { WUENSCHE } from './wuensche.js';
+import { musterFrei, neuerStand, FASSUNG, KERZEN, GLAESER, neueWuensche, stammgaeste, wunschVon } from './regeln.js';
 import { STUFEN, ROHDINGE, rohStufe } from './daten.js';
 export const SCHLUESSEL = 'jahrgang.stand';
 
@@ -14,6 +15,12 @@ export function heile(roh) {
   s.roh = s.roh.filter(r => ROHDINGE.includes(r) && STUFEN[rohStufe(r)]); if (!s.roh.length) s.roh = ['milch'];
   for (const k in s.buch) if (!STUFEN[k]) delete s.buch[k];
   if (!KERZEN[s.kerzenart]) s.kerzenart = 'talg'; if (s.glas && !GLAESER[s.glas]) s.glas = 'honig'; if (!(s.kerze > 0)) s.kerze = 1; s.kerze = Math.min(1, s.kerze);
+  // Seit Runde 3: Schirm, Seilzug und Taktgefühl gehören zu Wünschen, die alte Stände schon erfüllt haben
+  if (!s.gold || typeof s.gold !== 'object' || Array.isArray(s.gold)) s.gold = {}; for (const k in s.gold) if (!STUFEN[k]) delete s.gold[k]; for (const k of ['seiten', 'post']) if (!Array.isArray(s[k])) s[k] = []; s.seiten = [...new Set(s.seiten)].filter(x => x >= 1 && x <= 8); if (!musterFrei(s).includes(s.muster)) s.muster = 0;
+  // Ehrenbord: Was alte Stände geliefert haben, ist nicht vermerkt, also steht dort das, was gewünscht war
+  if (!s.ehre || typeof s.ehre !== 'object' || Array.isArray(s.ehre)) s.ehre = {}; for (const w of WUENSCHE) if (!w.unten && s.erledigt.includes(w.id) && !STUFEN[s.ehre[w.id]?.s]) s.ehre[w.id] = { s: w.p.s?.[0] || { kaese: 'frischkaese', wein: 'jungwein', stinker: 'faulei', stein: 'steinhut', licht: 'pilzhut', suess: 'honig' }[w.id] || 'staub', g: 0 };
+ 
+  if (s.erledigt.includes('kaese')) s.schirm = true; if (s.erledigt.includes('haarig')) s.seilzug = true; if (s.erledigt.includes('geige')) s.takt = true; s.post = s.post.filter(id => !s.aktiv.includes(id) && !s.erledigt.includes(id));
   s.offen = Math.max(2, Math.min(8, +s.offen || 2)); s.v = FASSUNG;
   neueWuensche(s); stammgaeste(s); s.aktiv = [...new Set(s.aktiv)].filter(id => wunschVon(s, id)); s.neu = s.neu.filter(id => s.aktiv.includes(id)); return s;
 }

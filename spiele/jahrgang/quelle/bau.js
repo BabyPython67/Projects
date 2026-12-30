@@ -66,15 +66,15 @@ export function wandstoff({ f = null, n = null, farbe = 0xffffff, rau = 0.92, mo
       float wh(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float wn(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(wh(i),wh(i+vec3(1,0,0)),f.x),mix(wh(i+vec3(0,1,0)),wh(i+vec3(1,1,0)),f.x),f.y),mix(mix(wh(i+vec3(0,0,1)),wh(i+vec3(1,0,1)),f.x),mix(wh(i+vec3(0,1,1)),wh(i+vec3(1,1,1)),f.x),f.y),f.z); }
       float ebene(float y){ return y>-35. ? clamp(-y/5.,0.,7.) : clamp(7.+(-35.-y)/9.,7.,8.); }
-      vec3 jahrfarbe(float p){ p=fract(p); vec3 fr=vec3(.17,.27,.06), so=vec3(.06,.15,.035), he=vec3(.34,.13,.03), wi=vec3(.30,.35,.38);
+      vec3 jahrfarbe(float p){ p=fract(p); vec3 fr=vec3(.17,.27,.06), so=vec3(.06,.15,.035), he=vec3(.23,.11,.03), wi=vec3(.17,.20,.21);
         return p<.25?mix(wi,fr,smoothstep(0.,.2,p)):p<.5?mix(fr,so,smoothstep(.25,.45,p)):p<.75?mix(so,he,smoothstep(.5,.68,p)):mix(he,wi,smoothstep(.78,.96,p)); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       float wEb=ebene(vW.y);
       #ifdef MOOS
-        float mr=wn(vW*1.3)*.62+wn(vW*4.7)*.28+wn(vW*17.)*.16; float md=smoothstep(.0,1.,1.-abs(fract(wEb+.001)-.5)*1.1);
+        vec3 mv=vec3(vW.x*.8+vW.z*.6,vW.y,vW.z*.8-vW.x*.6)+.10*vec3(wn(vW*6.1),wn(vW*6.7+3.),wn(vW*5.3+7.)); float mr=wn(mv*1.3)*.60+wn(mv*4.3+1.7)*.22+wn(mv*13.7)*.13+wn(mv*41.)*.10; float md=smoothstep(.0,1.,1.-abs(fract(wEb+.001)-.5)*1.1);
         float mm=smoothstep(.70-.17*MOOS,.84,mr)*min(1.,MOOS*1.6);
         int mi=int(floor(wEb)); vec3 mf=mix(jahrfarbe(uPhase[mi]+mr*.25),jahrfarbe(uPhase[min(8,mi+1)]+mr*.25),fract(wEb));
-        diffuseColor.rgb=mix(diffuseColor.rgb,mf*(.55+.9*wn(vW*38.)),mm); roughnessFactor=mix(roughnessFactor,1.,mm);
+        mm*=.72+.5*wn(mv*90.); mm=min(mm,.86); mf=mix(vec3(dot(mf,vec3(.3,.55,.15))),mf,.78)*.62; diffuseColor.rgb=mix(diffuseColor.rgb,mf*(.45+.6*wn(mv*70.)+.5*wn(mv*160.)),mm); roughnessFactor=mix(roughnessFactor,1.,mm);
       #endif
       #ifdef NASS
         float nn=smoothstep(.45,.7,wn(vW*vec3(1.6,.5,1.6)+vec3(0.,uZeit*.02,0.))); roughnessFactor=mix(roughnessFactor,.16,nn*NASS); diffuseColor.rgb*=1.-.35*nn*NASS;
