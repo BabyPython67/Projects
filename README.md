@@ -8,6 +8,7 @@ und eine eigene Adresse, die Startseite verlinkt alle:
 |---|---|---|
 | Startseite | `index.html` | https://babypython67.github.io/Projects/ |
 | **Jahrgang**, Kellerspiel in 3D: Dinge eine Wendeltreppe hinuntertragen, auf der die Zeit mit jeder Stufe schneller vergeht (neu) | [spiele/jahrgang/](spiele/jahrgang/) | https://babypython67.github.io/Projects/spiele/jahrgang/ |
+| **Taupunkt**, Kellerspiel in 3D, gebaut von Gemini aus demselben Auftrag wie Jahrgang: im Felsenkeller Luftzug, Kälte und Feuchte steuern und Fässer reifen lassen (neu) | [spiele/taupunkt-gemini/](spiele/taupunkt-gemini/) | https://babypython67.github.io/Projects/spiele/taupunkt-gemini/ |
 | Papiermond, Incremental Game aus Papier und Licht: den Mond falten, einschneiden und aufhängen, darunter wächst ein Land | [spiele/papiermond/](spiele/papiermond/) | https://babypython67.github.io/Projects/spiele/papiermond/ |
 | Hauch, Weihnachtsspiel aus Glas und Atem: Christbaumschmuck über der Flamme blasen, für eine Familie in Lauscha ab 1847 | [spiele/hauch/](spiele/hauch/) | https://babypython67.github.io/Projects/spiele/hauch/ |
 | Unredacted, Englisch-Lernspiel: geschwärzte Akten Wort für Wort richtig geschrieben wiederherstellen, dazu Hördiktate | [spiele/englisch-sprachspiel/](spiele/englisch-sprachspiel/) | https://babypython67.github.io/Projects/spiele/englisch-sprachspiel/ |
@@ -31,6 +32,7 @@ Projects/
 ├── .gitignore            node_modules, Testberichte, Python-Cache, Editor-Dateien
 ├── spiele/               ein Ordner pro Spiel, jeder mit README, Tests und eigener Adresse
 │   ├── jahrgang/         Kellertreppe durch die Zeit, 3D (neu)
+│   ├── taupunkt-gemini/ Felsenkeller mit Taupunkt, 3D, von Gemini (neu)
 │   ├── papiermond/       Mond falten und schneiden, Incremental Game
 │   ├── hauch/            Christbaumschmuck blasen, Weihnachtsspiel
 │   ├── englisch-sprachspiel/  Unredacted, Englisch-Lernspiel
@@ -84,6 +86,8 @@ node --test spiele/inferno/tests/logik.test.js
 node --test spiele/englisch-sprachspiel/tests/logik.test.mjs
 node --test spiele/jahrgang/tests/logik.test.mjs
 node spiele/jahrgang/tests/browser.mjs
+node --test spiele/taupunkt-gemini/tests/logic.test.mjs
+TAUPUNKT_SHOT_DIR=/tmp/taupunkt python3 spiele/taupunkt-gemini/tests/browser.test.py   # braucht Playwright für Python
 node --test spiele/papiermond/test/logik.test.mjs
 node --test spiele/papiermond/test/browser.test.mjs
 node --test spiele/hauch/test/logik.test.mjs
