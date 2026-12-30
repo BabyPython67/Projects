@@ -49,12 +49,12 @@ export function bewege(ort, dx, dz, sperre = TIEFSTE, hindernis = () => []) {
   let dreh = 0;
   if (ort.art === 'raum') {
     const m = RAUM[ort.e], c = Math.cos(WINKEL[ort.e]), s = Math.sin(WINKEL[ort.e]);
-    let u = ort.u - s * dx + c * dz, v = ort.v + c * dx + s * dz; const rand = 0.32;
+    let u = ort.u - s * dx + c * dz, v = ort.v + c * dx + s * dz; const rand = ort.e ? 0.5 : 0.95, links = ort.e ? 0.5 : 1.3, vorne = ort.e ? 1.45 : 1.05; // Abstand zu Wand, Regal, Zettelbrett und Bord, damit niemand mit der Nase davorsteht
     if (ort.v >= GANG && v < GANG && Math.abs(u) > TUER - 0.02) v = GANG;
     if (v < GANG) u = Math.max(-TUER + 0.02, Math.min(TUER - 0.02, u));
-    u = Math.max(-m.b / 2 + rand, Math.min(m.b / 2 - rand, u)); v = Math.min(m.l - rand, v);
+    u = Math.max(-m.b / 2 + links, Math.min(m.b / 2 - rand, u)); v = Math.min(m.l - vorne, v);
     for (const h of hindernis(ort.e)) { const du = u - h.u, dv = v - h.v, d = Math.hypot(du, dv), mind = h.r + 0.27; if (d < mind && d > 1e-4) { u = h.u + du / d * mind; v = h.v + dv / d * mind; } }
-    u = Math.max(-m.b / 2 + rand, Math.min(m.b / 2 - rand, u)); v = Math.min(m.l - rand, v);
+    u = Math.max(-m.b / 2 + links, Math.min(m.b / 2 - rand, u)); v = Math.min(m.l - vorne, v);
     if (v < -0.4) { const p = ausRaum(ort.e, u, v); ort.art = 'schacht'; ort.r = Math.min(AUSSEN, Math.hypot(p.x, p.z)); ort.w = WINKEL[ort.e] + Math.atan2(u, WAND + v); }
     else { ort.u = u; ort.v = v; }
   } else if (ort.art === 'grund') {

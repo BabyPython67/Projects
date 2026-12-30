@@ -173,7 +173,7 @@ export class Welt {
 
   // Jahreszeiten, Flackern, Staub. ort: Spielerort, rate: Jahre je Sekunde.
   tick(dt, zeit, kamera, rate, tempo) {
-    WELT.uZeit.value = zeit; const ph = WELT.uPhase.value; for (let e = 0; e < 9; e++) { ph[e] = (ph[e] + dt * Math.min(EBENEN[e].rate || 0.004, 0.32 + e * 0.05)) % 1; }
+    WELT.uZeit.value = zeit; const ph = WELT.uPhase.value; for (let e = 0; e < 9; e++) { ph[e] = (ph[e] + dt * Math.min(EBENEN[e].rate || 0.004, 0.10 + e * 0.012)) % 1; }
     WELT.uFlacker.value = 0.94 + 0.06 * Math.sin(zeit * 7.1) * Math.sin(zeit * 3.3 + 1); const u = this.staub.material.uniforms; u.uO.value.copy(kamera.position); u.uT.value += dt * (0.6 + tempo * 9); u.uG.value = innerHeight * Math.min(2, devicePixelRatio) / 300;
     const fl = 0.85 + 0.15 * Math.sin(zeit * 5.3) * Math.sin(zeit * 8.9 + 2); this.grundschein.material.opacity = 0.5 * fl; this.grundkern.material.opacity = 0.75 * fl;
     const y = kamera.position.y; for (let e = 0; e < 9; e++) { const oben = HOEHE[e] + 7, unten = e < 8 ? HOEHE[e + 1] - 1 : HOEHE[8] - 2; this.ebenen[e].visible = y < oben + 24 && y > unten - 16; }

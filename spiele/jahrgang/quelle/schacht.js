@@ -1,18 +1,20 @@
 // Alles, was im Schacht schwebt: der Flug mit dem Schirm, Post von unten, dazu die Seiten des Vorgängers. Wird in die Klasse Spiel gemischt.
 import * as THREE from 'three';
 import { baueSchirm, faerbeSchirm, Laternen } from './schirm.js'; import { UNSICHTBAR } from './vorkeller.js'; import { SEITEN } from './seiten.js';
-import * as R from './regeln.js'; import { EBENEN } from './daten.js'; import { HOEHE, WINKEL, TIEFSTE, ausRaum, GANG, punkt } from './geo.js'; import { $ } from './ui.js';
+import * as R from './regeln.js'; import { EBENEN } from './daten.js'; import { HOEHE, WINKEL, TIEFSTE, ausRaum, GANG, RAUM, punkt } from './geo.js'; import { $ } from './ui.js';
 const PI = Math.PI, JOCH = PI / 5, klemme = (x, a, b) => Math.max(a, Math.min(b, x)), glatt = x => { x = klemme(x, 0, 1); return x * x * (3 - 2 * x); }, winkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LUFT = 2.4; // so viel Höhe braucht es, um noch sauber auf ein Podest einzuschwenken
 const FREI = 2.45; // am Grund: die Seite ohne Treppe
 const bogen = e => e === TIEFSTE ? FREI : Math.round(WINKEL[e] / JOCH) * JOCH; // Mitte des Bogens, der dem Podest am nächsten liegt: nur dort ist keine Säule
 
+// Wo die Seiten hängen: quer zur Raummitte und Höhe, immer an der Stirnwand über dem Bord
+const SEITENORT = [null, [.62, 1.42], [-.80, 1.40], [.72, 1.42], [-.78, 1.40], [.66, 1.42], [-.70, 1.34], [.62, 1.44]];
 export const Schacht = {
   baueSchacht() {
     this.schirm = baueSchirm(this.stand.muster, .98); this.schirm.visible = false; this.schirm.traverse(o => { o.frustumCulled = false; }); this.szene.add(this.schirm); this.schirmAuf = 0; this.laternen = new Laternen(this.szene, this.welt.scheinTex); $('k-schirm').onclick = () => this.fahrt?.flug ? this.lande() : this.springe();
     const p = this.postKugel = new THREE.Mesh(new THREE.SphereGeometry(.42, 8, 6), UNSICHTBAR); p.userData.tipp = { art: 'post' }; p.position.y = 99; this.szene.add(p); this.welt.tippbar.push(p);
-    this.blaetter = []; for (let nr = 1; nr < SEITEN.length; nr++) { const { e } = SEITEN[nr], m = new THREE.Mesh(new THREE.PlaneGeometry(.21, .28), new THREE.MeshStandardMaterial({ map: this.seitenBild(SEITEN[nr].t), roughness: .92, emissive: 0xffe2b0, emissiveIntensity: .10, side: THREE.DoubleSide })); m.material.emissiveMap = m.material.map;
-      if (e === TIEFSTE) { const q = punkt(FREI + .55, 5.3); m.position.set(q.x, HOEHE[e] + .06, q.z); m.rotation.set(-PI / 2, 0, .7); } else { const u = nr % 2 ? 1.22 : -1.22, q = ausRaum(e, u, GANG + .045); m.position.set(q.x, HOEHE[e] + (nr === 1 ? 1.16 : 1.42), q.z); m.rotation.y = -WINKEL[e] + PI / 2; m.rotateZ(.06 * Math.sin(nr * 5)); }
+    this.blaetter = []; for (let nr = 1; nr < SEITEN.length; nr++) { const { e } = SEITEN[nr], m = new THREE.Mesh(new THREE.PlaneGeometry(.25, .334), new THREE.MeshStandardMaterial({ map: this.seitenBild(SEITEN[nr].t), roughness: .92, emissive: 0xffe2b0, emissiveIntensity: .30, side: THREE.DoubleSide })); m.material.emissiveMap = m.material.map;
+      if (e === TIEFSTE) { const q = punkt(FREI + .55, 5.3); m.position.set(q.x, HOEHE[e] + .06, q.z); m.rotation.set(-PI / 2, 0, .7); } else { const [u, y] = SEITENORT[nr], q = ausRaum(e, u, RAUM[e].l - .085); m.position.set(q.x, HOEHE[e] + y, q.z); m.rotation.y = -WINKEL[e] - PI / 2; m.rotateZ(.06 * Math.sin(nr * 5)); } m.userData.z = m.rotation.z; m.userData.x = m.rotation.x;
       m.receiveShadow = true; this.szene.add(m); const t = new THREE.Mesh(new THREE.SphereGeometry(.26, 8, 6), UNSICHTBAR); t.position.copy(m.position); t.userData.tipp = { art: 'seite', nr }; this.szene.add(t); this.welt.tippbar.push(t); this.blaetter[nr] = m; }
   },
   seitenBild(text) { const c = document.createElement('canvas'); c.width = 256; c.height = 342; const x = c.getContext('2d'); x.fillStyle = '#e3dcc0'; x.fillRect(0, 0, 256, 342); x.fillStyle = 'rgba(120,90,40,.10)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc((i * 97) % 256, (i * 61) % 342, 18 + (i * 13) % 34, 0, 7); x.fill(); } x.fillStyle = '#2b2a2e'; x.font = '17px "Courier Prime", monospace'; let z = '', y = 40; const w = text.split(' '); for (const wort of w) { if (x.measureText(z + wort).width > 204) { x.fillText(z, 26, y); y += 25; z = ''; } z += wort + ' '; } x.fillText(z, 26, y); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; },
@@ -34,7 +36,7 @@ export const Schacht = {
     if (!f.an) { const s = glatt(f.t / 1.0); if (f.t < 1.0) { const i = 1 - s; f.x = i * i * f.a[0] + 2 * i * s * f.b.x + s * s * f.c.x; f.z = i * i * f.a[1] + 2 * i * s * f.b.z + s * s * f.c.z; } else { const z = 1 - Math.exp(-dt * 1.3); f.x += (-Math.cos(sp.blick) * .55 - f.x) * z; f.z += (-Math.sin(sp.blick) * .55 - f.z) * z; } }
     else { const a = f.an, rest = f.y - HOEHE[a.e], grund = a.e === TIEFSTE, von = Math.min(a.h, grund ? 1.9 : 2.9), bis = grund ? .35 : .75; if (rest > von) { a.x = f.x; a.z = f.z; } const q = glatt((von - rest) / (von - bis)); f.x = a.x + (a.p.x - a.x) * q; f.z = a.z + (a.p.z - a.z) * q; soll = Math.min(soll, .45 + Math.max(0, rest) * 1.15); }
     f.v += klemme(soll - f.v, -dt * 6.5, dt * 3.3); f.y -= f.v * dt; const wiege = ruhig ? 0 : 1; k.position.set(f.x, f.y + 1.6 + .02 * Math.sin(f.t * 1.9) * wiege, f.z); k.rotation.set(sp.nick, -sp.blick - PI / 2, -sp.vb * .05 * wiege, 'YXZ');
-    if (f.an && f.y <= HOEHE[f.an.e] + .015) { const a = f.an; this.fahrt = null; this.unterwegs = false; sp.setze(a.e === TIEFSTE ? { art: 'grund', x: a.p.x, z: a.p.z, w: WINKEL[TIEFSTE], r: 4 } : { art: 'schacht', w: this.nahe(a.w, WINKEL[a.e]), r: 3.15 }); this.schirmZu = 1; this.schrittKlang(); this.ton.spiele('papier', { pegel: .45, tempo: 1.1, spaeter: .12 }); this.sichere(); if (f.brief) setTimeout(() => !this.ui.offen && !this.unterwegs && this.oeffne('zettel'), 650); }
+    if (f.an && f.y <= HOEHE[f.an.e] + .015) { const a = f.an; this.fahrt = null; this.unterwegs = false; sp.setze(a.e === TIEFSTE ? { art: 'grund', x: a.p.x, z: a.p.z, w: WINKEL[TIEFSTE], r: 4 } : { art: 'schacht', w: this.nahe(a.w, WINKEL[a.e]), r: 3.15 }); this.schirmZu = 1; if (a.e < TIEFSTE) { const q = punkt(WINKEL[a.e], 5.6); this.spieler.schaueAuf(q.x, HOEHE[a.e] + 1.45, q.z, .8); } this.schrittKlang(); this.ton.spiele('papier', { pegel: .45, tempo: 1.1, spaeter: .12 }); this.sichere(); if (f.brief) setTimeout(() => !this.ui.offen && !this.unterwegs && this.oeffne('zettel'), 650); }
   },
   zurTuer(a) { const q = punkt(WINKEL[a.e], 5.4); return Math.atan2(q.z - a.p.z, q.x - a.p.x); },
   nahe(w, zu) { return zu + winkel(w - zu); },
@@ -47,7 +49,7 @@ export const Schacht = {
 
   // ---- Post, die den Schacht heraufschwebt ----
   tickSchacht(dt) {
-    if (!this.laternen) return; this.haltSchirm(dt); const s = this.stand, L = this.laternen, o = this.spieler.ort, k = this.kamera.position, flug = this.fahrt?.flug, imSchacht = o.art === 'schacht' || flug; L.tick(dt, this.zeit, s.volk.zahl ? Math.min(4, 1 + Math.floor(s.volk.stufe / 2)) : 0, k.y); const p = this.post, G = L.post;
+    if (!this.laternen) return; for (let nr = 1; nr < SEITEN.length; nr++) { const b = this.blaetter[nr]; if (b.visible && SEITEN[nr].e < TIEFSTE) b.rotation.x = b.userData.x + .05 * Math.max(0, Math.sin(this.zeit * 1.1 + nr)) * Math.sin(this.zeit * 13); } this.haltSchirm(dt); const s = this.stand, L = this.laternen, o = this.spieler.ort, k = this.kamera.position, flug = this.fahrt?.flug, imSchacht = o.art === 'schacht' || flug; L.tick(dt, this.zeit, s.volk.zahl ? Math.min(4, 1 + Math.floor(s.volk.stufe / 2)) : 0, k.y); const p = this.post, G = L.post;
     if (!s.post.length || this.wurf || !this.gestartet) { if (G.visible) { G.visible = false; this.postKugel.position.y = 99; } this.post = null; return; }
     if (!p) { if (imSchacht && !this.pausiert && (!this.unterwegs || flug) && k.y < 2) this.post = { y: k.y - (flug ? 13 : 8), w: o.w + .5, r: flug ? .75 : 1.45, t: 0 }; return; }
     p.t += dt; G.visible = true; if (imSchacht && !this.pausiert) { const zy = k.y - .2; p.y += klemme((zy - p.y) * 1.3, -2.4, flug ? 1.2 : 1.9) * dt; const zw = flug ? this.spieler.blick : o.w + (this.spieler.runter || 1) * .22; p.w += klemme(winkel(zw - p.w), -1, 1) * Math.min(1, dt * 1.6); }

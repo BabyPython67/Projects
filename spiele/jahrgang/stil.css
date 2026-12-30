@@ -74,7 +74,7 @@ button{font:600 18px/1.1 Grenze,Georgia,serif;color:inherit;background:none;bord
 .rat{font-size:19px;margin:0 0 14px;padding-left:13px;border-left:4px solid var(--siegel)}
 .reihe{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.dunkeltaste{min-height:50px;padding:11px 20px;font-size:20px;background:var(--tinte);color:#f2f3ea;border-radius:2px}.leichttaste{min-height:50px;padding:11px 14px;font-size:19px;color:var(--tinte);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .dunkeltaste:active,.leichttaste:active{transform:translateY(1px)}
-.lohn{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px;padding:0;list-style:none}.lohn li{display:flex;align-items:center;gap:12px;font-size:19px;line-height:1.2;flex:1 1 200px}.lohn canvas,.lohn .bildchen{width:76px;height:76px;flex:none;background:#161e21;border-radius:2px}
+.lohn{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px;padding:0;list-style:none}.lohn li{display:flex;align-items:center;gap:12px;font-size:19px;line-height:1.2;flex:1 1 200px}.lohn li.lang{flex-basis:100%}.lohn canvas,.lohn .bildchen{width:76px;height:76px;flex:none;background:#161e21;border-radius:2px}
 .blaettern{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:14px;color:var(--tinte)}
 /* Kellerbuch */
 .fam{margin:0 0 24px}.fam h3{margin:0 0 8px;font-size:22px;font-weight:600;color:var(--tinte)}.fam p{margin:8px 0 6px;font-size:17px}
@@ -107,3 +107,8 @@ body.fall .knopf{opacity:0;pointer-events:none}
 .h-zwirn .e{position:relative;top:-.13em}.p-seite{background:#e3dcc0}
 .goldsiegel{display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:8px 14px 8px 8px;background:#f1dfa6;box-shadow:inset 0 0 0 1.5px #8a5a14;font-size:19px;line-height:1.25;color:#3a2208}.goldsiegel .bildchen{background:none;width:58px;height:58px}.goldsiegel svg{width:58px;height:58px;animation:stempel .45s cubic-bezier(.2,1.6,.4,1)}.rat.gold{border-color:#c08a1e}
 .st.gold canvas{box-shadow:0 0 0 3px #d8a437,0 0 0 4.5px #8a5a14}
+/* Wie nah war es? */
+.streif{margin:0 0 16px;font-size:18px;line-height:1.25}.streif i{display:block;position:relative;height:12px;margin:12px 0 9px;background:rgba(39,64,107,.2)}.streif u{position:absolute;top:0;bottom:0;left:var(--a);width:calc(var(--b) - var(--a));background:#dcae4a}.streif s{position:absolute;top:-6px;bottom:-6px;left:0;width:100%;transform:translateX(var(--g));animation:streif 1s cubic-bezier(.2,.7,.2,1) both .25s}.streif s::before{content:"";position:absolute;left:-2.5px;top:0;bottom:0;width:5px;background:var(--siegel)}.streif.voll s::before{background:#5b3508}
+@keyframes streif{from{transform:translateX(0)}}
+.abspann{position:fixed;left:50%;bottom:calc(11vh + env(safe-area-inset-bottom));z-index:6;margin:0;width:min(660px,86vw);transform:translate(-50%,8px);text-align:center;text-wrap:balance;font:600 clamp(23px,3.4vmin,34px)/1.25 "Grenze Gotisch",serif;color:#f7e9c8;text-shadow:0 1px 3px #05080a,0 0 22px #05080a,0 0 8px #05080a;opacity:0;transition:opacity .7s,transform .7s;pointer-events:none}.abspann.an{opacity:1;transform:translate(-50%,0)}
+body.finale #hud,body.finale #hinweis{opacity:0;transition:opacity .8s}

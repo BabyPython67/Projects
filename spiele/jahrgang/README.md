@@ -13,6 +13,7 @@ Ein Kellerspiel in 3D für iPad, Handy und Computer. Unter einem alten Haus füh
 | Nehmen, abstellen, öffnen | kurz tippen | Klick oder E |
 | Plätze auf dem Tablett tauschen | beide nacheinander antippen | 1, 2, 3 |
 | In den Schacht werfen (auf der Treppe) | Ding antippen, dann der Knopf | 1 oder 2, dann F |
+| Mit dem Schirm hinab (nach dem ersten Wunsch) | Knopf rechts; im Flug lenkt der linke Daumen | Q; lenken mit W A S D, landen mit Q oder Leertaste |
 
 ## Leitidee
 
@@ -65,10 +66,13 @@ Nicht zu öffnen waren unter anderem die Smithsonian-Seite über alten Honig (40
 ## Was das Spiel reizvoll macht
 
 1. **Das gewisse Etwas:** Man sieht dem Ding in der Hand beim Altwerden zu und steuert das Tempo mit den eigenen Füßen. Umkehren heißt nicht, dass es aufhört.
-2. **Fesselt über Wochen:** 17 Wünsche mit einer kleinen Geschichte, 89 Zustände im Kellerbuch, jeden Tag ein Wunsch des Tages, danach Stammgäste mit immer neuen, schwierigeren Bestellungen. Mehr dazu unten im zugeklappten Teil.
-3. **Tiefe:** Tiefe, Raumklima, Nachbarn auf dem Tablett, Kerzenlänge und Gläser greifen ineinander. Die Frage ist selten „was“, sondern „wo, wie lange und neben wem“.
-4. **Andere würden es spielen:** Es erklärt sich in einer Minute (Milch hinunter, Käse herauf), niemand stirbt, nichts geht für immer verloren, und die Verwandlungen sind lustig.
-5. **Ausbaufähig:** Ein neues Ding ist eine Zeile Regeln und ein Modell. Wünsche, Bitten und Chronik holen sich Neues von selbst dazu.
+2. **Können zählt:** Auf jedem Etikett ist ein Stück des Balkens golden. Wer sein Ding genau dann oben hat, liefert „auf den Punkt“ und bekommt ein goldenes Siegel. Wer übt, bekommt ein Hilfsmittel dafür, das zeigt, wie das Ding ankäme.
+3. **Der Schacht gehört dazu:** Hinunter geht es nicht nur zu Fuß, sondern auch im Schwebeflug am Regenschirm, mit eigenem Tempo und Landung, wo man will.
+4. **Fesselt über Wochen:** 17 Wünsche mit einer kleinen Geschichte, 89 Zustände im Kellerbuch, jeden Tag ein Wunsch des Tages, danach Stammgäste mit immer neuen, schwierigeren Bestellungen. Mehr dazu unten im zugeklappten Teil.
+5. **Tiefe:** Tiefe, Raumklima, Nachbarn auf dem Tablett, Kerzenlänge und Gläser greifen ineinander. Die Frage ist selten „was“, sondern „wo, wie lange und neben wem“.
+6. **Andere würden es spielen:** Es erklärt sich in einer Minute (Milch hinunter, Käse herauf), niemand stirbt, nichts geht für immer verloren, und die Verwandlungen sind lustig.
+7. **Der Ort lebt mit:** Jeder erfüllte Wunsch hinterlässt etwas Sichtbares im Vorkeller.
+8. **Ausbaufähig:** Ein neues Ding ist eine Zeile Regeln und ein Modell. Wünsche, Bitten und Chronik holen sich Neues von selbst dazu.
 
 <details><summary>Spoiler: Was später kommt</summary>
 
@@ -76,6 +80,9 @@ Nicht zu öffnen waren unter anderem die Smithsonian-Seite über alten Honig (40
 - 89 Zeitalter, dazu Sätze für Reihenfolgen und Pausen. Wer Tage später wiederkommt, findet Millionen Jahre Geschichte vor.
 - Das Volk schickt Bitten herauf. Erfüllte lassen die Siedlung in acht Stufen wachsen und bringen sieben Andenken, die etwas können.
 - Der letzte Wunsch dreht die Aufgabe um: Etwas soll unten ankommen, das noch jung ist.
+- Die Bitten von unten schweben als kleine Papierlaternen den Schacht herauf. Man fängt sie von der Treppe aus oder im Flug.
+- Acht Seiten des verschwundenen Vorgängers hängen in den Räumen, eine liegt am Grund. Zusammen verraten sie, wer er war und was aus ihm wurde. Den Hinweis kann man vorher schon in den Wunschzetteln entdecken.
+- Goldene Siegel bringen neue Muster für den Schirm, alle acht Seiten ein besonderes.
 
 </details>
 
@@ -159,6 +166,32 @@ Stadt und „Danach“: bestanden. Wurfflug, Chronik und Bitten: nicht geprüft,
 
 </details>
 
+### Runde 3 (30.12.2026): ein kleiner Preis wäre gerechtfertigt, Bedienung noch nicht
+
+Davor stand Mirkos Urteil: ab und zu Ruckler auf dem iPad, eine komische Kamera auf der Treppe, und dem Spiel fehlt der Reiz. Darauf kamen der Schwebeflug, die goldenen Siegel, die Laternen, die Spuren des Vorgängers und eine neue Treppenkamera dazu. Dann spielte ein neuer Unteragent die Fassung 0.1.0-eb5ac78: von vorn sieben Wünsche, dazu drei spätere Stände, in allen fünf Formaten.
+
+Noten: Kernhandlung 2, Aussehen 2+, Umfang 2, Reiz 2–, Verständlichkeit 2–, Texte 1–, Bedienung 3–. Ruckler und Klang konnte er nicht beurteilen.
+
+| Mangel | Was danach geändert wurde |
+|---|---|
+| Ein Tipp auf die Dose wirft das Ding in den Schacht | geworfen wird nur noch mit dem Knopf oder der Taste F |
+| Ein Tipp aufs Tablett nimmt Ware aus dem Regal dahinter | das Tablett fängt jeden Tipp ab |
+| iPad hoch: Das Tablett verdeckt, was man abgestellt hat | der Blick senkt sich vor Regal und Bord von selbst, und man bleibt mit mehr Abstand stehen |
+| Man merkt nicht, ob man gut war | der Dank zeigt den Reifebalken mit der Stelle, an der das Ding ankam, und wie viel fehlte |
+| Ab der Mitte ähneln sich die Wünsche | neue Arten: zwei Dinge zusammen, genau auf den Punkt, nach Merkmal statt Name |
+| Der Blick auf der Treppe hinab zeigt vor allem Wand | mehr Blick in den Schacht und auf die Stufen |
+| Nach der Landung am Weinkeller steht man vor der Wand | die Kamera dreht sich zur Tür |
+| Moos flackert und wirkt klötzchenhaft | feiner, gedämpfter, langsamer |
+| Salzkammer überstrahlt | dunkler, gebändert |
+| Zettel und Schilder im Kerzenlicht blass | dunkleres Papier, kräftigere Schrift |
+| Immer derselbe Tipp zum Siegel | höchstens zweimal, danach nur noch der Balken |
+
+<details><summary>Spoiler: Runde 3, späterer Teil</summary>
+
+Stärkste Momente: der Wurf, die Laterne mit Zettel, das Ende am Grund. Am nächsten Tag käme er wegen der Stadt wieder, nicht wegen der Wünsche oben. Mängel: Das Ende sah aus wie jede andere Gabe (jetzt eine eigene Szene: Lichter steigen aus der Stadt auf, und die Kamera steigt mit ihnen durch alle Keller bis nach oben). Der Rat zu den Bitten von unten war immer gleich (jetzt passend zur Bitte). Keine einzige Seite des Vorgängers gefunden (sie hängen jetzt an der Stirnwand über dem Bord, zittern im Luftzug, und die erste wird einmal angekündigt). Dass unten weiter Zeit vergeht, während man weg ist, fiel ihm nicht auf (steht jetzt schon auf dem Titelbild).
+
+</details>
+
 ## Messung
 
 Gemessen am 29.12.2026 mit `node werkzeug/messen.mjs` auf diesem PC (Laptop, RTX 3050, Chrome). Bildrate: Je Ort werden fünf Sekunden lang alle gezeichneten Bilder gezählt, mit dem größten Spielstand. Der Bildschirmtakt begrenzt die Messung nach oben.
@@ -199,7 +232,10 @@ npm install                      # three, esbuild, playwright (nur zum Bauen und
 node werkzeug/bauen.mjs          # quelle/ → spiel.js, sw.js, Fassungsnummer
 node --test tests/logik.test.mjs
 node tests/browser.mjs           # Anfang auf fünf Geräten, Chrome und Safari-Kern (WebKit)
-node tests/spaeter.mjs           # alte und späte Spielstände
+node tests/spaeter.mjs           # alte und späte Spielstände, Flug, Laterne, Wurf
+node tests/grafik-weg.mjs        # Gerät nimmt dem Spiel die Grafik weg: Es muss sich selbst erholen
+node werkzeug/ruckler.mjs 4      # jedes einzelne Bild einer Runde, Prozessor auf ein Viertel gedrosselt, und die Unruhe der Kamera
+node werkzeug/portraets.mjs      # Bilderbogen fürs Kellerbuch, nach jeder Änderung an einem Ding
 node werkzeug/messen.mjs         # Bildrate und Ladegröße
 ```
 

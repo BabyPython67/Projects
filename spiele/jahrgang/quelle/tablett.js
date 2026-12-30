@@ -24,6 +24,7 @@ function baueNeu(id) {
 }
 export function raeumeWeg(o) { o.parent?.remove(o); if (o.userData.vorrat) { const id = o.userData.id, l = LAGER.get(id) || []; if (l.length < 2 && gelagert < 130) { if (!l.includes(o)) { l.push(o); gelagert++; } LAGER.set(id, l); return; } } o.traverse(x => { if (x.isMesh || x.isPoints) { x.geometry?.dispose(); (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => m?.dispose()); } }); }
 
+const sichtbar = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 export class Tablett {
   constructor() {
     this.szene = new THREE.Scene(); this.kamera = new THREE.PerspectiveCamera(50, 1, 0.02, 4); this.halt = new THREE.Group(); this.szene.add(this.halt);
@@ -72,6 +73,12 @@ export class Tablett {
     this.wahlring.material.opacity += ((this.ringAn ? .55 + .2 * Math.sin(zeit * 3) : 0) - this.wahlring.material.opacity) * k; if (this.gewaehlt != null) this.wahlring.position.x = this.pos[this.gewaehlt].x;
   }
   bildort(i, b, h, v = new THREE.Vector3()) { v.copy(this.pos[i]); v.z += .085; v.y -= .012; this.halt.updateMatrixWorld(); v.applyMatrix4(this.halt.matrixWorld).project(this.kamera); return { x: (v.x * .5 + .5) * b, y: (.5 - v.y * .5) * b * 0 + (.5 - v.y * .5) * h }; }
+  // Was liegt an dieser Bildstelle? Platz 0 bis 2, -1 für Brett oder Kerze, null daneben. So geht kein Tipp durch Tablett und Gefäße hindurch.
+  griff(x, y) {
+    const s = this.strahl ||= new THREE.Raycaster(); if (this.versteckt) return null; this.halt.updateMatrixWorld(); s.setFromCamera((this.zeiger ||= new THREE.Vector2()).set(x, y), this.kamera); const l = s.intersectObject(this.halt, true).filter(t => t.object.isMesh && t.object !== this.wahlring && t.object !== this.flamme && !this.staub.includes(t.object) && sichtbar(t.object)); if (!l.length) return null;
+    for (const t of l) for (let o = t.object; o && o !== this.halt; o = o.parent) { const i = this.dinge.indexOf(o); if (i >= 0) return i; if (o === this.glasding) return 2; if (o === this.kerze) return -1; }
+    const p = this.halt.worldToLocal(l[0].point.clone()); let b = -1, d = .075; this.pos.forEach((q, i) => { const a = Math.abs(q.x - p.x); if (a < d && (i < 2 || this.glasding.visible)) { d = a; b = i; } }); return b;
+  }
   kerzeWelt(kamera, ziel) { return ziel.set(-.14, -.05, -.24).applyQuaternion(kamera.quaternion).add(kamera.position); }
 }
 export { STUFEN };

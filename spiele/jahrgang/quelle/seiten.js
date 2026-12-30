@@ -1,5 +1,4 @@
 // Acht Seiten, die der Vorgänger im Keller liegen ließ: eine je Raum, die letzte am Grund. Wer er ist, verrät erst das Lesen.
-// ort: Wand neben der Tür (seite -1 links, 1 rechts, von der Tür aus gesehen), v Abstand von der Schachtwand, y Höhe
 export const SEITEN = [null,
   { e: 1, t: 'Frau O. aus dem ersten Stock möchte Käse. Ich habe ihr etwas hinaufgeschickt, das man als Türstopper benutzen kann. Sie schrieb zurück: Danke. Mit drei Punkten dahinter.' },
   { e: 2, t: 'Jetzt weiß ich, wie Käse geht. Man wartet nicht, bis er gut ist. Man kehrt kurz vorher um, den Rest besorgt die Treppe. Das gilt vermutlich auch für Gespräche.' },

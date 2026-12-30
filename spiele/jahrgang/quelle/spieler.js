@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { bewege, setzeWelt, bodenHoehe } from './geo.js';
 
-const EIN = .55; // so weit schaut man auf der Treppe in den Schacht hinein
+const EIN = .72; // so weit schaut man auf der Treppe in den Schacht hinein
 const sanft = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const PI = Math.PI, klemme = (x, a, b) => Math.max(a, Math.min(b, x)), winkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -73,8 +73,9 @@ export class Spieler {
     }
     const tr = this.trag * (1 - Math.exp(-dt * 13)); this.trag -= tr; this.vb += (dreh - this.vb) * (1 - Math.exp(-dt * 4)); this.blick += tr + this.vb * dt;
     // Neigung: eine ruhige Grundneigung folgt der Treppe voraus, der eigene Blick bleibt darauf stehen und kehrt nur langsam zurück
-    if (treppe && this.runter) { const st = (bodenHoehe(o.w + this.runter * .42) - bodenHoehe(o.w - this.runter * .08)) / 1.65, laengs = sanft(.3, .8, Math.abs(Math.cos(this.blick - o.w - PI / 2))); zielN = -.07 + laengs * (st < 0 ? klemme(st * 1.15, -.34, 0) : klemme(st * .5, 0, .15)); }
-    if (geht && !this.fuehr) { const g0 = this.grund; this.grund += (zielN - g0) * (1 - Math.exp(-dt * 1.9)); let eigen = this.nick - g0; if (this.ruheBlick > 2) eigen *= Math.exp(-dt * .6 * Math.min(1, this.ruheBlick - 2)); this.nick = klemme(this.grund + eigen, -1.25, 1.1); }
+    if (treppe && this.runter) { const st = (bodenHoehe(o.w + this.runter * .42) - bodenHoehe(o.w - this.runter * .08)) / 1.65, laengs = sanft(.3, .8, Math.abs(Math.cos(this.blick - o.w - PI / 2))); zielN = -.07 + laengs * (st < 0 ? klemme(st * 1.45, -.42, 0) : klemme(st * .5, 0, .15)); }
+    if (this.nah && !treppe) zielN += (this.nah.n - zielN) * this.nah.g;
+    if ((geht || this.nah?.g > .35 && this.ruheBlick > .9) && !this.fuehr) { const g0 = this.grund; this.grund += (zielN - g0) * (1 - Math.exp(-dt * 1.9)); let eigen = this.nick - g0; if (this.ruheBlick > 2) eigen *= Math.exp(-dt * .6 * Math.min(1, this.ruheBlick - 2)); this.nick = klemme(this.grund + eigen, -1.25, 1.1); }
     const weg = Math.hypot(o.x - x0, o.z - z0); this.tempo = weg / Math.max(dt, 1e-4); this.gegangen += weg; this.schrittweg += weg; if (this.schrittweg > 0.78) { this.schrittweg = 0; this.beiSchritt?.(); }
     if (this.fuehr) { const f = this.fuehr, k = Math.min(1, dt * 5); this.blick += winkel(f.b - this.blick) * k; this.nick += (f.n - this.nick) * k; f.t -= dt; if (f.t <= 0) this.fuehr = null; }
     this.wipp += weg * 4.03; const w = this.wahl.ruhig ? 0 : Math.min(1, this.tempo / 3); this.wippHub = Math.sin(this.wipp) * 0.022 * w; this.wippSeit = Math.cos(this.wipp / 2) * 0.014 * w;

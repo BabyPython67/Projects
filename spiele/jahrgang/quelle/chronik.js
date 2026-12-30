@@ -1,5 +1,5 @@
 // Das Volk am Grund: Jede Gabe von oben begründet ein neues Zeitalter. Reine Regeln und Texte, ohne Browser.
-import { STUFEN, MERKMALE } from './daten.js';
+import { STUFEN, MERKMALE, rohStufe } from './daten.js';
 import { WUENSCHE, passt, zufall } from './wuensche.js';
 import { rateBei } from './geo.js';
 import { reife, erreichbar, belohne, neueWuensche } from './regeln.js';
@@ -215,7 +215,12 @@ export function neueBitte(stand) {
   const r = zufall(stand.saat + '/unten/' + v.nr); const hoch = geht.filter(x => x.b[0] >= Math.min(4, v.stufe) - 1); const { b, i } = (hoch.length ? hoch : geht)[Math.floor(r() * (hoch.length || geht.length))];
   v.alt = [...(v.alt || []), i].slice(-10); return { id: 'unten-' + ++v.nr, von: 'unten', unten: true, text: b[2], p: { m: b[1] }, tipp: rat(stand, b[1], da) };
 }
-function rat(stand, m, da) { const gut = da.filter(s => m.every(x => STUFEN[s].m.includes(x)) && stand.buch[s]); return 'Stell dich auf die Treppe, tippe ein Ding auf dem Tablett an und wirf es in den Schacht. Im Fallen altert es rasend schnell.' + (gut.length ? ` Im Kellerbuch steht schon etwas, das passt: ${STUFEN[gut[0]].n}.` : ' Was dabei zu Staub wird und was nicht, musst du ausprobieren.'); }
+function rat(stand, m, da) {
+  const passend = s => m.every(x => STUFEN[s].m.includes(x)), wird = (s, roh, a = 0) => sturz({ s, roh, a, st: 0 }, 0).ding.s; const wie = stand.volk.nr < 2 ? 'Wirf ein Ding von der Treppe in den Schacht. Im Fallen altert es rasend schnell. ' : '';
+  const roh = stand.roh.find(r => passend(wird(rohStufe(r), r))); if (roh) return wie + `Versuch es mit ${STUFEN[rohStufe(roh)].n}, frisch aus dem Regal und von ganz oben.`;
+  const halb = [...erreichbar(stand)].sort((a, b) => a[1].a - b[1].a).find(([s, i]) => i.a > 0 && s !== 'staub' && passend(wird(s, i.roh, i.a))); if (halb) return wie + `Frisch aus dem Regal wird das nichts. Lass erst ${STUFEN[halb[0]].n} daraus werden${stand.buch[halb[0]] ? '' : `, am Anfang steht ${STUFEN[rohStufe(halb[1].roh)].n}`}, und wirf es dann.`;
+  const gut = da.filter(passend); return wie + (gut.length ? `Im Glas altert nichts. Trag ${STUFEN[gut[0]].n} so bis zum Grund.` : 'Das kann dauern. Vielleicht braucht es erst einen tieferen Keller.');
+}
 
 // Eine Gabe kommt am Grund an.
 export function gib(stand, ding) {

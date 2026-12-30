@@ -1,6 +1,6 @@
 // Spielregeln ohne Browser: Reifen, Kerze, Wünsche, Belohnungen, Kellerbuch.
 import { EBENEN, STUFEN, ROHDINGE, rohStufe } from './daten.js';
-import { WUENSCHE, passt, zufall, umschreibe } from './wuensche.js';
+import { WUENSCHE, passt, trifft, GOLD, zufall, umschreibe } from './wuensche.js';
 import { rateBei, ebeneBei, TIEFSTE } from './geo.js';
 import { neuesVolk, VOLKSRATE } from './chronik.js';
 
@@ -50,6 +50,8 @@ export const goldzone = stand => stand.takt ? [GOLDZEIT[0] - .12, GOLDZEIT[1] + 
 // Was sich auf der tiefsten offenen Ebene in anderthalb Minuten nicht verändert, ist immer auf dem Punkt
 export const zeitlos = (stand, stufe) => { const s = STUFEN[stufe]; return !s.d || s.d > EBENEN[Math.max(2, stand.offen)].rate * 90; };
 export function aufDenPunkt(stand, ding) { if (!ding || ding.s === 'staub') return false; if (zeitlos(stand, ding.s)) return true; const g = reifgrad(ding), [a, b] = goldzone(stand); return g >= a && g <= b; }
+// Für Wünsche, die den goldenen Moment verlangen. Großzügig gemessen, damit niemand an der Kante scheitert.
+GOLD.probe = ding => { const s = STUFEN[ding.s]; if (!s?.d || ding.s === 'staub') return false; const g = reifgrad(ding); return g >= GOLDZEIT[0] - .02 && g <= GOLDZEIT[1] + .06; };
 export const goldzahl = stand => Object.keys(stand.gold).length;
 export const MUSTER = [{ ab: 0, n: 'Der graue Alte' }, { ab: 3, n: 'Kellerstreifen' }, { ab: 6, n: 'Klee und Moos' }, { ab: 10, n: 'Nachthimmel' }, { ab: 16, n: 'Pfauenauge' }, { ab: 25, n: 'Lauter Gold' }, { seiten: 8, n: 'Nadelstreif' }];
 export const musterFrei = stand => MUSTER.map((m, i) => (m.seiten ? stand.seiten.length >= m.seiten : goldzahl(stand) >= m.ab) ? i : -1).filter(i => i >= 0);
@@ -118,13 +120,17 @@ export function belohne(stand, lohn, er = []) {
   if (lohn.buch) er.push({ art: 'lohn', was: 'buch' });
   return er;
 }
+// Zu welchem Platz gehört das zweite Ding eines Doppelwunsches? -1: fehlt noch
+export function paar(stand, w, i) { const t = stand.tablett, d = t[i]; for (const [a, b] of [[w.p, w.dazu], [w.dazu, w.p]]) if (trifft(a, d)) { const j = t.findIndex((x, n) => n !== i && x && trifft(b, x)); if (j >= 0) return j; } return -1; }
+export const bereit = (stand, w, i) => !w.dazu || paar(stand, w, i) >= 0;
+export const fehlt = (w, d) => ({ id: w.id, p: trifft(w.p, d) ? w.dazu : w.p });
 export function schickeHoch(stand, i, wunschId) {
   const d = stand.tablett[i]; if (!d) return null;
-  const w = wunschId ? wunschVon(stand, wunschId) : passendeWuensche(stand, d)[0]; if (!w || !passt(w, d)) return null;
-  const gold = aufDenPunkt(stand, d); stand.tablett[i] = null; const er = []; stand.aktiv = stand.aktiv.filter(x => x !== w.id); stand.stets.geliefert++;
-  if (gold) { const vor = goldzahl(stand); stand.gold[d.s] = (stand.gold[d.s] || 0) + 1; const n = goldzahl(stand); er.push({ art: 'gold', neu: n > vor, zahl: n }); if (n > vor) { MUSTER.forEach((m, j) => { if (m.ab === n) er.push({ art: 'lohn', was: 'muster', id: j }); }); if (n === VORSCHAU_AB) er.push({ art: 'lohn', was: 'vorschau' }); } }
+  const w = wunschId ? wunschVon(stand, wunschId) : passendeWuensche(stand, d).find(x => bereit(stand, x, i)); if (!w || !passt(w, d) || !bereit(stand, w, i)) return null;
+  const j = w.dazu ? paar(stand, w, i) : -1, d2 = j >= 0 ? stand.tablett[j] : null; const gold = aufDenPunkt(stand, d) && (!d2 || aufDenPunkt(stand, d2)); stand.tablett[i] = null; if (d2) stand.tablett[j] = null; const er = []; stand.aktiv = stand.aktiv.filter(x => x !== w.id); stand.stets.geliefert++;
+  if (gold) { const vor = goldzahl(stand); stand.gold[d.s] = (stand.gold[d.s] || 0) + 1; const n = goldzahl(stand); for (const k in stand.ehre) if (stand.ehre[k].s === d.s) stand.ehre[k].g = 1; er.push({ art: 'gold', neu: n > vor, zahl: n }); if (n > vor) { MUSTER.forEach((m, j) => { if (m.ab === n) er.push({ art: 'lohn', was: 'muster', id: j }); }); if (n === VORSCHAU_AB) er.push({ art: 'lohn', was: 'vorschau' }); } }
   if (stand.tage[w.id]) { stand.tage[w.id].fertig = true; stand.siegel.push(w.id.slice(4)); er.push({ art: 'lohn', was: 'flasche', id: w.id.slice(4) }); } else if (stand.stamm[w.id]) delete stand.stamm[w.id]; else { stand.erledigt.push(w.id); stand.ehre[w.id] = { s: d.s, g: gold ? 1 : 0 }; }
-  belohne(stand, w.lohn, er); neueWuensche(stand, er); stammgaeste(stand, er); return { wunsch: w, ding: d, er, gold };
+  belohne(stand, w.lohn, er); neueWuensche(stand, er); stammgaeste(stand, er); return { wunsch: w, ding: d, ding2: d2, platz2: j, er, gold };
 }
 export function neueWuensche(stand, er = []) {
   for (const w of WUENSCHE) {
@@ -158,10 +164,10 @@ export function erreichbar(stand) {
 }
 
 const TAGTEXT = {
-  olm: ['Die Nachbarin gegenüber hat {x}. Ich will das auch.', 'Für Sonntag fehlt mir nur noch eins: {x}.', 'Fragen Sie nicht, wofür. {X}, bitte.', 'Ich habe Gäste und nichts im Haus. {X} würde mich retten.'],
-  zwirn: ['Wenn es keine Umstände macht: {x}.', 'Mir ist heute nach etwas Besonderem. {X} wäre recht.', 'Ich habe von {x} geträumt. Nun möchte ich es sehen.', 'Es eilt nicht. Aber {x} fehlt mir schon den ganzen Tag.'],
-  kinder: ['Für die Schule!!! {X}. Bis morgen. Ups.', 'Wir spielen Kaufladen und brauchen {x}.', 'Jon sagt, {x} gibt es gar nicht. Doch, oder?', 'Geheimmission. Wir brauchen {x}. Mehr dürfen wir nicht sagen.'],
-  kalk: ['Für meine Sammlung fehlt noch {x}.', 'Rein wissenschaftlich betrachtet brauche ich {x}.', 'Ich zahle in Anerkennung. Gesucht: {x}.', 'Ein Kollege behauptet, {x} könne niemand liefern. Beweisen Sie das Gegenteil.'],
+  olm: ['Die Nachbarin gegenüber hat {x}. Ich will das auch.', 'Für Sonntag fehlt mir nur noch eins: {x}.', 'Fragen Sie nicht, wofür. {X}, bitte.', 'Ich habe Gäste und nichts im Haus. Jetzt rettet mich nur noch {x}.'],
+  zwirn: ['Wenn es keine Umstände macht: {x}.', 'Mir ist heute nach einer Ausnahme. Am liebsten {x}.', 'Ich habe davon geträumt und möchte es nun sehen: {x}.', 'Es eilt nicht. Aber mir fehlt schon den ganzen Tag {x}.'],
+  kinder: ['Für die Schule!!! {X}. Bis morgen. Ups.', 'Wir spielen Kaufladen und brauchen {x}.', 'Jon sagt, das gibt es gar nicht: {x}. Doch, oder?', 'Geheimmission. Wir brauchen {x}. Mehr dürfen wir nicht sagen.'],
+  kalk: ['Für meine Sammlung fehlt noch {x}.', 'Rein wissenschaftlich betrachtet brauche ich {x}.', 'Ich zahle in Anerkennung. Gesucht: {x}.', 'Ein Kollege behauptet, das könne niemand liefern: {x}. Beweisen Sie das Gegenteil.'],
 };
 // Für ein bestimmtes Ding: Der Name steht für sich, damit der Satz stimmt, egal wie es heißt
 const TAGGENAU = {
@@ -176,15 +182,41 @@ const DANKTEXT = {
   kinder: ['BOAH. Danke!!', 'Jon hat Pia fünf Murmeln gegeben. Wir sagen nicht, warum.', 'Eins mit Sternchen!', 'Es liegt jetzt unter dem Bett. Bei den anderen Sachen.'],
   kalk: ['Bemerkenswert. Ich notiere: bemerkenswert.', 'Der Kollege schweigt seit einer Stunde.', 'Ich habe es dreimal nachgemessen, nur aus Freude.', 'Kommt in die Vitrine, neben den Hut.'],
 };
-// Drei Arten: genau dieses Ding, eine Beschreibung aus Merkmalen, oder ein Ding im genau richtigen Alter
+// Auf den Punkt: Hier zählt der goldene Teil des Balkens
+const TAGGOLD = {
+  olm: ['Diesmal bitte nicht ungefähr, sondern genau: {x}, auf den Punkt.', 'Meine Schwester kommt, und sie merkt alles: {x}, auf den Punkt.'],
+  zwirn: ['Ich habe so lange gewartet, da soll es auch stimmen: {x}, keinen Tag zu früh und keinen zu spät.', 'Es gibt für alles den richtigen Augenblick. Diesmal hätte ich ihn gern: {x}.'],
+  kinder: ['Pia sagt, das schafft niemand: {x}, genau im goldenen Teil. Jon hat dagegen gewettet!!', 'Wette läuft bis heute Abend!! {x}. Aber GENAU richtig.'],
+  kalk: ['Für die Messung brauche ich den exakten Moment: {x}, auf den Punkt.', 'Ungefähr kann jeder. Ich bitte um Genauigkeit: {x}, auf den Punkt.'],
+};
+// Zwei Dinge auf einmal, zusammen auf einem Tablett
+const GEDECKE = [
+  ['olm', 'Käse und Wein, mehr braucht ein Abend nicht. Aber blauer Käse und ein Großer Jahrgang, bitte.', { s: ['blaukaese'] }, { s: ['grosswein'] }, 'Der Abend war gut. Ich sage nicht, mit wem.'],
+  ['olm', 'Sauerkraut und Rhabarber, zusammen. Fragen Sie nicht. In meinem Alter darf man das.', { s: ['sauerkraut'] }, { s: ['rhabarber'] }, 'Es war furchtbar. Ich hatte zwei Portionen.'],
+  ['olm', 'Ein ordentliches Frühstück: ein Solei und dazu Hartkäse. Kaffee habe ich selbst.', { s: ['solei'] }, { s: ['hartkaese'] }, 'So fängt ein Tag an. Es war allerdings schon vier.'],
+  ['zwirn', 'Ein Duett: eine Meistergeige und dazu etwas, das leuchtet, damit ich die Noten sehe.', { s: ['meistergeige'] }, { m: ['leuchtet'] }, 'Ich habe die Noten gesehen. Gespielt habe ich dann andere.'],
+  ['zwirn', 'Einen vergilbten Brief und Alten Wein. Das eine macht das andere leichter.', { s: ['altbrief'] }, { s: ['wein'] }, 'Beides geöffnet. Beides nicht bereut.'],
+  ['zwirn', 'Traubensaft für sie, Alten Wein für mich. Wir stoßen darauf an, dass wir verschieden sind.', { s: ['saft'] }, { s: ['wein'] }, 'Sie hat den Wein genommen.'],
+  ['kinder', 'Wir spielen Zoo! Eine Raupe und ein Kellerfalter reichen. Die Raupe darf nicht wissen, was aus ihr wird!!', { s: ['raupe'] }, { s: ['falter'] }, 'Sie hat es gemerkt. Sie freut sich.'],
+  ['kinder', 'Eine Kartoffel mit Haaren und ein Hut mit Motten. Wir basteln einen Opa.', { s: ['keimkartoffel'] }, { s: ['mottenhut'] }, 'Er sitzt jetzt am Fenster. Herr Zwirn hat ihn gegrüßt.'],
+  ['kinder', 'Für die Stinkeparty: ein faules Ei UND etwas anderes, das stinkt. Doppelt hält besser.', { s: ['faulei'] }, { s: ['uraltkaese', 'schrumpel', 'faulkohl', 'blaukaese', 'wanderkaese'], n: 'etwas anderes, das stinkt' }, 'Die Party war nach zwei Minuten vorbei. REKORD.'],
+  ['kalk', 'Ein rein wissenschaftlicher Vergleich: ein Steinernes Ei und ein Steinhut. Ich will sehen, wer gewinnt.', { s: ['steinei'] }, { s: ['steinhut'] }, 'Das Ei. Ich bin selbst überrascht.'],
+  ['kalk', 'Ein Hufeisen, frisch, und daneben ein rostiges. Damit die Studenten endlich verstehen, was Zeit ist.', { s: ['eisen'] }, { s: ['rosteisen'] }, 'Sie haben es verstanden. Einer hat geweint.'],
+  ['kalk', 'Harz und Kopal, nebeneinander. Dazwischen liegen Jahrtausende, und man sieht es kaum.', { s: ['harz'] }, { s: ['kopal'] }, 'Man sieht es kaum. Ich sehe es seit drei Stunden.'],
+  ['kalk', 'Kohle und Graphit. Derselbe Stoff, sagt man. Ich möchte beide in der Hand halten.', { s: ['kohle'] }, { s: ['graphit'] }, 'Beide Hände schwarz. Ich bin glücklich.'],
+];
+const geht = (da, p) => [...da.keys()].some(k => p.s ? p.s.includes(k) : p.m.every(m => STUFEN[k].m.includes(m)));
+// Fünf Arten: genau dieses Ding, eine Beschreibung aus Merkmalen, ein bestimmtes Alter, auf den Punkt, zwei Dinge auf einmal. Was frisch im Regal steht, wünscht sich niemand.
 function erfinde(stand, r, id, schwer = 0) {
-  const da = [...erreichbar(stand)].filter(([k]) => k !== 'staub' && !(k === stand.letzterWunsch)); if (!da.length) return null;
+  const alle = erreichbar(stand), frei = [...alle].filter(([k, i]) => k !== 'staub' && i.a > 0), da = frei.length ? frei : [...alle].filter(([k]) => k !== 'staub'); if (!da.length) return null;
+  if (stand.erledigt.includes('jahrgang') && r() < .2 + schwer * .15) { const g = GEDECKE.map((x, i) => [x, i]).filter(([x, i]) => !(stand.gedeck || []).includes(i) && geht(alle, x[2]) && geht(alle, x[3])); if (g.length) { const [[von, text, p, dazu, danke], i] = g[Math.floor(r() * g.length)]; stand.gedeck = [...(stand.gedeck || []), i].slice(-6); return { id, von, text, p, dazu, danke, lohn: null, tipp: 'Beide Dinge müssen zusammen auf dem Tablett stehen, wenn du den Aufzug antippst. Oben vergeht keine Zeit: Was fertig ist, kann unter dem Fenster warten.' }; } }
   const von = Object.keys(TAGTEXT)[Math.floor(r() * 4)]; const [k, info] = da[Math.floor(r() * da.length)]; const s = STUFEN[k]; const art = r(); let p, x;
-  if (art < 0.36) { p = { s: [k] }; x = s.n; }
-  else if (art < 0.74 && s.m.length > 1) { const m = [...s.m].map(q => [r(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]).slice(0, 2 + (r() < 0.3 + schwer && s.m.length > 2 ? 1 : 0)); p = { m }; x = umschreibe(m); }
+  if (art < 0.32) { p = { s: [k] }; x = s.n; }
+  else if (art < 0.74 && s.m.length > 1) { const m = [...s.m].map(q => [r(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]).slice(0, 2 + (r() < 0.3 + schwer && s.m.length > 2 ? 1 : 0)); p = { m }; x = umschreibe(m); if (stand.roh.some(q => trifft(p, { s: rohStufe(q), roh: q, a: 0, st: 0 }))) { p = { s: [k] }; x = s.n; } }
+  else if (goldzahl(stand) && s.d && !zeitlos(stand, k)) { p = { s: [k], gold: 1 }; x = s.n; }
   else { const min = rund(info.a + (s.d || info.a || 1) * 0.35), max = rund(info.a + (s.d || info.a * 3 || 3) * (0.85 - schwer * .2)); p = { s: [k], min, max }; x = s.n + ', genau im richtigen Alter'; }
-  const liste = p.s ? TAGGENAU[von] : TAGTEXT[von]; const t = liste[Math.floor(r() * liste.length)].replaceAll('{x}', x).replaceAll('{X}', x[0].toUpperCase() + x.slice(1));
-  return { id, von, text: t, p, danke: DANKTEXT[von][Math.floor(r() * 4)], lohn: null };
+  const liste = p.gold ? TAGGOLD[von] : p.s ? TAGGENAU[von] : TAGTEXT[von]; const t = liste[Math.floor(r() * liste.length)].replaceAll('{x}', x).replaceAll('{X}', x[0].toUpperCase() + x.slice(1));
+  return { id, von, text: t, p, danke: DANKTEXT[von][Math.floor(r() * 4)], lohn: null, tipp: `Eine Möglichkeit: Fang mit ${STUFEN[rohStufe(info.roh)].n} an.` + (p.gold ? ' Der Balken muss oben im goldenen Teil stehen. Kehr also um, bevor er ihn erreicht.' : p.min != null ? ' Das Alter steht auf dem Etikett.' : ' Welcher Raum der richtige ist, steht im Kellerbuch, sobald du ihn einmal ausprobiert hast.') };
 }
 export function tageswunsch(stand, tag) { const w = erfinde(stand, zufall(stand.saat + '/' + tag), 'tag-' + tag, .2); if (w) w.tag = true; return w; }
 // Nach der Geschichte bleiben die Hausbewohner Stammgäste: immer zwei offene Wünsche, langsam anspruchsvoller.
