@@ -11,7 +11,7 @@ export class Bild {
     this.weich = mat(`varying vec2 vU; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c=texture2D(t,vU).rgb*.227; c+=(texture2D(t,vU+d*1.385).rgb+texture2D(t,vU-d*1.385).rgb)*.316; c+=(texture2D(t,vU+d*3.231).rgb+texture2D(t,vU-d*3.231).rgb)*.0703; gl_FragColor=vec4(c,1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
     this.ende = mat(`varying vec2 vU; uniform sampler2D t,s1,s2; uniform float uS,uZ,uDunkel,uBel; uniform vec2 uSk; uniform vec3 uTon;
       vec3 film(vec3 x){ x*=.92; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
-      void main(){ vec3 c=texture2D(t,vU*uSk).rgb; c+=(texture2D(s1,vU).rgb*.55+texture2D(s2,vU).rgb*.75)*uS; vec2 p=vU-.5; float v=1.-dot(p,p)*1.05; c*=uBel*mix(1.,v,.85); c*=uTon; c=film(c); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.08); c+=vec3(-.004,.002,.010)*(1.-l)*(1.-l);
+      void main(){ vec3 c=texture2D(t,vU*uSk).rgb; c+=(texture2D(s1,vU).rgb*.55+texture2D(s2,vU).rgb*.75)*uS; vec2 p=vU-.5; float v=1.-dot(p,p)*1.05; c*=uBel*mix(1.,v,.85); c*=uTon; c=film(c); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.05); c=mix(c,l*vec3(.80,1.0,1.26),.34*pow(1.-smoothstep(0.,.34,l),1.5)); c+=vec3(-.003,.002,.010)*(1.-l)*(1.-l); // Schatten kühl, Licht warm
         c*=1.-uDunkel; c=pow(c,vec3(1./2.2)); float g=fract(sin(dot(gl_FragCoord.xy+uZ*61.,vec2(12.9898,78.233)))*43758.5453); c+=(g-.5)*.022; gl_FragColor=vec4(c,1.); }`, { t: { value: null }, s1: { value: null }, s2: { value: null }, uS: { value: 1 }, uZ: { value: 0 }, uDunkel: { value: 0 }, uBel: { value: 1.5 }, uSk: { value: new THREE.Vector2(1, 1) }, uTon: { value: new THREE.Color(1, 1, 1) } });
   }
   groesse(b, h) {

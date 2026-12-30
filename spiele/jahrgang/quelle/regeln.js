@@ -19,7 +19,8 @@ export const GLAESER = {
 
 export function neuerStand(saat = Math.floor(Math.random() * 1e9)) {
   return { v: FASSUNG, saat, spielzeit: 0, tablett: [null, null, null], plaetze: {}, kerze: 1, kerzenart: 'talg', glas: null, glasalter: 0, seilzug: false,
-    offen: 2, roh: ['milch'], erledigt: [], aktiv: ['kaese'], neu: ['kaese'], buch: {}, tage: {}, volk: neuesVolk(), stets: { tiefste: 0, geliefert: 0, runter: 0 }, einst: {}, lehre: {}, ende: false, stamm: {}, stammnr: 0, siegel: [], zuletzt: 0 };
+    offen: 2, roh: ['milch'], erledigt: [], aktiv: ['kaese'], neu: ['kaese'], buch: {}, tage: {}, volk: neuesVolk(), stets: { tiefste: 0, geliefert: 0, runter: 0 }, einst: {}, lehre: {}, ende: false, stamm: {}, stammnr: 0, siegel: [], zuletzt: 0,
+    schirm: false, muster: 0, gold: {}, takt: false, seiten: [], post: [], ehre: {}, fluege: 0 };
 }
 export function neuesDing(roh) { return { s: rohStufe(roh), roh, a: 0, st: 0 }; }
 
@@ -43,6 +44,18 @@ export function ziel(stufe, klima, nachbarn = []) {
 }
 export function reifgrad(ding) { const s = STUFEN[ding.s]; return s && s.d ? Math.min(1, ding.st / s.d) : 0; }
 
+// ---- Auf den Punkt: Jede Reifestufe hat in der Mitte eine goldene Zeit. Wer genau dann liefert, bekommt das goldene Siegel. ----
+export const GOLDZEIT = [.5, .85], VORSCHAU_AB = 2;
+export const goldzone = stand => stand.takt ? [GOLDZEIT[0] - .12, GOLDZEIT[1] + .06] : GOLDZEIT;
+// Was sich auf der tiefsten offenen Ebene in anderthalb Minuten nicht verändert, ist immer auf dem Punkt
+export const zeitlos = (stand, stufe) => { const s = STUFEN[stufe]; return !s.d || s.d > EBENEN[Math.max(2, stand.offen)].rate * 90; };
+export function aufDenPunkt(stand, ding) { if (!ding || ding.s === 'staub') return false; if (zeitlos(stand, ding.s)) return true; const g = reifgrad(ding), [a, b] = goldzone(stand); return g >= a && g <= b; }
+export const goldzahl = stand => Object.keys(stand.gold).length;
+export const MUSTER = [{ ab: 0, n: 'Der graue Alte' }, { ab: 3, n: 'Kellerstreifen' }, { ab: 6, n: 'Klee und Moos' }, { ab: 10, n: 'Nachthimmel' }, { ab: 16, n: 'Pfauenauge' }, { ab: 25, n: 'Lauter Gold' }, { seiten: 8, n: 'Nadelstreif' }];
+export const musterFrei = stand => MUSTER.map((m, i) => (m.seiten ? stand.seiten.length >= m.seiten : goldzahl(stand) >= m.ab) ? i : -1).filter(i => i >= 0);
+export function findeSeite(stand, nr) { if (stand.seiten.includes(nr)) return null; stand.seiten.push(nr); const er = []; if (stand.seiten.length === 8) er.push({ art: 'lohn', was: 'muster', id: MUSTER.length - 1 }); return { nr, zahl: stand.seiten.length, er }; }
+// Wo steht das Ding, wenn man jetzt umkehrt und hinaufgeht? Anteil der Reifestufe, über 1: es hat sich dann schon verwandelt.
+export function vorschau(stand, ding, tiefe, tempo = .9) { const s = STUFEN[ding.s]; if (!s.d) return 0; let st = ding.st; const dt = .2; for (let t = tiefe; t > 0 && st < s.d * 1.2; t -= tempo * dt) st += rateBei(t) * dt; return st / s.d; }
 export function klimaVon(ort) { return ort.art === 'raum' && ort.v > 0.6 ? EBENEN[ort.e].klima : ort.art === 'grund' ? 'grund' : 'treppe'; }
 export function brennrate(rate) { return rate <= 0 ? 0 : Math.max(0.5, 1 + Math.log10(rate / 0.02)); }
 
@@ -100,25 +113,30 @@ export function belohne(stand, lohn, er = []) {
   if (lohn.kerze && KERZEN[lohn.kerze].vorrat > KERZEN[stand.kerzenart].vorrat) { stand.kerzenart = lohn.kerze; stand.kerze = 1; er.push({ art: 'lohn', was: 'kerze', id: lohn.kerze }); }
   if (lohn.glas && (!stand.glas || GLAESER[lohn.glas].grenze > GLAESER[stand.glas].grenze)) { stand.glas = lohn.glas; stand.glasalter = 0; er.push({ art: 'lohn', was: 'glas', id: lohn.glas }); }
   if (lohn.seilzug && !stand.seilzug) { stand.seilzug = true; er.push({ art: 'lohn', was: 'seilzug' }); }
+  if (lohn.schirm && !stand.schirm) { stand.schirm = true; er.push({ art: 'lohn', was: 'schirm' }); }
+  if (lohn.takt && !stand.takt) { stand.takt = true; er.push({ art: 'lohn', was: 'takt' }); }
   if (lohn.buch) er.push({ art: 'lohn', was: 'buch' });
   return er;
 }
 export function schickeHoch(stand, i, wunschId) {
   const d = stand.tablett[i]; if (!d) return null;
   const w = wunschId ? wunschVon(stand, wunschId) : passendeWuensche(stand, d)[0]; if (!w || !passt(w, d)) return null;
-  stand.tablett[i] = null; const er = []; stand.aktiv = stand.aktiv.filter(x => x !== w.id); stand.stets.geliefert++;
-  if (stand.tage[w.id]) { stand.tage[w.id].fertig = true; stand.siegel.push(w.id.slice(4)); er.push({ art: 'lohn', was: 'flasche', id: w.id.slice(4) }); } else if (stand.stamm[w.id]) delete stand.stamm[w.id]; else stand.erledigt.push(w.id);
-  belohne(stand, w.lohn, er); neueWuensche(stand, er); stammgaeste(stand, er); return { wunsch: w, ding: d, er };
+  const gold = aufDenPunkt(stand, d); stand.tablett[i] = null; const er = []; stand.aktiv = stand.aktiv.filter(x => x !== w.id); stand.stets.geliefert++;
+  if (gold) { const vor = goldzahl(stand); stand.gold[d.s] = (stand.gold[d.s] || 0) + 1; const n = goldzahl(stand); er.push({ art: 'gold', neu: n > vor, zahl: n }); if (n > vor) { MUSTER.forEach((m, j) => { if (m.ab === n) er.push({ art: 'lohn', was: 'muster', id: j }); }); if (n === VORSCHAU_AB) er.push({ art: 'lohn', was: 'vorschau' }); } }
+  if (stand.tage[w.id]) { stand.tage[w.id].fertig = true; stand.siegel.push(w.id.slice(4)); er.push({ art: 'lohn', was: 'flasche', id: w.id.slice(4) }); } else if (stand.stamm[w.id]) delete stand.stamm[w.id]; else { stand.erledigt.push(w.id); stand.ehre[w.id] = { s: d.s, g: gold ? 1 : 0 }; }
+  belohne(stand, w.lohn, er); neueWuensche(stand, er); stammgaeste(stand, er); return { wunsch: w, ding: d, er, gold };
 }
 export function neueWuensche(stand, er = []) {
   for (const w of WUENSCHE) {
-    if (stand.erledigt.includes(w.id) || stand.aktiv.includes(w.id)) continue;
+    if (stand.erledigt.includes(w.id) || stand.aktiv.includes(w.id) || stand.post.includes(w.id)) continue;
     if (!w.nach.every(x => stand.erledigt.includes(x))) continue;
     if (w.wenn && !w.wenn(stand)) continue;
+    if (w.post) { stand.post.push(w.id); continue; } // kommt nicht ans Brett, sondern schwebt den Schacht herauf
     stand.aktiv.push(w.id); stand.neu.push(w.id); belohne(stand, w.vorab, er); er.push({ art: 'wunsch', id: w.id });
   }
   return er;
 }
+export function fange(stand) { const id = stand.post.shift(); if (!id) return null; stand.aktiv.push(id); stand.neu.unshift(id); return id; }
 export function entsorge(stand, i) { const d = stand.tablett[i]; stand.tablett[i] = null; return d; }
 
 // Kerze aus: Man tastet sich im Dunkeln nach oben. Die Dinge altern dabei den Weg entlang weiter.

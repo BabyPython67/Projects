@@ -12,11 +12,11 @@ export const LEUTE = {
 export const WUENSCHE = [
   { id: 'kaese', von: 'olm', nach: [], text: 'Sie sind also neu im Keller. Oben steht Milch, und ich hätte gern Käse. Gehen Sie einfach ein Stück hinunter, der Rest passiert von selbst.',
     p: { m: ['kaese', 'essbar'] }, tipp: 'Nimm die Milch aufs Tablett und geh die Treppe hinunter. Unten vergeht die Zeit schneller. Kehr um, sobald es Käse ist.',
-    danke: 'Na bitte. Mein Vorgänger hat dafür zwei Jahre gebraucht.', lohn: { roh: ['saft'], buch: true } },
+    danke: 'Na bitte. Ihr Vorgänger hat dafür zwei Jahre gebraucht, und dann war er weg. Seinen Schirm hat er dagelassen. Nehmen Sie ihn, da unten zieht es.', lohn: { schirm: true, roh: ['saft'] } },
   { id: 'wein', von: 'zwirn', nach: ['kaese'], text: 'Heute Abend kommt Besuch. Wein, bitte. Kein Saft, aber auch noch kein Essig. Dazwischen liegt, wie immer im Leben, der richtige Moment.',
     p: { m: ['wein'] }, tipp: 'Traubensaft wird unterwegs zu Most und dann zu Wein. Auch auf dem Rückweg reift er weiter.', danke: 'Der Besuch kam nicht. Der Wein war trotzdem gut.', lohn: { roh: ['kartoffel'] } },
   { id: 'haarig', von: 'kinder', nach: ['wein'], text: 'Wir brauchen eine Kartoffel mit Haaren. Für eine Mutprobe. Bitte nicht nachfragen!!',
-    p: { s: ['keimkartoffel'] }, tipp: 'Bleib weit oben. Bei Kartoffeln geht es um Wochen, nicht um Jahre.', danke: 'JON HAT SIE ANGEFASST', lohn: { roh: ['ei'], schluessel: 3 } },
+    p: { s: ['keimkartoffel'] }, tipp: 'Bleib weit oben. Bei Kartoffeln geht es um Wochen, nicht um Jahre.', danke: 'JON HAT SIE ANGEFASST', lohn: { schluessel: 3, seilzug: true, roh: ['ei'] } },
   { id: 'blau', von: 'olm', nach: ['haarig'], text: 'Käse kann jeder. Ich möchte welchen mit blauen Adern. Der Schimmel dafür wohnt im Käsekeller, zweite Tür. Man muss ihm den Käse schon hinstellen.',
     p: { s: ['blaukaese'] }, tipp: 'Es zählt, wo ein Ding steht, wenn es sich verwandelt. Bring Frischkäse in den Käsekeller und warte dort.', danke: 'Herrlich. Das ganze Treppenhaus beschwert sich.', lohn: { roh: ['rhabarber_roh', 'salz'] } },
   { id: 'stinker', von: 'kinder', nach: ['haarig'], text: 'Wir haben gewettet, wer das Schlimmste mitbringt. Es muss STINKEN.',
@@ -34,7 +34,7 @@ export const WUENSCHE = [
   { id: 'licht', von: 'olm', nach: ['baum'], text: 'Im Flur ist es dunkel, und eine Kerze ist mir zu gefährlich. Gibt es Licht, das nicht brennt?',
     p: { m: ['leuchtet'] }, tipp: 'Altes Holz, ein alter Hut, ein Ei oder ein Falter: In der Erde des Wurzelkellers fängt manches an zu leuchten.', danke: 'Grün steht dem Treppenhaus.', lohn: { roh: ['brief'], schluessel: 6 } },
   { id: 'geige', von: 'zwirn', nach: ['jahrgang'], text: 'Früher habe ich gespielt. Neue Geigen schreien mich an. Eine alte, in Ruhe gereifte, die würde mich vielleicht wieder nehmen.',
-    p: { s: ['meistergeige'] }, tipp: 'Wie der Wein: Im Weinkeller muss sie stehen, wenn sie sich verwandelt.', danke: 'Sie werden mich hören. Entschuldigen Sie die falschen Töne.', lohn: { seilzug: true } },
+    p: { s: ['meistergeige'] }, tipp: 'Wie der Wein: Im Weinkeller muss sie stehen, wenn sie sich verwandelt.', danke: 'Sie werden mich hören. Entschuldigen Sie die falschen Töne. Zum Dank etwas Taktgefühl, davon habe ich noch übrig.', lohn: { takt: true } },
   { id: 'suess', von: 'kinder', nach: ['baum'], text: 'Quizfrage: Etwas Süßes, das älter ist als die Pyramiden UND das man noch essen kann. Pia sagt, das gibt es nicht.',
     p: { m: ['suess', 'essbar'], min: 4600 }, tipp: 'Fast alles verdirbt. Eine Sache aus deinem Regal nicht.', danke: 'Pia schuldet mir jetzt drei Wochen Müll. Jon', lohn: { roh: ['kupfer'] } },
   { id: 'brief', von: 'zwirn', nach: ['licht'], text: 'Diesen Brief habe ich vor langer Zeit geschrieben und nie abgeschickt. Lassen Sie ihn alt werden. Vielleicht traut er sich dann mehr als ich.',
@@ -49,7 +49,7 @@ export const WUENSCHE = [
 
 // Bitten vom Grund, die zur Geschichte gehören. unten: Sie kommen nicht in den Aufzug, sondern in den Schacht.
 WUENSCHE.push(
-  { id: 'regen', von: 'unten', unten: true, nach: ['haarig'], text: 'He, ihr da oben! Manchmal fällt etwas herunter, dann bauen wir eine Stadt daraus. Es ist lange nichts gefallen. Bitte irgendetwas. Wir sind nicht wählerisch.',
+  { id: 'regen', von: 'unten', unten: true, post: true, nach: ['kaese'], text: 'He, ihr da oben! Manchmal fällt etwas herunter, dann bauen wir eine Stadt daraus. Es ist lange nichts gefallen. Bitte irgendetwas. Wir sind nicht wählerisch.',
     p: {}, tipp: 'Stell dich auf die Treppe, tippe ein Ding auf dem Tablett an und wirf es in den Schacht. Schau ihm nach.', danke: 'Es fiel etwas vom Himmel! Wir haben sofort alles umgebaut.' },
   { id: 'neu', von: 'unten', unten: true, nach: ['ring', 'falter'], text: 'Ihr habt uns so viel geschenkt, und alles war schon alt, wenn es ankam. Gibt es bei euch etwas, das hier erst anfängt?',
     p: { s: ['zwiebel', 'schneeglocke', 'blumenmeer'] }, tipp: 'Die Zwiebel aus dem Regal will wachsen, aber nicht unterwegs. In der Salzkristall-Dose kommt sie schlafend bis zum Grund. Werfen darfst du sie nicht.', danke: 'Es hat geblüht. Hier. Bei uns.', lohn: { ende: true } },

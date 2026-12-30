@@ -132,11 +132,11 @@ export class Welt {
     const auge = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), new THREE.MeshBasicMaterial({ color: 0xcfe6f2, fog: false })); auge.rotation.x = PI / 2; auge.position.y = 6.15; this.szene.add(auge); this.auge = auge;
     const gi = new THREE.Group(); const st = new THREE.MeshStandardMaterial({ color: 0x14181a, roughness: .7, metalness: .6 }); for (let i = -3; i <= 3; i++) for (const d of [0, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(d ? .035 : 1.8, .035, d ? 1.8 : .035), st); b.position.set(d ? i * .24 : 0, 6.1, d ? 0 : i * .24); gi.add(b); } this.szene.add(gi);
     // Lichtkegel, der nach unten im Dunkel verschwindet
-    const kg = new THREE.CylinderGeometry(0.85, 1.75, 26, 40, 24, true); kg.translate(0, -13 + 6, 0);
+    const kg = new THREE.CylinderGeometry(0.62, 1.35, 26, 40, 24, true); kg.translate(0, -13 + 6, 0);
     this.kegel = new THREE.Mesh(kg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uZeit: WELT.uZeit, uF: { value: new THREE.Color(0x9fc8dc) } },
       vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vB; void main(){ vP=position; vec4 w=modelViewMatrix*vec4(position,1.); vB=-w.xyz; vN=normalMatrix*normal; gl_Position=projectionMatrix*w; }',
       fragmentShader: `varying vec3 vP,vN,vB; uniform float uZeit; uniform vec3 uF; float h(float n){return fract(sin(n)*43758.5);} float n1(float x){float i=floor(x);return mix(h(i),h(i+1.),smoothstep(0.,1.,fract(x)));}
-        void main(){ float t=(6.-vP.y)/26.; float k=pow(abs(dot(normalize(vN),normalize(vB))),3.2); float a=atan(vP.z,vP.x); float s=.55+.45*n1(a*5.+uZeit*.08)*n1(a*11.-uZeit*.05+4.); gl_FragColor=vec4(uF*s*k*.17*pow(max(0.,1.-t),2.4)*smoothstep(1.2,3.2,length(vB))*smoothstep(0.,.06,t+.02),1.); }` }));
+        void main(){ float t=(6.-vP.y)/26.; float k=pow(abs(dot(normalize(vN),normalize(vB))),4.2); float a=atan(vP.z,vP.x); float s=.74+.36*n1(a*2.6+uZeit*.08)*n1(a*5.-uZeit*.05+4.); gl_FragColor=vec4(uF*s*k*.115*pow(max(0.,1.-t),2.4)*smoothstep(1.2,3.2,length(vB))*smoothstep(0.,.06,t+.02),1.); }` }));
     this.szene.add(this.kegel);
     const gl = document.createElement('canvas'); gl.width = gl.height = 64; const c = gl.getContext('2d'), v = c.createRadialGradient(32, 32, 0, 32, 32, 32); v.addColorStop(0, '#fff'); v.addColorStop(.25, 'rgba(255,255,255,.45)'); v.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = v; c.fillRect(0, 0, 64, 64); this.scheinTex = new THREE.CanvasTexture(gl);
   }

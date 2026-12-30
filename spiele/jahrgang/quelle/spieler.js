@@ -37,7 +37,8 @@ export class Spieler {
   schaueAuf(x, y, z, dauer = 0.9) { const p = this.kamera.position; this.fuehr = { b: Math.atan2(z - p.z, x - p.x), n: Math.atan2(y - p.y, Math.hypot(x - p.x, z - p.z)), t: dauer }; }
   setze(ort, blick) { this.ort = setzeWelt(ort); if (blick != null) this.blick = blick; this.yGlatt = this.ort.y; this.vx = this.vz = 0; this.trag = this.vb = 0; this.runter = 0; }
 
-  tick(dt) {
+  // Daumen oder Tasten: vorwärts und seitwärts von -1.4 bis 1.4
+  eingabe(dt) {
     let vor = 0, seit = 0; const T = this.tasten;
     if (!this.gesperrt) {
       if (T.has('KeyW') || T.has('ArrowUp')) vor += 1; if (T.has('KeyS') || T.has('ArrowDown')) vor -= 1; if (T.has('KeyA')) seit -= 1; if (T.has('KeyD')) seit += 1;
@@ -46,6 +47,17 @@ export class Spieler {
       if (this.stab) { const d = this.stab, x = (d.x - d.x0) / 52, y = -(d.y - d.y0) / 52, l = Math.hypot(x, y); if (l > 0.16) { const m = Math.min(1.3, l) / l * Math.min(1, (l - 0.1) / 0.7); vor = y * m; seit = x * m; } }
     }
     const s = this.stabBild; if (s) { const d = this.stab && Math.hypot(this.stab.x - this.stab.x0, this.stab.y - this.stab.y0) > 5 ? this.stab : null; s.classList.toggle('an', !!d); if (d) { s.style.transform = `translate(${d.x0}px,${d.y0}px)`; const l = Math.hypot(d.x - d.x0, d.y - d.y0), k = Math.min(1, 52 / (l || 1)); s.firstElementChild.style.transform = `translate(${(d.x - d.x0) * k}px,${(d.y - d.y0) * k}px)`; } }
+    return { vor, seit };
+  }
+  // Im Flug: Der Daumen lenkt nach links und rechts, nach vorn sinkt man schneller, zurück bremst. Ohne Zutun dreht sich der Blick ruhig zur nächsten Tür.
+  schwebe(dt, zuW, neig, eile = 1) {
+    const { vor, seit } = this.eingabe(dt); this.ruheBlick += dt; if (this.schau && !this.schau.maus) this.ruheBlick = Math.min(this.ruheBlick, .3);
+    const diff = winkel(zuW - this.blick), dreh = Math.abs(seit) > .15 ? seit * 1.35 : klemme(diff * 1.3 * eile, -.75 * eile, .75 * eile) * klemme((this.ruheBlick - .6) / .8, 0, 1); if (Math.abs(seit) > .15) this.ruheBlick = Math.min(this.ruheBlick, .3);
+    this.vb += (dreh - this.vb) * (1 - Math.exp(-dt * 3.2)); this.blick += this.vb * dt; const g0 = this.grund; this.grund += (neig - g0) * (1 - Math.exp(-dt * 1.7 * eile)); let eigen = this.nick - g0; if (this.ruheBlick > 1.5) eigen *= Math.exp(-dt * .5); this.nick = klemme(this.grund + eigen, -1.35, 1.1); this.tempo = this.wippHub = this.wippSeit = 0; return { vor, seit };
+  }
+
+  tick(dt) {
+    const { vor, seit } = this.eingabe(dt);
     const auf = 1 - Math.exp(-dt * 11), v = 3.15 * (this.schuhe || 1); this.vx += (vor * v - this.vx) * auf; this.vz += (seit * v * 0.85 - this.vz) * auf; if (!vor && !seit && Math.hypot(this.vx, this.vz) < 0.03) this.vx = this.vz = 0;
     const o = this.ort, c = Math.cos(this.blick), si = Math.sin(this.blick); const dx = (c * this.vx - si * this.vz) * dt, dz = (si * this.vx + c * this.vz) * dt; const x0 = o.x, z0 = o.z; this.ruheBlick += dt; const haelt = this.schau && !this.schau.maus; if (haelt) this.ruheBlick = Math.min(this.ruheBlick, .3); // Finger liegt noch auf dem Bild: Der Blick gehört dem Menschen
     const treppe = o.art === 'schacht', geht = Math.hypot(this.vx, this.vz) > .5; let dreh = 0, zielN = -.07;

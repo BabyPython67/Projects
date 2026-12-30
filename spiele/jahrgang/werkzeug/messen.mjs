@@ -1,5 +1,5 @@
 // Misst Bildrate (diese Fassung, lokal) und Ladegröße (veröffentlichte Seite). Aufruf: node werkzeug/messen.mjs
-import { diene, starte } from './schau.mjs'; import { spaeterStand } from '../tests/spaeter.mjs';
+import { diene, starte } from './schau.mjs'; import { spaeterStand } from '../tests/spaeter-stand.mjs';
 const LIVE = 'https://babypython67.github.io/Projects/spiele/jahrgang/?ohnesw'; const srv = await diene(), chrome = await starte(); let webkit = null; try { webkit = await (await import('playwright')).webkit.launch(); } catch { /* ohne */ }
 const ORTE = { Vorkeller: "spiel.heim()", 'Treppe, gehend': "spiel.spieler.setze({art:'schacht',w:8,r:3.3},8+Math.PI/2+.45);spiel.spieler.tasten.add('KeyW')", Weinkeller: "spiel.spieler.tasten.clear();spiel.spieler.setze({art:'raum',e:3,u:0,v:2},Math.PI*5)", 'Grund mit größter Stadt': "spiel.spieler.setze({art:'grund',x:5.5,z:1},Math.PI)" };
 async function bild(name, br, opt, brems) {
